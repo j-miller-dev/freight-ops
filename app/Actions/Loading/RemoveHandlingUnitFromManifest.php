@@ -60,7 +60,8 @@ class RemoveHandlingUnitFromManifest
 
             $lockedManifest = Manifest::query()
                 ->lockForUpdate()
-                ->findOrFail($manifest->getKey());
+                ->whereKey($manifest->getKey())
+                ->firstOrFail();
 
             if ($lockedManifest->status !== 'open') {
                 throw new ManifestNotOpen($lockedManifest);
@@ -68,7 +69,8 @@ class RemoveHandlingUnitFromManifest
 
             $locked = HandlingUnit::query()
                 ->lockForUpdate()
-                ->findOrFail($handlingUnit->getKey());
+                ->whereKey($handlingUnit->getKey())
+                ->firstOrFail();
 
             $assignment = ManifestItem::query()
                 ->where('handling_unit_id', $locked->getKey())
@@ -133,7 +135,7 @@ class RemoveHandlingUnitFromManifest
             $metadata = $event->metadata ?? [];
 
             $location = isset($metadata['to_location_id'])
-                ? Location::query()->find($metadata['to_location_id'])
+                ? Location::query()->whereKey($metadata['to_location_id'])->first()
                 : (isset($metadata['location_code'])
                     ? Location::query()->where('code', $metadata['location_code'])->first()
                     : null);

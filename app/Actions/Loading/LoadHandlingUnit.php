@@ -68,14 +68,16 @@ class LoadHandlingUnit
 
             $lockedManifest = Manifest::query()
                 ->lockForUpdate()
-                ->findOrFail($manifest->getKey());
+                ->whereKey($manifest->getKey())
+                ->firstOrFail();
 
             if ($lockedManifest->status !== 'open') {
                 throw new ManifestNotOpen($lockedManifest);
             }
             $lockedHandlingUnit = HandlingUnit::query()
                 ->lockForUpdate()
-                ->findOrFail($handlingUnit->getKey());
+                ->whereKey($handlingUnit->getKey())
+                ->firstOrFail();
 
             $existingAssignment = ManifestItem::query()
                 ->where('handling_unit_id', $lockedHandlingUnit->getKey())
