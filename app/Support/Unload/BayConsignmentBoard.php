@@ -38,7 +38,7 @@ class BayConsignmentBoard
 
         // Consignments with at least one pallet sitting in that bay.
         $inBay = $this->placedCounts($destinationId, LocationType::Bay, $destinationId);
-        $consignmentIds = array_unique([...array_keys($inBay), $consignment->getKey()]);
+        $consignmentIds = array_values(array_unique([...array_keys($inBay), (string) $consignment->id]));
 
         $held = $this->placedCounts($destinationId, LocationType::HoldingArea, null, $consignmentIds);
         $loaded = $this->loadedCounts($consignmentIds);
@@ -66,8 +66,8 @@ class BayConsignmentBoard
 
         return [
             'bay' => $bay === null ? null : ['code' => $bay->code, 'name' => $bay->name],
-            'current' => $pills->firstWhere('id', $consignment->getKey()),
-            'others' => $others->all(),
+            'current' => $pills->firstOrFail('id', $consignment->getKey()),
+            'others' => array_values($others->all()),
             'complete_count' => $pills
                 ->reject(fn (array $pill): bool => $pill['id'] === $consignment->getKey())
                 ->filter(fn (array $pill): bool => $pill['in_bay'] > 0 && $pill['out_there'] === 0)

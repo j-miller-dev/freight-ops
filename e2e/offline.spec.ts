@@ -105,7 +105,7 @@ test.describe('runner drop-offs', () => {
 
         await context.setOffline(false);
 
-        await expect(page.getByText(/in bay|items placed/)).toBeVisible();
+        await expect(page.getByRole('progressbar')).toBeVisible();
         await expect(page.getByText('waiting to sync')).toBeHidden();
         expect(eventsFor(barcode, MOVES)).toBe(1);
         expect(lastMove(barcode)).toMatchObject({

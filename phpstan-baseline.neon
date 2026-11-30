@@ -133,48 +133,6 @@ parameters:
 			path: app/Actions/Loading/LoadHandlingUnit.php
 
 		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$metadata \(string\|null\) does not accept array\<string, mixed\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$metadata \(string\|null\) does not accept array\<string, string\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$warning_type \(string\) does not accept App\\Enums\\LoadWarningType\:\:AlreadyAssigned\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$warning_type \(string\) does not accept App\\Enums\\LoadWarningType\:\:ConsignmentSplit\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$warning_type \(string\) does not accept App\\Enums\\LoadWarningType\:\:DestinationMismatch\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$warning_type \(string\) does not accept App\\Enums\\LoadWarningType\:\:FoodDgClash\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
-			message: '#^Property App\\Models\\WarningAcknowledgement\:\:\$metadata \(string\|null\) does not accept array\<string, bool\|list\<string\>\|string\|null\>\.$#'
-			identifier: assign.propertyType
-			count: 1
-			path: app/Actions/Loading/LoadHandlingUnit.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\HandlingUnit\|Illuminate\\Database\\Eloquent\\Collection\<(?:int|\(int\|string\)), App\\Models\\HandlingUnit\>\:\:\$is_food\.$#'
 			identifier: property.notFound
 			count: 1

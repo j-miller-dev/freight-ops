@@ -27,4 +27,15 @@ return [
 
     'simulate_scans' => (bool) env('FREIGHT_SIMULATE_SCANS', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Seeded loader
+    |--------------------------------------------------------------------------
+    |
+    | The username the freight seeder records as loader and finisher.
+    |
+    */
+
+    'seed_loader_username' => env('SEED_LOADER_USERNAME', 'jason.miller'),
+
 ];

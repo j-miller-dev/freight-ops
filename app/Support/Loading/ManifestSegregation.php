@@ -178,7 +178,8 @@ class ManifestSegregation
 
     public static function unitName(int $unit): string
     {
-        return chr(64 + $unit);
+        // Units are lettered from A; clamp so chr() always gets a letter.
+        return chr(65 + max(0, min(25, $unit - 1)));
     }
 
     /**
@@ -194,7 +195,7 @@ class ManifestSegregation
      */
     private function rules(): array
     {
-        return LoadRule::query()
+        return array_values(LoadRule::query()
             ->where('is_active', true)
             ->get()
             ->map(fn (LoadRule $rule): array => [
@@ -202,6 +203,6 @@ class ManifestSegregation
                 'b' => $rule->category_b,
                 'reason' => $rule->reason,
             ])
-            ->all();
+            ->all());
     }
 }

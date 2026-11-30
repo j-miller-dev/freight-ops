@@ -11,6 +11,9 @@ class ScanOffHandlingUnitRequest extends FormRequest
         return $this->user()?->can('load', $this->route('manifest')) ?? false;
     }
 
+    /**
+     * @return array<string, list<string>>
+     */
     public function rules(): array
     {
         return [

@@ -89,7 +89,7 @@ class SydneyFreightSeeder extends Seeder
     public function run(): void
     {
         // Loader (and "finisher" below) is looked up by username; override with SEED_LOADER_USERNAME.
-        $loader = User::query()->where('username', env('SEED_LOADER_USERNAME', 'jason.miller'))->firstOrFail();
+        $loader = User::query()->where('username', config('freight.seed_loader_username'))->firstOrFail();
         $sydney = Depot::query()->where('code', 'SYD')->firstOrFail();
         $melbourne = Depot::query()->where('code', 'MEL')->firstOrFail();
 
