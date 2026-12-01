@@ -3,13 +3,16 @@ import {
     ChevronLeft,
     ChevronRight,
     CircleCheck,
+    Flag,
     PauseCircle,
     Package,
     Split,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
 import DgDiamond from '@/components/loading/dg-diamond';
+import FlagLabelDialog from '@/components/loading/flag-label-dialog';
 import HoldBackDialog from '@/components/loading/hold-back-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +23,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
-import { getJson, patchJson } from '@/lib/http';
+import { getJson, patchJson, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import type {
     ConsignmentDetail,
@@ -120,6 +123,8 @@ function eventLabel(event: PieceEvent): string {
                 : 'Manifest closed';
         case 'released_from_hold':
             return 'Released from holding';
+        case 'exception_reported':
+            return `Flagged for the scaler${event.location_code ? ` (${event.location_code})` : ''}`;
         default:
             return event.type.replaceAll('_', ' ');
     }
@@ -153,7 +158,13 @@ function HoldBackBadge() {
     );
 }
 
-function PieceRow({ piece }: { piece: Piece }) {
+function PieceRow({
+    piece,
+    onFlagLabel,
+}: {
+    piece: Piece;
+    onFlagLabel: (piece: Piece) => void;
+}) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -213,6 +224,19 @@ function PieceRow({ piece }: { piece: Piece }) {
                             </span>
                         </li>
                     ))}
+
+                    <li className="pt-1">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="gap-1.5"
+                            onClick={() => onFlagLabel(piece)}
+                        >
+                            <Flag className="size-3.5" />
+                            Can't scan this label
+                        </Button>
+                    </li>
                 </ol>
             )}
         </li>
@@ -234,6 +258,8 @@ export default function ConsignmentSheet({
     const [error, setError] = useState('');
     const [holdBackDialogOpen, setHoldBackDialogOpen] = useState(false);
     const [holdBackSubmitting, setHoldBackSubmitting] = useState(false);
+    const [flagPiece, setFlagPiece] = useState<Piece | null>(null);
+    const [flagSubmitting, setFlagSubmitting] = useState(false);
 
     useEffect(() => {
         if (!open || selected) {
@@ -353,6 +379,37 @@ export default function ConsignmentSheet({
         }
     }
 
+    async function flagLabel(note: string) {
+        if (!flagPiece) {
+            return;
+        }
+
+        setFlagSubmitting(true);
+        setError('');
+
+        try {
+            await postJson(`/loading/manifests/${manifestId}/exceptions`, {
+                barcode: flagPiece.barcode,
+                category: 'unreadable_label',
+                note: note || null,
+            });
+
+            toast.success('Flagged. Place it behind the scaler hut.');
+            setFlagPiece(null);
+
+            if (selected) {
+                const json = await getJson<{ data: ConsignmentDetail }>(
+                    `/loading/manifests/${manifestId}/consignments/${selected}`,
+                );
+                setDetail(json.data);
+            }
+        } catch {
+            setError('Unable to flag this label. Try again.');
+        } finally {
+            setFlagSubmitting(false);
+        }
+    }
+
     return (
         <>
             <Sheet open={open} onOpenChange={onOpenChange}>
@@ -432,6 +489,7 @@ export default function ConsignmentSheet({
                                                 <PieceRow
                                                     key={piece.id}
                                                     piece={piece}
+                                                    onFlagLabel={setFlagPiece}
                                                 />
                                             ))}
                                         </ul>
@@ -584,6 +642,14 @@ export default function ConsignmentSheet({
                     submitting={holdBackSubmitting}
                 />
             )}
+
+            <FlagLabelDialog
+                barcode={flagPiece?.barcode ?? ''}
+                open={flagPiece !== null}
+                onOpenChange={(next) => !next && setFlagPiece(null)}
+                onConfirm={(note) => void flagLabel(note)}
+                submitting={flagSubmitting}
+            />
         </>
     );
 }
