@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { AlertTriangle, Bell, Truck } from 'lucide-react';
+import { AlertTriangle, Bell, OctagonAlert, Truck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -47,8 +47,30 @@ type HoldingLanesFullItem = {
     data: Record<string, never>;
 };
 
+type HandlingUnitExceptionReportedItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\HandlingUnitExceptionReported';
+    data: {
+        handling_unit_id: string;
+        barcode: string;
+        connote_number: string | null;
+        category: string;
+        category_label: string;
+        reason: string | null;
+        reason_label: string | null;
+        note: string | null;
+        location_code: string | null;
+        reported_by: string;
+    };
+};
+
 type Item =
-    ManifestFinishedItem | HoldingLaneOverdueItem | HoldingLanesFullItem;
+    | ManifestFinishedItem
+    | HoldingLaneOverdueItem
+    | HoldingLanesFullItem
+    | HandlingUnitExceptionReportedItem;
 
 type Payload = { data: Item[]; unread_count: number };
 
@@ -61,6 +83,10 @@ function title(item: Item): string {
 
     if (item.type === 'App\\Notifications\\HoldingLaneOverdue') {
         return `${item.data.lane_code} has an overdue pallet`;
+    }
+
+    if (item.type === 'App\\Notifications\\HandlingUnitExceptionReported') {
+        return `Exception: ${item.data.category_label}`;
     }
 
     return `${item.data.trailer_name ?? item.data.manifest_number} finished loading`;
@@ -76,6 +102,17 @@ function description(item: Item): string {
             item.data.barcode,
             item.data.connote_number,
             item.data.reasons[0],
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    if (item.type === 'App\\Notifications\\HandlingUnitExceptionReported') {
+        return [
+            item.data.barcode,
+            item.data.connote_number,
+            item.data.reason_label,
+            item.data.location_code && `behind ${item.data.location_code}`,
         ]
             .filter(Boolean)
             .join(' · ');
@@ -146,11 +183,13 @@ export default function NotificationBell() {
             );
         }
 
-        router.visit(
-            item.type === 'App\\Notifications\\ManifestLoadingFinished'
-                ? `/loading/manifests/${item.data.manifest_id}`
-                : '/unload',
-        );
+        if (item.type === 'App\\Notifications\\ManifestLoadingFinished') {
+            router.visit(`/loading/manifests/${item.data.manifest_id}`);
+        } else if (
+            item.type !== 'App\\Notifications\\HandlingUnitExceptionReported'
+        ) {
+            router.visit('/unload');
+        }
     }
 
     function markAllRead() {
@@ -213,6 +252,9 @@ export default function NotificationBell() {
                                     {item.type ===
                                     'App\\Notifications\\ManifestLoadingFinished' ? (
                                         <Truck className="mt-0.5 size-5 shrink-0 text-primary" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\HandlingUnitExceptionReported' ? (
+                                        <OctagonAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     ) : (
                                         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     )}

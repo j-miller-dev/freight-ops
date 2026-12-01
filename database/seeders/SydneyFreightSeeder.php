@@ -108,6 +108,12 @@ class SydneyFreightSeeder extends Seeder
                 'is_active' => true,
             ],
         );
+        // Where a loader puts a pallet that's damaged or has an unreadable label.
+        Location::query()->updateOrCreate(
+            ['depot_id' => $melbourne->getKey(), 'code' => 'EXC1'],
+            ['name' => 'Behind the scaler hut', 'type' => LocationType::ExceptionArea, 'is_active' => true],
+        );
+
         // Five holding lanes: 1 leaves soonest, 5 can wait longest.
         foreach (range(1, 5) as $lane) {
             $location = Location::query()->updateOrCreate(

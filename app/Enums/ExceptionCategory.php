@@ -13,6 +13,7 @@ enum ExceptionCategory: string implements HasColor, HasLabel
     case MisSort = 'mis_sort';
     case QuantityMismatch = 'quantity_mismatch';
     case EquipmentIssue = 'equipment_issue';
+    case UnreadableLabel = 'unreadable_label';
 
     public function label(): string
     {
@@ -26,6 +27,7 @@ enum ExceptionCategory: string implements HasColor, HasLabel
             self::MisSort => 'Mis-Sort',
             self::QuantityMismatch => 'Quantity Mismatch',
             self::EquipmentIssue => 'Equipment Issue',
+            self::UnreadableLabel => 'Unreadable Label',
         };
     }
 
@@ -33,7 +35,7 @@ enum ExceptionCategory: string implements HasColor, HasLabel
     {
         return match ($this) {
             self::Damage, self::MissingPiece, self::DgDiscrepancy => 'red',
-            self::UnknownFreight, self::IncorrectDestination, self::QuantityMismatch => 'orange',
+            self::UnknownFreight, self::IncorrectDestination, self::QuantityMismatch, self::UnreadableLabel => 'orange',
             self::MissingPaperwork, self::MisSort => 'yellow',
             self::EquipmentIssue => 'gray',
         };

@@ -8,6 +8,7 @@ import {
     ListChecks,
     ListOrdered,
     Lock,
+    OctagonAlert,
     PackageMinus,
     Truck,
     TriangleAlert,
@@ -23,6 +24,7 @@ import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
+import ReportDamageDialog from '@/components/loading/report-damage-dialog';
 import ScanFeedback from '@/components/loading/scan-feedback';
 import ScanOffFeedback from '@/components/loading/scan-off-feedback';
 import TrailerAlerts, {
@@ -199,6 +201,7 @@ export default function LoadingManifest({
     const [finished, setFinished] = useState(initialFinished);
     const [finishOpen, setFinishOpen] = useState(false);
     const [equipmentOpen, setEquipmentOpen] = useState(false);
+    const [reportDamageOpen, setReportDamageOpen] = useState(false);
     const [status, setStatus] = useState(manifest.status);
     const [closedState, setClosedState] = useState(initialClosed);
     const [closeOpen, setCloseOpen] = useState(false);
@@ -488,6 +491,12 @@ export default function LoadingManifest({
                         label={scanOffActive ? 'Done' : 'Scan off'}
                         tone={scanOffActive ? 'danger' : 'default'}
                         onClick={toggleScanOff}
+                        disabled={closed}
+                    />
+                    <RailButton
+                        icon={OctagonAlert}
+                        label="Report damage"
+                        onClick={() => setReportDamageOpen(true)}
                         disabled={closed}
                     />
                     <RailButton
@@ -829,6 +838,12 @@ export default function LoadingManifest({
                 items={equipmentItems}
                 counts={counts}
                 onAdjust={(key, delta) => void adjust(key, delta)}
+            />
+
+            <ReportDamageDialog
+                manifestId={manifest.id}
+                open={reportDamageOpen}
+                onOpenChange={setReportDamageOpen}
             />
 
             <FinishDialog

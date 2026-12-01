@@ -7,6 +7,7 @@ use App\Exceptions\Loading\HandlingUnitAlreadyAssigned;
 use App\Exceptions\Loading\HandlingUnitNotOnManifest;
 use App\Exceptions\Loading\ManifestNotOpen;
 use App\Exceptions\Loading\ManifestNotReadyToClose;
+use App\Exceptions\Loading\NoExceptionAreaConfigured;
 use App\Exceptions\Loading\SegregationClash;
 use App\Exceptions\Unload\DirectionChanged;
 use App\Exceptions\Unload\HandlingUnitAlreadyLoaded;
@@ -156,6 +157,13 @@ return Application::configure(basePath: dirname(__DIR__))
                         'issues' => $exception->issues,
                         'manifest_number' => $exception->selectedManifest->manifest_number,
                     ],
+                ],
+
+                $exception instanceof NoExceptionAreaConfigured => [
+                    'code' => 'no_exception_area_configured',
+                    'message' => $exception->getMessage(),
+                    'status' => 422,
+                    'details' => ['depot_code' => $exception->depot->code],
                 ],
 
                 $exception instanceof NoBayForDestination => [
