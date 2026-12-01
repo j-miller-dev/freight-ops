@@ -20,10 +20,13 @@ import ConsignmentProgress from '@/components/unload/consignment-progress';
 import HoldingDialog from '@/components/unload/holding-dialog';
 import HoldingLaneDialog from '@/components/unload/holding-lane-dialog';
 import HoldingLanesStrip from '@/components/unload/holding-lanes-strip';
+import ReleaseRunsBadge from '@/components/unload/release-runs-badge';
+import ReleaseRunsCard from '@/components/unload/release-runs-card';
 import WarehouseMapDialog from '@/components/unload/warehouse-map-dialog';
 import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { useBayBoard } from '@/hooks/use-bay-board';
 import { useHoldingLanes } from '@/hooks/use-holding-lanes';
+import { useReleaseRuns } from '@/hooks/use-release-runs';
 import { useUnloadRunner } from '@/hooks/use-unload-runner';
 import { cn } from '@/lib/utils';
 import type { HoldingLane } from '@/types/unload';
@@ -44,6 +47,7 @@ export default function Unload() {
     const [acknowledgedId, setAcknowledgedId] = useState<string | null>(null);
     const [pickingLane, setPickingLane] = useState(false);
     const { direction, stage, override } = runner;
+    const releaseRuns = useReleaseRuns(`${stage}-${runner.queued}`);
     const board = useBayBoard(
         direction?.consignment_id ?? null,
         `${stage}-${runner.queued}`,
@@ -68,7 +72,14 @@ export default function Unload() {
                 title="Unload"
                 subtitle="Scan a pallet, then take it to its bay"
                 backHref="/dashboard"
-                actions={<WarehouseMapDialog />}
+                actions={
+                    <>
+                        {stage !== 'directed' && (
+                            <ReleaseRunsBadge board={releaseRuns.board} />
+                        )}
+                        <WarehouseMapDialog />
+                    </>
+                }
             />
 
             <HoldingLanesStrip
@@ -430,6 +441,17 @@ export default function Unload() {
                 </section>
             )}
 
+            {/* Not while a pallet is being placed, to keep that screen to one job. */}
+            {stage !== 'directed' && (
+                <ReleaseRunsCard
+                    board={releaseRuns.board}
+                    busyId={releaseRuns.busyId}
+                    onJoin={(runId) => void releaseRuns.join(runId)}
+                    onLeave={(runId) => void releaseRuns.leave(runId)}
+                    onCancel={(runId) => void releaseRuns.cancel(runId)}
+                />
+            )}
+
             {/* Below the card, so a banner appearing never moves what the
                 runner is about to tap. */}
             <div className="mx-auto mt-4 w-full max-w-xl space-y-2 empty:hidden">
@@ -466,7 +488,10 @@ export default function Unload() {
                 laneCode={selectedLane?.code ?? ''}
                 open={selectedLane !== null}
                 onOpenChange={(open) => !open && setSelectedLane(null)}
-                onReleased={refreshHoldingLanes}
+                onReleased={() => {
+                    refreshHoldingLanes();
+                    releaseRuns.refresh();
+                }}
             />
         </>
     );

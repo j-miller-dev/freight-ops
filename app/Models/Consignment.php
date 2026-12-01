@@ -18,6 +18,14 @@ class Consignment extends Model
     use HasUuids;
 
     /**
+     * @return BelongsTo<Depot, $this>
+     */
+    public function destinationDepot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class, 'destination_depot_id');
+    }
+
+    /**
      * @return HasMany<HandlingUnit, $this>
      */
     public function handlingUnits(): HasMany

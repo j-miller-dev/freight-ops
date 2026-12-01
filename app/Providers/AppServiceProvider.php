@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Contracts\ManifestSource;
 use App\ManifestSources\FixtureManifestSource;
+use App\Support\Unload\HoldingDueDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ManifestSource::class, FixtureManifestSource::class);
+
+        $this->app->bind(HoldingDueDate::class, fn (): HoldingDueDate => new HoldingDueDate(
+            (string) config('freight.timezone'),
+            (int) config('freight.day_ends_at_hour'),
+            array_values((array) config('freight.public_holidays')),
+        ));
     }
 
     /**

@@ -78,6 +78,44 @@ export default function HoldingLaneDialog({
         return () => controller.abort();
     }, [open, laneId]);
 
+    // Destinations with freight in this lane that is not released yet.
+    const destinations = [
+        ...new Map(
+            pallets
+                .filter((row) => !row.released && row.destination_depot_id)
+                .map((row) => [row.destination_depot_id, row.destination_code]),
+        ),
+    ];
+
+    // `destinationId` releases that destination's freight from every lane.
+    async function releaseMany(destinationId: string | null) {
+        setReleasingId(destinationId ?? 'lane');
+
+        try {
+            const { data } = await postJson<{ data: { released: number } }>(
+                '/unload/release-runs',
+                destinationId
+                    ? { destination_depot_id: destinationId }
+                    : { location_id: laneId },
+            );
+            setPallets((current) =>
+                current.map((row) =>
+                    destinationId && row.destination_depot_id !== destinationId
+                        ? row
+                        : { ...row, released: true },
+                ),
+            );
+            toast.success(
+                `${data.released} ${data.released === 1 ? 'pallet' : 'pallets'} put on the run list.`,
+            );
+            onReleased();
+        } catch (error) {
+            toast.error((error as Error).message);
+        } finally {
+            setReleasingId(null);
+        }
+    }
+
     async function release(pallet: HoldingLanePallet) {
         setReleasingId(pallet.id);
 
@@ -89,7 +127,7 @@ export default function HoldingLaneDialog({
                 ),
             );
             toast.success(
-                `${pallet.barcode} released — next scan sends it to its real bay.`,
+                `${pallet.barcode} released and put on the run list.`,
             );
             onReleased();
         } catch (error) {
@@ -107,8 +145,8 @@ export default function HoldingLaneDialog({
                         Lane {laneCode}
                     </DialogTitle>
                     <DialogDescription>
-                        Release a pallet to send it to its real bay next time
-                        it's scanned, instead of back into holding.
+                        Release freight to put it on the runners' list. It is
+                        sent to its bay the next time it is scanned.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -122,6 +160,31 @@ export default function HoldingLaneDialog({
                     <p className="py-4 text-center text-sm text-muted-foreground">
                         Nothing in this lane anymore.
                     </p>
+                )}
+
+                {!loading && destinations.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={releasingId !== null}
+                            onClick={() => void releaseMany(null)}
+                        >
+                            Release whole lane
+                        </Button>
+                        {destinations.map(([id, code]) => (
+                            <Button
+                                key={id}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={releasingId !== null}
+                                onClick={() => void releaseMany(id)}
+                            >
+                                All {code}, every lane
+                            </Button>
+                        ))}
+                    </div>
                 )}
 
                 <div className="space-y-2">

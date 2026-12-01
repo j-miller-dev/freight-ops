@@ -23,6 +23,26 @@ export type HoldingLanePallet = {
     status: HoldingLaneStatus;
     reasons: string[];
     released: boolean;
+    destination_depot_id: string | null;
+    destination_code: string | null;
+};
+
+// Released freight for one destination, waiting to be run to its bay.
+export type ReleaseRun = {
+    id: string;
+    destination_code: string;
+    remaining: number;
+    total: number;
+    lanes: string[];
+    due: { label: string; urgent: boolean } | null;
+    runners: string[];
+    joined: boolean;
+};
+
+export type ReleaseRunBoard = {
+    runs: ReleaseRun[];
+    places: { max: number; taken: number; names: string[] };
+    can_cancel: boolean;
 };
 
 // One consignment's progress into its bay, for the runner's guide.

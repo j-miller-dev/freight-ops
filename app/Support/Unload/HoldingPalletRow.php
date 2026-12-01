@@ -16,5 +16,7 @@ final readonly class HoldingPalletRow
         public bool $released,
         public HoldingReadinessStatus $status,
         public ?Carbon $heldSince,
+        public ?string $destinationDepotId,
+        public ?string $destinationCode,
     ) {}
 }
