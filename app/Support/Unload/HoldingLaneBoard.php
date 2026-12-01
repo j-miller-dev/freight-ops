@@ -55,6 +55,7 @@ class HoldingLaneBoard
                     'code' => $lane->code,
                     'lane' => $lane->lane,
                     'pallet_count' => $here->count(),
+                    'capacity' => $lane->holdingCapacity(),
                     'overdue_count' => $here->filter(fn (HoldingPalletRow $row): bool => $row->status->status === 'overdue')->count(),
                     'opportunity_count' => $here->filter(fn (HoldingPalletRow $row): bool => $row->status->status === 'opportunity')->count(),
                     'status' => $worstRow->status->status,

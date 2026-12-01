@@ -29,6 +29,8 @@ class BayDirector
         'ECONOMY' => 1,
     ];
 
+    public function __construct(private readonly LaneOccupancy $occupancy) {}
+
     public function direct(HandlingUnit $handlingUnit): BayDirection
     {
         $consignment = $handlingUnit->consignment;
@@ -41,11 +43,18 @@ class BayDirector
                 ->where('sender_name', $consignment->sender_name)
                 ->first();
 
+        $lanesFull = false;
+
         if ($rule !== null) {
+            $lanes = $this->activeLocations($homeDepotId, LocationType::HoldingArea);
+            $occupancy = $this->occupancy->for($lanes, (string) $handlingUnit->getKey());
             $holding = $this->holdingLane(
-                $this->activeLocations($homeDepotId, LocationType::HoldingArea),
+                $this->withRoom($lanes, $occupancy),
                 $this->targetLane($rule, $consignment->service_code),
+                (string) $consignment->destination_depot_id,
+                $occupancy,
             );
+            $lanesFull = $holding === null && $lanes->isNotEmpty();
 
             // With nowhere to hold it, fall through to the destination bay.
             if ($holding !== null) {
@@ -71,8 +80,9 @@ class BayDirector
 
         return new BayDirection(
             location: $bay,
-            reason: "Freight for {$destination->code}",
+            reason: ($lanesFull ? 'Holding lanes are full. ' : '')."Freight for {$destination->code}",
             isHolding: false,
+            lanesFull: $lanesFull,
         );
     }
 
@@ -102,16 +112,28 @@ class BayDirector
     }
 
     /**
+     * The lanes this pallet could still go in.
+     *
+     * @return Collection<int, Location>
+     */
+    public function lanesWithRoom(HandlingUnit $handlingUnit): Collection
+    {
+        $lanes = $this->holdingLanes();
+
+        return $this->withRoom($lanes, $this->occupancy->for($lanes, (string) $handlingUnit->getKey()));
+    }
+
+    /**
      * The same direction, but placed in another lane because the suggested one
      * is full. Null when the pallet isn't held or the lane isn't a valid choice.
      */
-    public function withLaneOverride(BayDirection $direction, string $locationId): ?BayDirection
+    public function withLaneOverride(BayDirection $direction, string $locationId, HandlingUnit $handlingUnit): ?BayDirection
     {
         if (! $direction->isHolding) {
             return null;
         }
 
-        $lane = $this->holdingLanes()->firstWhere('id', $locationId);
+        $lane = $this->lanesWithRoom($handlingUnit)->firstWhere('id', $locationId);
 
         if ($lane === null) {
             return null;
@@ -170,18 +192,37 @@ class BayDirector
     }
 
     /**
+     * @param  Collection<int, Location>  $lanes
+     * @param  array<string, array{count: int, destinations: list<string>}>  $occupancy
+     * @return Collection<int, Location>
+     */
+    private function withRoom(Collection $lanes, array $occupancy): Collection
+    {
+        return $lanes
+            ->filter(fn (Location $lane): bool => ($occupancy[(string) $lane->id]['count'] ?? 0) < $lane->holdingCapacity())
+            ->values();
+    }
+
+    /**
      * The lane closest to the target; a holding location with no lane number
-     * counts as an exact match so unnumbered setups still work. Ties go to the
-     * lower lane because the locations arrive ordered by code.
+     * counts as an exact match so unnumbered setups still work. Between lanes
+     * equally close, one already holding this destination wins, so its freight
+     * can be run together. Then the lower lane, as they arrive ordered by code.
      *
      * @param  Collection<int, Location>  $holdingLocations
+     * @param  array<string, array{count: int, destinations: list<string>}>  $occupancy
      */
-    private function holdingLane(Collection $holdingLocations, int $target): ?Location
+    private function holdingLane(Collection $holdingLocations, int $target, string $destinationId, array $occupancy): ?Location
     {
+        $distance = fn (Location $lane): int => $lane->lane === null ? 0 : abs($lane->lane - $target);
+        $elsewhere = fn (Location $lane): int => in_array($destinationId, $occupancy[(string) $lane->id]['destinations'] ?? [], true) ? 0 : 1;
+
         return $holdingLocations
-            ->sortBy(fn (Location $location): int => $location->lane === null
-                ? 0
-                : abs($location->lane - $target))
+            ->sortBy([
+                fn (Location $a, Location $b): int => $distance($a) <=> $distance($b),
+                fn (Location $a, Location $b): int => $elsewhere($a) <=> $elsewhere($b),
+                fn (Location $a, Location $b): int => $a->code <=> $b->code,
+            ])
             ->first();
     }
 }

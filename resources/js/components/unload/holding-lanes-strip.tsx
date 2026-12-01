@@ -48,9 +48,9 @@ export default function HoldingLanesStrip({ lanes, onSelect }: Props) {
                                 {lane.code}
                                 <span className="font-normal opacity-80">
                                     {' '}
-                                    · {lane.pallet_count}{' '}
-                                    {lane.pallet_count === 1
-                                        ? 'pallet'
+                                    · {lane.pallet_count}/{lane.capacity}{' '}
+                                    {lane.pallet_count >= lane.capacity
+                                        ? 'full'
                                         : 'pallets'}
                                 </span>
                             </p>

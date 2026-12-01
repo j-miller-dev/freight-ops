@@ -28,7 +28,7 @@ class DirectHandlingUnitController extends Controller
             'data' => DirectionPayload::for(
                 $handlingUnit,
                 $direction,
-                $direction->isHolding ? $director->holdingLanes() : null,
+                $direction->isHolding ? $director->lanesWithRoom($handlingUnit) : null,
             ),
         ]);
     }
