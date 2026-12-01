@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Unload;
 
+use App\Actions\Unload\AlertHoldingLanesFull;
 use App\Actions\Unload\MoveHandlingUnit;
 use App\Exceptions\Unload\DirectionChanged;
 use App\Http\Controllers\Controller;
@@ -18,6 +19,7 @@ class ConfirmHandlingUnitDropController extends Controller
         ConfirmHandlingUnitDropRequest $request,
         BayDirector $director,
         MoveHandlingUnit $action,
+        AlertHoldingLanesFull $alertLanesFull,
     ): JsonResponse {
         $handlingUnit = HandlingUnit::query()
             ->where('barcode', $request->validated('barcode'))
@@ -31,7 +33,7 @@ class ConfirmHandlingUnitDropController extends Controller
             // A confirm that waited in the offline queue is recorded where the
             // runner put the pallet. Anything else means the rules moved on:
             // show the new bay first.
-            $direction = $director->withLaneOverride($direction, $request->validated('location_id'))
+            $direction = $director->withLaneOverride($direction, $request->validated('location_id'), $handlingUnit)
                 ?? ($request->boolean('queued')
                     ? $director->physicalDrop($direction, $request->validated('location_id'))
                     : null)
@@ -45,6 +47,10 @@ class ConfirmHandlingUnitDropController extends Controller
             clientEventId: $request->validated('client_event_id'),
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),
         );
+
+        if ($direction->lanesFull) {
+            $alertLanesFull->handle();
+        }
 
         return response()->json([
             'data' => DirectionPayload::for($moved->load('consignment'), $direction),

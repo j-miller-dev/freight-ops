@@ -19,5 +19,7 @@ final readonly class BayDirection
         public ?int $lane = null,
         public ?Location $suggested = null,
         public ?string $overrideReason = null,
+        // Meant to be held, but no lane had room.
+        public bool $lanesFull = false,
     ) {}
 }

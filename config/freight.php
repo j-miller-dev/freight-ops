@@ -54,6 +54,9 @@ return [
     'day_ends_at_hour' => 4,
     'public_holidays' => [],
     'max_release_runners' => 3,
+
+    // Pallets that fit in a holding lane, unless the lane sets its own.
+    'holding_lane_capacity' => 20,
     'release_runner_idle_minutes' => 30,
 
 ];

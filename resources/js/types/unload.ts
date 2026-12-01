@@ -7,6 +7,7 @@ export type HoldingLane = {
     code: string;
     lane: number | null;
     pallet_count: number;
+    capacity: number;
     overdue_count: number;
     opportunity_count: number;
     status: HoldingLaneStatus;

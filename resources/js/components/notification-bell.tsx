@@ -39,13 +39,26 @@ type HoldingLaneOverdueItem = {
     };
 };
 
-type Item = ManifestFinishedItem | HoldingLaneOverdueItem;
+type HoldingLanesFullItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\HoldingLanesFull';
+    data: Record<string, never>;
+};
+
+type Item =
+    ManifestFinishedItem | HoldingLaneOverdueItem | HoldingLanesFullItem;
 
 type Payload = { data: Item[]; unread_count: number };
 
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\HoldingLanesFull') {
+        return 'Holding lanes are full';
+    }
+
     if (item.type === 'App\\Notifications\\HoldingLaneOverdue') {
         return `${item.data.lane_code} has an overdue pallet`;
     }
@@ -54,6 +67,10 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\HoldingLanesFull') {
+        return 'Freight is going to the bays. Release a lane to make room.';
+    }
+
     if (item.type === 'App\\Notifications\\HoldingLaneOverdue') {
         return [
             item.data.barcode,
@@ -130,9 +147,9 @@ export default function NotificationBell() {
         }
 
         router.visit(
-            item.type === 'App\\Notifications\\HoldingLaneOverdue'
-                ? '/unload'
-                : `/loading/manifests/${item.data.manifest_id}`,
+            item.type === 'App\\Notifications\\ManifestLoadingFinished'
+                ? `/loading/manifests/${item.data.manifest_id}`
+                : '/unload',
         );
     }
 
@@ -194,10 +211,10 @@ export default function NotificationBell() {
                                     )}
                                 >
                                     {item.type ===
-                                    'App\\Notifications\\HoldingLaneOverdue' ? (
-                                        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
-                                    ) : (
+                                    'App\\Notifications\\ManifestLoadingFinished' ? (
                                         <Truck className="mt-0.5 size-5 shrink-0 text-primary" />
+                                    ) : (
+                                        <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     )}
                                     <span className="min-w-0 flex-1">
                                         <span

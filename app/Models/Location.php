@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property LocationType $type
+ * @property int|null $capacity
  */
 class Location extends Model
 {
@@ -35,11 +36,17 @@ class Location extends Model
         return $this->belongsTo(Depot::class, 'destination_depot_id');
     }
 
+    public function holdingCapacity(): int
+    {
+        return $this->capacity ?? (int) config('freight.holding_lane_capacity');
+    }
+
     protected function casts(): array
     {
         return [
             'type' => LocationType::class,
             'lane' => 'integer',
+            'capacity' => 'integer',
             'is_active' => 'boolean',
         ];
     }
