@@ -2,12 +2,10 @@
 
 namespace App\Support\Unload;
 
-use App\Enums\EventType;
 use App\Enums\HandlingUnitStatus;
 use App\Models\HandlingUnit;
 use App\Models\HoldingRule;
 use App\Models\Location;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +19,7 @@ class HoldingLaneBoard
     public function __construct(
         private readonly BayDirector $director,
         private readonly HoldingReadiness $readiness,
+        private readonly HeldSince $heldSince,
     ) {}
 
     /**
@@ -86,6 +85,8 @@ class HoldingLaneBoard
                 'barcode' => $row->barcode,
                 'connote_number' => $row->connoteNumber,
                 'sender_name' => $row->senderName,
+                'destination_depot_id' => $row->destinationDepotId,
+                'destination_code' => $row->destinationCode,
                 'status' => $row->status->status,
                 'reasons' => $row->status->reasons,
                 'released' => $row->released,
@@ -137,14 +138,14 @@ class HoldingLaneBoard
         $pallets = HandlingUnit::query()
             ->whereIn('current_location_id', $lanes->pluck('id'))
             ->where('current_status', HandlingUnitStatus::Held)
-            ->with('consignment:id,sender_name,service_code,destination_depot_id,connote_number')
+            ->with(['consignment:id,sender_name,service_code,destination_depot_id,connote_number', 'consignment.destinationDepot:id,code'])
             ->get(['id', 'barcode', 'current_location_id', 'consignment_id', 'released_from_hold_at']);
 
         if ($pallets->isEmpty()) {
             return collect();
         }
 
-        $heldSince = $this->heldSince($pallets->pluck('id')->all());
+        $heldSince = $this->heldSince->for($pallets->pluck('id')->all());
         $rules = HoldingRule::query()->where('is_active', true)->get()->keyBy('sender_name');
         $destinationIds = $pallets->pluck('consignment.destination_depot_id')->filter()->unique()->values()->all();
         $nearestDepartures = $this->nearestDepartures($destinationIds);
@@ -175,28 +176,10 @@ class HoldingLaneBoard
                 released: $pallet->released_from_hold_at !== null,
                 status: $this->readiness->forPallet($facts),
                 heldSince: $since,
+                destinationDepotId: $consignment?->destination_depot_id,
+                destinationCode: $consignment?->destinationDepot?->code,
             );
         });
-    }
-
-    /**
-     * When each pallet arrived at wherever it currently is. The latest
-     * staged/moved event is always the one that set its current location,
-     * since both are written together in the same transaction.
-     *
-     * @param  array<string>  $handlingUnitIds
-     * @return array<string, Carbon>
-     */
-    private function heldSince(array $handlingUnitIds): array
-    {
-        return DB::table('operational_events')
-            ->whereIn('handling_unit_id', $handlingUnitIds)
-            ->whereIn('event_type', [EventType::Staged->value, EventType::Moved->value])
-            ->groupBy('handling_unit_id')
-            ->selectRaw('handling_unit_id, max(occurred_at) as held_since')
-            ->pluck('held_since', 'handling_unit_id')
-            ->map(fn (string $at) => Carbon::parse($at))
-            ->all();
     }
 
     /**
