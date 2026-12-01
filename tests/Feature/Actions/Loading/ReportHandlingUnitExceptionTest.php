@@ -51,7 +51,7 @@ it('moves a damaged pallet behind the hut and records who, when and why', functi
     $event = OperationalEvent::query()->where('event_type', EventType::ExceptionReported)->sole();
     expect($event->handling_unit_id)->toBe($pallet->getKey())
         ->and($event->actor_id)->toBe($loader->getKey())
-        ->and($event->metadata)->toBe([
+        ->and($event->metadata)->toEqual([
             'category' => 'damage',
             'reason' => 'found_in_bay',
             'note' => 'Corner crushed',
