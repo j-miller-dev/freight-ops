@@ -19,6 +19,7 @@ use App\Models\OperationalEvent;
 use App\Models\Trailer;
 use App\Models\User;
 use App\Notifications\ManifestLoadingFinished;
+use App\Support\FreightDay;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -178,8 +179,8 @@ class SydneyFreightSeeder extends Seeder
                     'loading_finished_at' => null,
                     'loading_finished_by' => null,
                     // Same shape as the upstream numbers: MEL-SYD-{yymmdd}-{run}.
-                    'manifest_number' => sprintf('MEL-SYD-%s-%d', today()->format('ymd'), $n),
-                    'service_date' => today()->toDateString(),
+                    'manifest_number' => sprintf('MEL-SYD-%s-%d', FreightDay::today()->format('ymd'), $n),
+                    'service_date' => FreightDay::today()->toDateString(),
                     'departs_at' => now()->addMinutes($departures[$n - 1]),
                     // The last one is already gone, to exercise the closed state.
                     'status' => $isClosed ? 'closed' : 'open',

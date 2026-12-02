@@ -51,6 +51,7 @@ class FortifyServiceProvider extends ServiceProvider
         // at /login/password.
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'status' => $request->session()->get('status'),
+            'demoLogin' => config('freight.demo_data') ? config('freight.demo_login') : null,
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [

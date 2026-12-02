@@ -7,7 +7,6 @@ use App\Models\HandlingUnit;
 use App\Models\HoldingRule;
 use App\Models\Location;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Every active holding lane with freight in it, and whether each pallet
@@ -20,6 +19,7 @@ class HoldingLaneBoard
         private readonly BayDirector $director,
         private readonly HoldingReadiness $readiness,
         private readonly HeldSince $heldSince,
+        private readonly NearestDepartures $departures,
     ) {}
 
     /**
@@ -111,7 +111,8 @@ class HoldingLaneBoard
         $laneCodes = $lanes->mapWithKeys(fn (Location $lane): array => [(string) $lane->getKey() => $lane->code]);
 
         $rows = $pallets
-            ->filter(fn (HoldingPalletRow $row): bool => $row->status->status === 'overdue')
+            // Already on a run list, which is a louder alert than this one.
+            ->filter(fn (HoldingPalletRow $row): bool => $row->status->status === 'overdue' && ! $row->released)
             ->map(fn (HoldingPalletRow $row): array => [
                 'handling_unit_id' => $row->handlingUnitId,
                 'barcode' => $row->barcode,
@@ -149,7 +150,7 @@ class HoldingLaneBoard
         $heldSince = $this->heldSince->for($pallets->pluck('id')->all());
         $rules = HoldingRule::query()->where('is_active', true)->get()->keyBy('sender_name');
         $destinationIds = $pallets->pluck('consignment.destination_depot_id')->filter()->unique()->values()->all();
-        $nearestDepartures = $this->nearestDepartures($destinationIds);
+        $nearestDepartures = $this->departures->for($destinationIds);
 
         return $pallets->map(function (HandlingUnit $pallet) use ($heldSince, $rules, $nearestDepartures): HoldingPalletRow {
             $consignment = $pallet->consignment;
@@ -181,37 +182,5 @@ class HoldingLaneBoard
                 destinationCode: $consignment?->destinationDepot?->code,
             );
         });
-    }
-
-    /**
-     * The soonest open manifest's departure serving each destination depot.
-     *
-     * @param  array<string>  $destinationDepotIds
-     * @return array<string, array{departs_at: string, code: string}>
-     */
-    private function nearestDepartures(array $destinationDepotIds): array
-    {
-        if ($destinationDepotIds === []) {
-            return [];
-        }
-
-        return DB::table('manifests')
-            ->join('manifest_destinations', 'manifest_destinations.manifest_id', '=', 'manifests.id')
-            ->where('manifests.status', 'open')
-            ->whereNotNull('manifests.departs_at')
-            ->whereIn('manifest_destinations.destination_depot_id', $destinationDepotIds)
-            ->orderBy('manifests.departs_at')
-            ->get([
-                'manifest_destinations.destination_depot_id as destination_depot_id',
-                'manifests.departs_at',
-                'manifests.manifest_number',
-            ])
-            // Rows arrive soonest-departure first, so the first one kept per
-            // destination is the nearest.
-            ->unique('destination_depot_id')
-            ->mapWithKeys(fn (object $row): array => [
-                $row->destination_depot_id => ['departs_at' => $row->departs_at, 'code' => $row->manifest_number],
-            ])
-            ->all();
     }
 }

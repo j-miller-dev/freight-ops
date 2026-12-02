@@ -4,6 +4,7 @@ namespace App\ManifestSources;
 
 use App\Contracts\ManifestData;
 use App\Contracts\ManifestSource;
+use App\Support\FreightDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -18,8 +19,8 @@ class FixtureManifestSource implements ManifestSource
     public function fetch(): Collection
     {
         $now = CarbonImmutable::now();
-        $today = today()->toDateString();
-        $yesterday = today()->subDay()->toDateString();
+        $today = FreightDay::today()->toDateString();
+        $yesterday = FreightDay::today()->subDay()->toDateString();
 
         return collect([
             new ManifestData(

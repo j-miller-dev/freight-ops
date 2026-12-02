@@ -66,7 +66,20 @@ type HandlingUnitExceptionReportedItem = {
     };
 };
 
+type ReleaseRunLateItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\ReleaseRunLate';
+    data: {
+        release_run_id: string;
+        destination_code: string;
+        remaining: number;
+    };
+};
+
 type Item =
+    | ReleaseRunLateItem
     | ManifestFinishedItem
     | HoldingLaneOverdueItem
     | HoldingLanesFullItem
@@ -77,6 +90,10 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\ReleaseRunLate') {
+        return `${item.data.destination_code} freight was not run in time`;
+    }
+
     if (item.type === 'App\\Notifications\\HoldingLanesFull') {
         return 'Holding lanes are full';
     }
@@ -93,6 +110,10 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\ReleaseRunLate') {
+        return `${item.data.remaining} ${item.data.remaining === 1 ? 'pallet' : 'pallets'} still to move`;
+    }
+
     if (item.type === 'App\\Notifications\\HoldingLanesFull') {
         return 'Freight is going to the bays. Release a lane to make room.';
     }

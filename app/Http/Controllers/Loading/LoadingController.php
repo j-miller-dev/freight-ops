@@ -16,7 +16,9 @@ class LoadingController extends Controller
             'loader' => $request->user()->only(['id', 'name']),
             'destinations' => Depot::query()
                 ->where('is_active', true)
-                ->orderBy('name')
+                // Freight is loaded for other depots, not the one it leaves from.
+                ->where('code', '!=', config('freight.home_depot_code'))
+                ->orderBy('code')
                 ->get(['id', 'code', 'name']),
         ]);
     }
