@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Depot;
 use App\Models\Manifest;
+use App\Support\FreightDay;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,7 +24,7 @@ class ManifestFactory extends Factory
             'source' => 'fixture',
             'external_id' => fake()->unique()->uuid(),
             'manifest_number' => fake()->unique()->numerify('#########'),
-            'service_date' => today(),
+            'service_date' => FreightDay::today(),
             'status' => 'open',
             'trailer_label' => fake()->optional()->bothify('FreightOps #'),
             'trailer_registration' => null,

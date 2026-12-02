@@ -29,6 +29,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Demo data
+    |--------------------------------------------------------------------------
+    |
+    | Set FREIGHT_DEMO_DATA=true on a demo deployment to have the scheduler
+    | create each day's trailers and top up the freight. Never on a live site.
+    |
+    */
+
+    'demo_data' => (bool) env('FREIGHT_DEMO_DATA', false),
+
+    // The sign-in shown on the login page of a demo deployment. A scaler, so a
+    // tester can try everything a runner or a supervisor can.
+    'demo_login' => ['username' => 'demo', 'pin' => '1234'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Seeded loader
     |--------------------------------------------------------------------------
     |

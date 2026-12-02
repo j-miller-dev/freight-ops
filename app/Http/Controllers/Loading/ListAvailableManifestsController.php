@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Loading;
 use App\Http\Controllers\Controller;
 use App\Models\Depot;
 use App\Models\Manifest;
+use App\Support\FreightDay;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,11 +23,12 @@ class ListAvailableManifestsController extends Controller
 
         $destination = Depot::query()->findOrFail($validated['destination_id']);
 
-        $from = $request->boolean('include_yesterday') ? today()->subDay() : today();
+        $today = FreightDay::today();
+        $from = $request->boolean('include_yesterday') ? $today->subDay() : $today;
 
         $manifests = Manifest::query()
             ->whereDate('service_date', '>=', $from)
-            ->whereDate('service_date', '<=', today())
+            ->whereDate('service_date', '<=', $today)
             ->whereHas(
                 'destinations',
                 fn ($query) => $query->whereKey($destination->getKey()),

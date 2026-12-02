@@ -2,6 +2,7 @@
 
 use App\Models\Manifest;
 use App\Models\User;
+use App\Support\FreightDay;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ it('numbers the seeded manifests like upstream: MEL-SYD-{yymmdd}-{run}', functio
 
     expect($numbers)->toHaveCount(7)
         ->and($numbers->unique())->toHaveCount(7)
-        ->and($numbers->every(fn (string $number): bool => preg_match('/^MEL-SYD-'.today()->format('ymd').'-[1-7]$/', $number) === 1))->toBeTrue();
+        ->and($numbers->every(fn (string $number): bool => preg_match('/^MEL-SYD-'.FreightDay::today()->format('ymd').'-[1-7]$/', $number) === 1))->toBeTrue();
 });
 
 it('seeds the departed manifest as closed by a scaler, with a close summary', function () {

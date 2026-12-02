@@ -8,6 +8,7 @@ use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
 use App\Models\User;
+use App\Support\FreightDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -207,7 +208,7 @@ it('returns previous assignment details before allowing an override', function (
 it('omits yesterday manifests by default', function () {
     $loader = User::factory()->create();
     $destination = Depot::factory()->create();
-    $yesterdayManifest = Manifest::factory()->create(['service_date' => today()->subDay(), 'status' => 'open']);
+    $yesterdayManifest = Manifest::factory()->create(['service_date' => FreightDay::today()->subDay(), 'status' => 'open']);
     $yesterdayManifest->destinations()->attach($destination, ['is_primary' => true]);
 
     $response = $this->actingAs($loader)->getJson(route('loading.manifests', [
@@ -220,7 +221,7 @@ it('omits yesterday manifests by default', function () {
 it('includes yesterday manifests when requested', function () {
     $loader = User::factory()->create();
     $destination = Depot::factory()->create();
-    $yesterdayManifest = Manifest::factory()->create(['service_date' => today()->subDay(), 'status' => 'open']);
+    $yesterdayManifest = Manifest::factory()->create(['service_date' => FreightDay::today()->subDay(), 'status' => 'open']);
     $yesterdayManifest->destinations()->attach($destination, ['is_primary' => true]);
 
     $response = $this->actingAs($loader)->getJson(route('loading.manifests', [

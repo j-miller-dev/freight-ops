@@ -207,8 +207,7 @@ export default function HoldingLaneDialog({
 
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate font-medium">
-                                        {pallet.connote_number ??
-                                            pallet.barcode}
+                                        {pallet.barcode}
                                         {pallet.sender_name && (
                                             <span className="font-normal text-muted-foreground">
                                                 {' '}

@@ -9,9 +9,11 @@ import { Spinner } from '@/components/ui/spinner';
 
 type Props = {
     status?: string;
+    // Set only on a demo deployment.
+    demoLogin?: { username: string; pin: string } | null;
 };
 
-export default function Login({ status }: Props) {
+export default function Login({ status, demoLogin }: Props) {
     const form = useForm({ username: '', pin: '' });
     const canSubmit =
         form.data.username.trim() !== '' &&
@@ -108,6 +110,35 @@ export default function Login({ status }: Props) {
                         </TextLink>
                     </p>
                 </div>
+
+                {demoLogin && (
+                    <div className="rounded-2xl border border-dashed bg-muted/40 p-4 text-center md:col-span-2">
+                        <p className="text-sm font-semibold">Demo login</p>
+                        <p className="mt-1 text-lg">
+                            Username{' '}
+                            <span className="font-mono font-bold">
+                                {demoLogin.username}
+                            </span>{' '}
+                            · PIN{' '}
+                            <span className="font-mono font-bold">
+                                {demoLogin.pin}
+                            </span>
+                        </p>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="mt-3"
+                            onClick={() => {
+                                form.setData({
+                                    username: demoLogin.username,
+                                    pin: demoLogin.pin,
+                                });
+                            }}
+                        >
+                            Fill it in
+                        </Button>
+                    </div>
+                )}
 
                 {status && (
                     <p className="text-center text-sm font-medium text-green-600 md:col-span-2">
