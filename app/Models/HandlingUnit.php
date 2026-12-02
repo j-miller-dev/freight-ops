@@ -50,6 +50,14 @@ class HandlingUnit extends Model
     }
 
     /**
+     * @return HasMany<ReleaseRunItem, $this>
+     */
+    public function releaseRunItems(): HasMany
+    {
+        return $this->hasMany(ReleaseRunItem::class);
+    }
+
+    /**
      * @return HasMany<OperationalEvent, $this>
      */
     public function operationalEvents(): HasMany

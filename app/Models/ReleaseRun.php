@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ReleaseRunReason;
 use App\Enums\ReleaseRunStatus;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property string $destination_depot_id
  * @property ReleaseRunStatus $status
+ * @property ReleaseRunReason $reason
  * @property CarbonImmutable|null $due_at
  * @property int|null $created_by
  * @property CarbonImmutable|null $completed_at
@@ -52,6 +54,7 @@ class ReleaseRun extends Model
     {
         return [
             'status' => ReleaseRunStatus::class,
+            'reason' => ReleaseRunReason::class,
             'due_at' => 'immutable_datetime',
             'completed_at' => 'immutable_datetime',
             'cancelled_at' => 'immutable_datetime',

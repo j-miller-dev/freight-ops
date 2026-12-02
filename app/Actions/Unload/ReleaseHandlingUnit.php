@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  */
 class ReleaseHandlingUnit
 {
-    public function handle(HandlingUnit $handlingUnit, User $releasedBy, CarbonInterface $occurredAt): HandlingUnit
+    public function handle(HandlingUnit $handlingUnit, ?User $releasedBy, CarbonInterface $occurredAt): HandlingUnit
     {
         return DB::transaction(function () use ($handlingUnit, $releasedBy, $occurredAt): HandlingUnit {
             $locked = HandlingUnit::query()
@@ -40,8 +40,14 @@ class ReleaseHandlingUnit
 
             $locked->forceFill([
                 'released_from_hold_at' => $occurredAt,
-                'released_from_hold_by' => $releasedBy->getKey(),
+                'released_from_hold_by' => $releasedBy?->getKey(),
             ])->save();
+
+            // The system's own release has no person to record the event against;
+            // the pallet's trace starts when a runner moves it.
+            if ($releasedBy === null) {
+                return $locked;
+            }
 
             $event = new OperationalEvent;
             $event->client_event_id = (string) Str::uuid();

@@ -2,6 +2,7 @@
 
 namespace App\Support\Unload;
 
+use App\Enums\ReleaseRunReason;
 use App\Enums\ReleaseRunStatus;
 use App\Enums\UserRole;
 use App\Models\ReleaseRun;
@@ -29,7 +30,11 @@ class ReleaseRunBoard
                 'runners' => fn ($query) => $query->holdingAPlace()->with('user'),
             ])
             ->get()
-            ->sortBy(fn (ReleaseRun $run): int => $run->due_at?->getTimestamp() ?? PHP_INT_MAX)
+            ->sortBy([
+                fn (ReleaseRun $a, ReleaseRun $b): int => (int) $this->isUrgent($b->due_at) <=> (int) $this->isUrgent($a->due_at),
+                fn (ReleaseRun $a, ReleaseRun $b): int => $a->reason->urgency() <=> $b->reason->urgency(),
+                fn (ReleaseRun $a, ReleaseRun $b): int => ($a->due_at?->getTimestamp() ?? PHP_INT_MAX) <=> ($b->due_at?->getTimestamp() ?? PHP_INT_MAX),
+            ])
             ->values();
 
         $names = $runs
@@ -52,7 +57,7 @@ class ReleaseRunBoard
                     'lanes' => $waiting
                         ->map(fn (ReleaseRunItem $item): ?string => $item->handlingUnit->currentLocation?->code)
                         ->filter()->unique()->sort()->values()->all(),
-                    'due' => $this->due($run->due_at),
+                    'due' => $this->due($run->due_at, $run->reason),
                     'runners' => $run->runners->map(fn (ReleaseRunRunner $row): string => $row->user->name)->values()->all(),
                     'joined' => $run->runners->contains('user_id', $viewer->getKey()),
                 ];
@@ -71,18 +76,14 @@ class ReleaseRunBoard
      *
      * @return array{label: string, urgent: bool}|null
      */
-    private function due(?CarbonImmutable $dueAt): ?array
+    private function due(?CarbonImmutable $dueAt, ReleaseRunReason $reason): ?array
     {
         if ($dueAt === null) {
             return null;
         }
 
-        $timezone = (string) config('freight.timezone');
-        $cutOff = (int) config('freight.day_ends_at_hour');
-        $workingDay = fn (CarbonImmutable $at): CarbonImmutable => $at->setTimezone($timezone)->subHours($cutOff)->startOfDay();
-
-        $dueDay = $workingDay($dueAt->subSecond());
-        $today = $workingDay(CarbonImmutable::now());
+        $dueDay = $this->workingDay($dueAt->subSecond());
+        $today = $this->workingDay(CarbonImmutable::now());
 
         return match (true) {
             $dueAt->isPast() => ['label' => 'Overdue', 'urgent' => true],
@@ -90,7 +91,23 @@ class ReleaseRunBoard
                 'label' => $dueDay->isMonday() ? 'Must leave today' : 'Due today',
                 'urgent' => true,
             ],
+            $reason === ReleaseRunReason::Trailer => ['label' => 'Trailer leaving soon', 'urgent' => false],
             default => ['label' => 'Due '.$dueDay->format('l'), 'urgent' => false],
         };
+    }
+
+    /** Overdue, or due on the current working day. */
+    private function isUrgent(?CarbonImmutable $dueAt): bool
+    {
+        return $dueAt !== null
+            && ($dueAt->isPast() || $this->workingDay($dueAt->subSecond())->equalTo($this->workingDay(CarbonImmutable::now())));
+    }
+
+    /** The working day a moment belongs to; the day runs until the cut-off hour the next morning. */
+    private function workingDay(CarbonImmutable $at): CarbonImmutable
+    {
+        return $at->setTimezone((string) config('freight.timezone'))
+            ->subHours((int) config('freight.day_ends_at_hour'))
+            ->startOfDay();
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Actions\Unload;
 
 use App\Enums\HandlingUnitStatus;
+use App\Enums\ReleaseRunReason;
 use App\Enums\ReleaseRunStatus;
 use App\Models\HandlingUnit;
 use App\Models\HoldingRule;
@@ -10,7 +11,7 @@ use App\Models\ReleaseRun;
 use App\Models\ReleaseRunItem;
 use App\Models\User;
 use App\Support\Unload\HeldSince;
-use App\Support\Unload\HoldingDueDate;
+use App\Support\Unload\HoldingDeadline;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -24,16 +25,16 @@ class CreateReleaseRuns
     public function __construct(
         private readonly ReleaseHandlingUnit $release,
         private readonly HeldSince $heldSince,
-        private readonly HoldingDueDate $dueDate,
+        private readonly HoldingDeadline $deadline,
     ) {}
 
     /**
      * @param  list<string>  $handlingUnitIds
      * @return int how many pallets were added to a run
      */
-    public function handle(array $handlingUnitIds, User $releasedBy, CarbonImmutable $occurredAt): int
+    public function handle(array $handlingUnitIds, ?User $releasedBy, CarbonImmutable $occurredAt, ReleaseRunReason $reason = ReleaseRunReason::Manual): int
     {
-        return DB::transaction(function () use ($handlingUnitIds, $releasedBy, $occurredAt): int {
+        return DB::transaction(function () use ($handlingUnitIds, $releasedBy, $occurredAt, $reason): int {
             // Locking the pallets first stops two releases adding the same one.
             $pallets = HandlingUnit::query()
                 ->whereIn('id', $handlingUnitIds)
@@ -57,7 +58,7 @@ class CreateReleaseRuns
             $due = $this->dueDates($pallets);
 
             foreach ($pallets->groupBy('consignment.destination_depot_id') as $destinationId => $group) {
-                $run = $this->openRun((string) $destinationId, $releasedBy);
+                $run = $this->openRun((string) $destinationId, $releasedBy, $reason);
 
                 foreach ($group as $pallet) {
                     $this->release->handle($pallet, $releasedBy, $occurredAt);
@@ -84,7 +85,7 @@ class CreateReleaseRuns
         });
     }
 
-    private function openRun(string $destinationId, User $releasedBy): ReleaseRun
+    private function openRun(string $destinationId, ?User $releasedBy, ReleaseRunReason $reason): ReleaseRun
     {
         $run = ReleaseRun::query()
             ->where('destination_depot_id', $destinationId)
@@ -93,21 +94,26 @@ class CreateReleaseRuns
             ->first();
 
         if ($run !== null) {
+            // A run keeps the most urgent reason that has joined it.
+            if ($reason->urgency() < $run->reason->urgency()) {
+                $run->reason = $reason;
+            }
+
             return $run;
         }
 
         $run = new ReleaseRun;
         $run->destination_depot_id = $destinationId;
         $run->status = ReleaseRunStatus::Open;
-        $run->created_by = $releasedBy->getKey();
+        $run->reason = $reason;
+        $run->created_by = $releasedBy?->getKey();
         $run->save();
 
         return $run;
     }
 
     /**
-     * Each pallet's deadline in UTC: the due day for when it was held, or
-     * sooner if its sender's rule allows less time.
+     * Each pallet's deadline in UTC.
      *
      * @param  Collection<int, HandlingUnit>  $pallets
      * @return array<string, CarbonImmutable>
@@ -125,13 +131,7 @@ class CreateReleaseRuns
                 continue;
             }
 
-            $deadline = $this->dueDate->dueBy($since);
-            $rule = $rules->get((string) $pallet->consignment->sender_name);
-
-            if ($rule !== null) {
-                $ruleDeadline = CarbonImmutable::instance($since)->addDays($rule->max_hold_days);
-                $deadline = $ruleDeadline->lt($deadline) ? $ruleDeadline : $deadline;
-            }
+            $deadline = $this->deadline->dueAt($since, $rules->get((string) $pallet->consignment->sender_name));
 
             // Eloquent stores the clock face as it is, so convert first.
             $due[(string) $pallet->id] = $deadline->utc();
