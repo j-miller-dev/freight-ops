@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import NotificationBell from '@/components/notification-bell';
 import SessionExpiredDialog from '@/components/session-expired-dialog';
+import TourDialog from '@/components/tour-dialog';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,6 +14,7 @@ import {
 import { UserMenuContent } from '@/components/user-menu-content';
 import Wordmark from '@/components/wordmark';
 import { useOnlineStatus } from '@/hooks/use-online-status';
+import { hasSeenTour, markTourSeen } from '@/hooks/use-tour-seen';
 import { onAuthExpired } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -49,8 +51,20 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
     const { url } = usePage();
     const online = useOnlineStatus();
     const [sessionExpired, setSessionExpired] = useState(false);
+    const role = auth.user.role ?? '';
+    const [tourOpen, setTourOpen] = useState(() => !hasSeenTour(role));
 
     useEffect(() => onAuthExpired(() => setSessionExpired(true)), []);
+
+    useEffect(() => {
+        if (tourOpen) {
+            markTourSeen(role);
+        }
+        // Only once, for the auto-open on mount; reopening from the account
+        // menu later must not write to storage again.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
     const path = url.split('?')[0];
 
     return (
@@ -84,7 +98,10 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
                             </button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="min-w-56">
-                            <UserMenuContent user={auth.user} />
+                            <UserMenuContent
+                                user={auth.user}
+                                onOpenTour={() => setTourOpen(true)}
+                            />
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>
@@ -99,6 +116,12 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
                 username={auth.user.username ?? null}
                 name={auth.user.name}
                 onRestored={() => setSessionExpired(false)}
+            />
+
+            <TourDialog
+                open={tourOpen}
+                onOpenChange={setTourOpen}
+                role={auth.user.role}
             />
 
             <nav
