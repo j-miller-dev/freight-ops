@@ -97,6 +97,7 @@ return Application::configure(basePath: dirname(__DIR__))
                         'loading_finished' => $exception->loadingFinished,
                         'dg_total' => $exception->dgTotal,
                         'dg_verified' => $exception->dgVerified,
+                        'photos_taken' => $exception->photosTaken,
                     ],
                 ],
 

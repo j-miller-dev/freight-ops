@@ -10,7 +10,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { cn } from '@/lib/utils';
 
 type Props = {
     open: boolean;
@@ -21,6 +20,7 @@ type Props = {
     loadingFinished: boolean;
     dgTotal: number;
     dgVerified: number;
+    photosCount: number;
     // Resolves true when the manifest was closed.
     onClose: () => Promise<boolean>;
 };
@@ -34,12 +34,18 @@ export default function CloseManifestDialog({
     loadingFinished,
     dgTotal,
     dgVerified,
+    photosCount,
     onClose,
 }: Props) {
     const [busy, setBusy] = useState(false);
     const outstanding = consignmentsTotal - consignmentsComplete;
     const dgOutstanding = dgTotal - dgVerified;
-    const ready = outstanding === 0 && loadingFinished && dgOutstanding === 0;
+    const photosTaken = photosCount > 0;
+    const ready =
+        outstanding === 0 &&
+        loadingFinished &&
+        dgOutstanding === 0 &&
+        photosTaken;
 
     async function submit() {
         setBusy(true);
@@ -73,12 +79,7 @@ export default function CloseManifestDialog({
                             {consignmentsComplete} / {consignmentsTotal}
                         </dd>
                     </div>
-                    <div
-                        className={cn(
-                            'flex justify-between gap-4 py-2',
-                            dgTotal > 0 && 'border-b',
-                        )}
-                    >
+                    <div className="flex justify-between gap-4 border-b py-2">
                         <dt className="text-muted-foreground">
                             Loader finished
                         </dt>
@@ -87,7 +88,7 @@ export default function CloseManifestDialog({
                         </dd>
                     </div>
                     {dgTotal > 0 && (
-                        <div className="flex justify-between gap-4 py-2">
+                        <div className="flex justify-between gap-4 border-b py-2">
                             <dt className="text-muted-foreground">
                                 DG verified
                             </dt>
@@ -96,6 +97,12 @@ export default function CloseManifestDialog({
                             </dd>
                         </div>
                     )}
+                    <div className="flex justify-between gap-4 py-2">
+                        <dt className="text-muted-foreground">
+                            Trailer photos
+                        </dt>
+                        <dd className="font-medium">{photosCount} taken</dd>
+                    </div>
                 </dl>
 
                 {!ready && (
@@ -107,6 +114,7 @@ export default function CloseManifestDialog({
                         {dgOutstanding > 0
                             ? `${dgOutstanding} DG pallet${dgOutstanding === 1 ? '' : 's'} not verified. `
                             : ''}
+                        {!photosTaken ? 'No trailer photos taken. ' : ''}
                         Closing now will record this as an override.
                     </p>
                 )}
