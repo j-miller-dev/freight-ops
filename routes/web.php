@@ -16,9 +16,12 @@ use App\Http\Controllers\Loading\LoadHandlingUnitController;
 use App\Http\Controllers\Loading\LoadingController;
 use App\Http\Controllers\Loading\ManifestPresenceController;
 use App\Http\Controllers\Loading\ManifestSummaryController;
+use App\Http\Controllers\Loading\PrintHandlingUnitLabelController;
 use App\Http\Controllers\Loading\ReportHandlingUnitExceptionController;
 use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
+use App\Http\Controllers\Loading\SearchLabelConnoteController;
 use App\Http\Controllers\Loading\ShowDepotManifestsController;
+use App\Http\Controllers\Loading\ShowLabelsController;
 use App\Http\Controllers\Loading\ShowManifestConsignmentController;
 use App\Http\Controllers\Loading\ShowManifestController;
 use App\Http\Controllers\Loading\SimulateHandlingUnitScanController;
@@ -138,6 +141,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('loading/manifests', ListAvailableManifestsController::class)
         ->name('loading.manifests');
+
+    Route::get('loading/labels', ShowLabelsController::class)
+        ->name('loading.labels');
+
+    Route::post('loading/labels/search', SearchLabelConnoteController::class)
+        ->name('loading.labels.search');
+
+    Route::post('loading/pallets/{handlingUnit}/label', PrintHandlingUnitLabelController::class)
+        ->name('loading.pallets.label');
 
     Route::get('unload', UnloadController::class)->name('unload.index');
     Route::get('unload/consignments/{consignment}/bay-board', ShowBayBoardController::class)->name('unload.bay-board');
