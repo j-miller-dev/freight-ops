@@ -12,6 +12,7 @@ enum EventType: string implements HasLabel
     case Dispatched = 'dispatched';
     case ExceptionReported = 'exception_reported';
     case DgVerified = 'dg_verified';
+    case LabelReprinted = 'label_reprinted';
     case EquipmentAssigned = 'equipment_assigned';
     case ManifestClosed = 'manifest_closed';
     case ReleasedFromHold = 'released_from_hold';
@@ -27,6 +28,7 @@ enum EventType: string implements HasLabel
             self::Dispatched => 'Dispatched',
             self::ExceptionReported => 'Exception Reported',
             self::DgVerified => 'DG Verified',
+            self::LabelReprinted => 'Label Reprinted',
             self::EquipmentAssigned => 'Equipment Assigned',
             self::ManifestClosed => 'Manifest Closed',
             self::ReleasedFromHold => 'Released From Hold',
