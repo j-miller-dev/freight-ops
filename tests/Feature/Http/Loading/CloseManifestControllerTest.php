@@ -4,6 +4,7 @@ use App\Models\Consignment;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
+use App\Models\TrailerPhoto;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -22,6 +23,7 @@ function readyManifest(): Manifest
         'manifest_id' => $manifest->getKey(),
         'handling_unit_id' => $pallet->getKey(),
     ]);
+    TrailerPhoto::factory()->for($manifest)->create();
 
     return $manifest;
 }
