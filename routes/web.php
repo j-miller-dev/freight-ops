@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\SearchConnotesController;
+use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
@@ -144,6 +146,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('unload/simulate-scan', SimulateUnloadScanController::class)->name('unload.simulate-scan');
     Route::post('unload/direction', DirectHandlingUnitController::class)->name('unload.direction');
     Route::post('unload/confirm', ConfirmHandlingUnitDropController::class)->name('unload.confirm');
+
+    Route::get('admin/connotes', ShowConnoteReconciliationController::class)->name('admin.connotes');
+    Route::post('admin/connotes/search', SearchConnotesController::class)->name('admin.connotes.search');
 });
 
 require __DIR__.'/settings.php';

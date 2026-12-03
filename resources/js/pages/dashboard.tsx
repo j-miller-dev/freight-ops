@@ -1,5 +1,8 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, PackageOpen, Truck } from 'lucide-react';
+import { ArrowRight, PackageOpen, Search, Truck } from 'lucide-react';
+
+// Roles that close and dispatch trailers, and so get the operations tools.
+const OPERATIONS_ROLES = ['scaler', 'supervisor', 'admin'];
 
 export default function Dashboard() {
     const { auth } = usePage().props;
@@ -47,6 +50,26 @@ export default function Dashboard() {
                         <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
                     </div>
                 </Link>
+
+                {OPERATIONS_ROLES.includes(auth.user.role ?? '') && (
+                    <Link
+                        href="/admin/connotes"
+                        className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98] sm:col-span-2"
+                    >
+                        <Search className="size-14" strokeWidth={1.5} />
+                        <div className="flex items-end justify-between">
+                            <div>
+                                <p className="text-3xl font-bold">
+                                    Connote lookup
+                                </p>
+                                <p className="text-muted-foreground">
+                                    See where any freight is right now
+                                </p>
+                            </div>
+                            <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                        </div>
+                    </Link>
+                )}
             </div>
         </>
     );
