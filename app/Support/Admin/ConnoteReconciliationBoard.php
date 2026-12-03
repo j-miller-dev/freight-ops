@@ -4,6 +4,7 @@ namespace App\Support\Admin;
 
 use App\Models\Consignment;
 use App\Models\HandlingUnit;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
@@ -38,7 +39,7 @@ class ConnoteReconciliationBoard
             $rows[] = $this->row($connoteNumber, $consignments->get($connoteNumber));
         }
 
-        return array_values($rows);
+        return $rows;
     }
 
     /**
@@ -52,15 +53,19 @@ class ConnoteReconciliationBoard
 
         $pieces = $consignment->handlingUnits
             ->sortBy('piece_number')
-            ->map(fn (HandlingUnit $unit): array => [
-                'id' => $unit->getKey(),
-                'barcode' => $unit->barcode,
-                'piece_number' => $unit->piece_number,
-                'status' => $unit->current_status->value,
-                'location_code' => $unit->currentLocation?->code,
-                'manifest_number' => $unit->currentManifest?->manifest_number,
-                'loaded_at' => $unit->manifestItem?->loaded_at?->toISOString(),
-            ])
+            ->map(function (HandlingUnit $unit): array {
+                $loadedAt = $unit->manifestItem?->loaded_at;
+
+                return [
+                    'id' => $unit->getKey(),
+                    'barcode' => $unit->barcode,
+                    'piece_number' => $unit->piece_number,
+                    'status' => $unit->current_status->value,
+                    'location_code' => $unit->currentLocation?->code,
+                    'manifest_number' => $unit->currentManifest?->manifest_number,
+                    'loaded_at' => $loadedAt instanceof CarbonInterface ? $loadedAt->toISOString() : null,
+                ];
+            })
             ->values();
 
         $counts = $pieces->countBy('status');
