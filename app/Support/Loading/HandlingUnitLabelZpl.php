@@ -48,13 +48,13 @@ class HandlingUnitLabelZpl
             $y += 110;
         }
 
-        $lines[] = $this->text(40, $y, 70, 'Connote: '.($consignment?->connote_number ?? 'unknown'));
+        $lines[] = $this->text(40, $y, 70, 'Connote: '.$consignment->connote_number);
         $y += 85;
 
         $lines[] = $this->text(40, $y, 70, sprintf(
             'Piece %d of %d',
             $handlingUnit->piece_number,
-            $consignment?->item_count ?? $handlingUnit->piece_number,
+            $consignment->item_count,
         ));
         $y += 90;
 
