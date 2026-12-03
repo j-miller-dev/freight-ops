@@ -25,6 +25,7 @@ use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
 use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
 use App\Http\Controllers\Loading\UpdateManifestTrailerController;
 use App\Http\Controllers\Loading\UpdateManifestUnitLabelsController;
+use App\Http\Controllers\Loading\VerifyManifestDgController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Unload\CancelReleaseRunController;
 use App\Http\Controllers\Unload\ConfirmHandlingUnitDropController;
@@ -95,6 +96,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::patch('loading/manifests/{manifest}/pallets/{handlingUnit}/position', UpdateManifestItemPositionController::class)
         ->name('loading.manifest.position');
+
+    Route::post('loading/manifests/{manifest}/pallets/{handlingUnit}/verify-dg', VerifyManifestDgController::class)
+        ->name('loading.manifest.verify-dg');
 
     Route::get('loading/manifests/{manifest}/consignments', ListManifestConsignmentsController::class)
         ->name('loading.manifest.consignments');

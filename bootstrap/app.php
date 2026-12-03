@@ -4,6 +4,7 @@ use App\Exceptions\Loading\ClientEventConflict;
 use App\Exceptions\Loading\ConsignmentSplit;
 use App\Exceptions\Loading\DestinationMismatch;
 use App\Exceptions\Loading\HandlingUnitAlreadyAssigned;
+use App\Exceptions\Loading\HandlingUnitNotDg;
 use App\Exceptions\Loading\HandlingUnitNotOnManifest;
 use App\Exceptions\Loading\ManifestNotOpen;
 use App\Exceptions\Loading\ManifestNotReadyToClose;
@@ -92,7 +93,15 @@ return Application::configure(basePath: dirname(__DIR__))
                         'consignments_total' => $exception->consignmentsTotal,
                         'consignments_complete' => $exception->consignmentsComplete,
                         'loading_finished' => $exception->loadingFinished,
+                        'dg_total' => $exception->dgTotal,
+                        'dg_verified' => $exception->dgVerified,
                     ],
+                ],
+
+                $exception instanceof HandlingUnitNotDg => [
+                    'code' => 'handling_unit_not_dg',
+                    'message' => $exception->getMessage(),
+                    'status' => 422,
                 ],
 
                 $exception instanceof DestinationMismatch => [

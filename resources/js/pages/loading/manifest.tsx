@@ -178,6 +178,9 @@ export default function LoadingManifest({
                   proper_shipping_name: scanned.properShippingName ?? null,
                   connote_number: scanned.connoteNumber ?? '',
                   position: null,
+                  verified: false,
+                  verified_by: null,
+                  verified_at: null,
               })
             : null;
     const dgItems =
@@ -357,6 +360,21 @@ export default function LoadingManifest({
             } else {
                 toast.error((error as Error).message);
             }
+
+            return false;
+        }
+    }
+
+    async function verifyDg(item: DgItem): Promise<boolean> {
+        try {
+            await postJson(
+                `/loading/manifests/${manifest.id}/pallets/${item.id}/verify-dg`,
+            );
+            await refresh();
+
+            return true;
+        } catch (error) {
+            toast.error((error as Error).message);
 
             return false;
         }
@@ -880,6 +898,8 @@ export default function LoadingManifest({
                 justLoaded={autoOpen ? justLoaded : null}
                 autoOpen={mapAutoOpen}
                 onAutoOpenChange={setMapAutoOpen}
+                canVerify={canClose}
+                onVerify={verifyDg}
             />
 
             <NextUpSheet
@@ -926,6 +946,8 @@ export default function LoadingManifest({
                 consignmentsTotal={summary.consignments_total}
                 consignmentsComplete={summary.consignments_complete}
                 loadingFinished={finished !== null}
+                dgTotal={summary.dg_total}
+                dgVerified={summary.dg_verified_count}
                 onClose={closeManifest}
             />
         </>

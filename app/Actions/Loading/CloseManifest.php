@@ -10,6 +10,7 @@ use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 
@@ -43,7 +44,8 @@ class CloseManifest
                 ->filter(fn (object $row): bool => (int) $row->on_trailer >= (int) $row->item_count)
                 ->count();
             $loadingFinished = $locked->loading_finished_at !== null;
-            $ready = $consignmentsComplete === $consignmentsTotal && $loadingFinished;
+            [$dgTotal, $dgVerified] = $this->dgVerification($locked);
+            $ready = $consignmentsComplete === $consignmentsTotal && $loadingFinished && $dgVerified === $dgTotal;
 
             if (! $ready && ! $acknowledged) {
                 throw new ManifestNotReadyToClose(
@@ -51,6 +53,8 @@ class CloseManifest
                     consignmentsTotal: $consignmentsTotal,
                     consignmentsComplete: $consignmentsComplete,
                     loadingFinished: $loadingFinished,
+                    dgTotal: $dgTotal,
+                    dgVerified: $dgVerified,
                 );
             }
 
@@ -64,6 +68,8 @@ class CloseManifest
                     'consignments_total' => $consignmentsTotal,
                     'consignments_complete' => $consignmentsComplete,
                     'loading_finished' => $loadingFinished,
+                    'dg_total' => $dgTotal,
+                    'dg_verified' => $dgVerified,
                     'closed_with_warnings' => ! $ready,
                 ],
             ])->save();
@@ -72,6 +78,50 @@ class CloseManifest
 
             return $locked;
         });
+    }
+
+    /**
+     * How many DG pallets on this manifest, and how many are currently
+     * verified: the latest DgVerified event for a pallet counts only if it
+     * happened at or after this stint on this manifest (its current
+     * manifest_items.loaded_at), so a stale verification from an earlier
+     * trailer never counts.
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function dgVerification(Manifest $manifest): array
+    {
+        $dgUnits = DB::table('manifest_items')
+            ->join('handling_units', 'handling_units.id', '=', 'manifest_items.handling_unit_id')
+            ->where('manifest_items.manifest_id', $manifest->getKey())
+            ->whereNotNull('handling_units.dg_class')
+            ->get(['handling_units.id', 'manifest_items.loaded_at']);
+
+        if ($dgUnits->isEmpty()) {
+            return [0, 0];
+        }
+
+        $latestVerifiedAt = [];
+
+        foreach (OperationalEvent::query()
+            ->whereIn('handling_unit_id', $dgUnits->pluck('id'))
+            ->where('event_type', EventType::DgVerified)
+            ->orderBy('occurred_at')
+            ->get(['handling_unit_id', 'occurred_at']) as $event) {
+            $latestVerifiedAt[$event->handling_unit_id] = $event->occurred_at;
+        }
+
+        $verified = 0;
+
+        foreach ($dgUnits as $unit) {
+            $verifiedAt = $latestVerifiedAt[$unit->id] ?? null;
+
+            if ($verifiedAt !== null && Carbon::parse($verifiedAt)->gte(Carbon::parse($unit->loaded_at))) {
+                $verified++;
+            }
+        }
+
+        return [$dgUnits->count(), $verified];
     }
 
     /**
