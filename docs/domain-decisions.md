@@ -226,6 +226,27 @@ sandbox. In practice this only matters if a visitor deliberately enrolls a
 second factor on a seeded account; the fix if it happens is clearing it
 directly in the database.
 
+## Operations overview (v2)
+
+A single scaler-facing page (`/admin/operations`) consolidating three things
+that were otherwise scattered across separate pages and notifications: open
+manifests and how close each is to closing, holding lanes needing attention,
+and unresolved exceptions. Like every other board in this app, nothing here
+is stored - `OperationsOverview` recomputes all three panels from current
+state on every request, and the page polls the same endpoint every 30s to
+stay current without being reopened.
+
+The manifest panel's per-manifest DG verification count
+(`DgVerificationCount`) was extracted out of `CloseManifest`'s private method
+once this page needed the identical computation for every open manifest at
+once rather than one locked manifest at a time; `CloseManifest` now injects
+and calls the shared class, with no behavior change.
+
+"Unresolved exceptions" is simply every pallet currently sitting in
+`Exception` status - there is no separate resolve action anywhere in the app
+yet, so this list drains only when a pallet is scanned back into the normal
+flow.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
