@@ -273,6 +273,37 @@ only adds today's manifests, so this doesn't matter for the demo deployment
 in any realistic run; a long-lived non-demo deployment would eventually want
 a retention/archival policy, deferred until it's a real problem.
 
+## Label reprinting (v2)
+
+A loader can key in a connote number at `/loading/labels`, pick which piece
+needs a replacement sticker, and print it to a Zebra label printer in the
+scaler hut via Zebra's free "Browser Print" local agent, which exposes a
+local HTTP service on the tablet for a web page to talk to.
+
+The reprinted label is deliberately minimal and not a recreation of the real
+carrier consignment label a sample of which was supplied during
+development: connote, piece X of Y, sender/receiver, destination, a loud DG
+warning when applicable, and a barcode that exactly matches the pallet's
+existing `handling_units.barcode` so a rescan still resolves to the same
+piece. It does not reproduce weight/dimensions, special instructions, payor
+details, or the DG legal declaration text real carrier labels carry - this
+app doesn't model that data, and fabricating a declaration we're not
+actually making would be misleading. See the scope/terminology note at the
+top of this document on not copying proprietary operational data.
+
+**Known gap - unverified against real hardware.** `resources/js/lib/zebra-browser-print.ts`
+talks to Browser Print's local REST service directly (`GET /available`,
+`GET /default`, `POST /write` on `localhost:9100` over http or `localhost:9101`
+over https) rather than Zebra's own `BrowserPrint-3.x.min.js`, because that
+SDK is a proprietary file with nothing to install or test against in this
+sandbox (no real Browser Print agent, no real printer, no network access to
+Zebra's site). The endpoint paths, ports, and request/response shapes come
+from reading a third-party open-source wrapper's source, not Zebra's own
+docs, so treat the integration as a first pass: the backend ZPL generation
+is fully tested, but the "send to printer" step needs testing on an actual
+tablet with Browser Print installed and a Zebra printer, and the fix for
+whatever breaks is almost certainly in that one file.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
