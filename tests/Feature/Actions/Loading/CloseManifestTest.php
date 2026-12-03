@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Loading\CloseManifest;
+use App\Actions\Loading\VerifyHandlingUnitDg;
 use App\Enums\EventType;
 use App\Exceptions\Loading\ManifestNotOpen;
 use App\Exceptions\Loading\ManifestNotReadyToClose;
@@ -39,6 +40,20 @@ function loadPartialConsignment(Manifest $manifest): Consignment
     ]);
 
     return $consignment;
+}
+
+/** A single DG pallet, loaded onto the manifest just now. */
+function loadDgPalletConsignment(Manifest $manifest): HandlingUnit
+{
+    $consignment = Consignment::factory()->create(['item_count' => 1]);
+    $pallet = HandlingUnit::factory()->for($consignment)->create(['dg_class' => '8']);
+    ManifestItem::factory()->create([
+        'manifest_id' => $manifest->getKey(),
+        'handling_unit_id' => $pallet->getKey(),
+        'loaded_at' => now(),
+    ]);
+
+    return $pallet;
 }
 
 it('closes a fully reconciled, finished manifest without needing acknowledgement', function () {
@@ -101,6 +116,51 @@ it('closes anyway when the warning is acknowledged, recording the override', fun
             'loading_finished' => false,
             'closed_with_warnings' => true,
         ]);
+});
+
+it('refuses to close with unverified DG unless acknowledged', function () {
+    $manifest = Manifest::factory()->create(['status' => 'open', 'loading_finished_at' => now()]);
+    loadDgPalletConsignment($manifest);
+    $scaler = User::factory()->scaler()->create();
+
+    expect(fn () => app(CloseManifest::class)->handle($manifest, $scaler))
+        ->toThrow(ManifestNotReadyToClose::class, '1 of 1 dangerous goods pallets not yet verified');
+
+    expect($manifest->refresh()->status)->toBe('open');
+});
+
+it('closes without acknowledgement once every DG pallet is verified', function () {
+    $manifest = Manifest::factory()->create(['status' => 'open', 'loading_finished_at' => now()]);
+    $pallet = loadDgPalletConsignment($manifest);
+    $scaler = User::factory()->scaler()->create();
+    app(VerifyHandlingUnitDg::class)->handle($pallet, $scaler, now());
+
+    $closed = app(CloseManifest::class)->handle($manifest, $scaler);
+
+    expect($closed->status)->toBe('closed')
+        ->and($closed->close_summary)->toMatchArray([
+            'dg_total' => 1,
+            'dg_verified' => 1,
+            'closed_with_warnings' => false,
+        ]);
+});
+
+it('does not count a verification from before this stint on the manifest', function () {
+    $manifest = Manifest::factory()->create(['status' => 'open', 'loading_finished_at' => now()]);
+    $consignment = Consignment::factory()->create(['item_count' => 1]);
+    $pallet = HandlingUnit::factory()->for($consignment)->create(['dg_class' => '8']);
+    $scaler = User::factory()->scaler()->create();
+
+    // Verified a day before it was placed on this trailer: stale.
+    app(VerifyHandlingUnitDg::class)->handle($pallet, $scaler, now()->subDay());
+    ManifestItem::factory()->create([
+        'manifest_id' => $manifest->getKey(),
+        'handling_unit_id' => $pallet->getKey(),
+        'loaded_at' => now(),
+    ]);
+
+    expect(fn () => app(CloseManifest::class)->handle($manifest, $scaler))
+        ->toThrow(ManifestNotReadyToClose::class);
 });
 
 it('refuses to close a manifest that is already closed', function () {

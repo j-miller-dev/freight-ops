@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import DgDiamond from '@/components/loading/dg-diamond';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,9 @@ type Props = {
     justLoaded: DgItem | null;
     autoOpen: boolean;
     onAutoOpenChange: (value: boolean) => void;
+    canVerify: boolean;
+    // Resolves true once verified.
+    onVerify: (item: DgItem) => Promise<boolean>;
 };
 
 const SIDES: TrailerPosition['side'][] = ['P', 'D'];
@@ -66,8 +69,11 @@ export default function TrailerMapDialog({
     justLoaded,
     autoOpen,
     onAutoOpenChange,
+    canVerify,
+    onVerify,
 }: Props) {
     const [saving, setSaving] = useState(false);
+    const [verifying, setVerifying] = useState(false);
     const unitCount = trailer.rows.length;
 
     async function save(item: DgItem, position: TrailerPosition | null) {
@@ -79,6 +85,12 @@ export default function TrailerMapDialog({
         if (saved && position && justLoaded && item.id === justLoaded.id) {
             onOpenChange(false);
         }
+    }
+
+    async function verify(item: DgItem) {
+        setVerifying(true);
+        await onVerify(item);
+        setVerifying(false);
     }
 
     function tapCell(position: TrailerPosition) {
@@ -218,10 +230,29 @@ export default function TrailerMapDialog({
                                         : 'Not placed yet'}
                                 </p>
 
+                                {active.verified ? (
+                                    <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-success">
+                                        <ShieldCheck className="size-4 shrink-0" />
+                                        Verified by {active.verified_by}
+                                    </p>
+                                ) : (
+                                    canVerify && (
+                                        <Button
+                                            variant="success"
+                                            className="mt-2 h-10 rounded-xl"
+                                            disabled={verifying}
+                                            onClick={() => void verify(active)}
+                                        >
+                                            <ShieldCheck />
+                                            Verify DG
+                                        </Button>
+                                    )
+                                )}
+
                                 {active.position && (
                                     <Button
                                         variant="outline"
-                                        className="mt-2 h-10 rounded-xl"
+                                        className="mt-2 ml-2 h-10 rounded-xl"
                                         disabled={saving}
                                         onClick={() => void save(active, null)}
                                     >
@@ -270,6 +301,12 @@ export default function TrailerMapDialog({
                                                         : 'Not placed'}
                                                 </span>
                                             </span>
+                                            {item.verified && (
+                                                <ShieldCheck
+                                                    className="size-4 shrink-0 text-success"
+                                                    aria-label="DG verified"
+                                                />
+                                            )}
                                         </button>
                                     </li>
                                 ))}

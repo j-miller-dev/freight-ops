@@ -10,6 +10,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { cn } from '@/lib/utils';
 
 type Props = {
     open: boolean;
@@ -18,6 +19,8 @@ type Props = {
     consignmentsTotal: number;
     consignmentsComplete: number;
     loadingFinished: boolean;
+    dgTotal: number;
+    dgVerified: number;
     // Resolves true when the manifest was closed.
     onClose: () => Promise<boolean>;
 };
@@ -29,11 +32,14 @@ export default function CloseManifestDialog({
     consignmentsTotal,
     consignmentsComplete,
     loadingFinished,
+    dgTotal,
+    dgVerified,
     onClose,
 }: Props) {
     const [busy, setBusy] = useState(false);
     const outstanding = consignmentsTotal - consignmentsComplete;
-    const ready = outstanding === 0 && loadingFinished;
+    const dgOutstanding = dgTotal - dgVerified;
+    const ready = outstanding === 0 && loadingFinished && dgOutstanding === 0;
 
     async function submit() {
         setBusy(true);
@@ -67,7 +73,12 @@ export default function CloseManifestDialog({
                             {consignmentsComplete} / {consignmentsTotal}
                         </dd>
                     </div>
-                    <div className="flex justify-between gap-4 py-2">
+                    <div
+                        className={cn(
+                            'flex justify-between gap-4 py-2',
+                            dgTotal > 0 && 'border-b',
+                        )}
+                    >
                         <dt className="text-muted-foreground">
                             Loader finished
                         </dt>
@@ -75,6 +86,16 @@ export default function CloseManifestDialog({
                             {loadingFinished ? 'Yes' : 'Not yet'}
                         </dd>
                     </div>
+                    {dgTotal > 0 && (
+                        <div className="flex justify-between gap-4 py-2">
+                            <dt className="text-muted-foreground">
+                                DG verified
+                            </dt>
+                            <dd className="font-medium">
+                                {dgVerified} / {dgTotal}
+                            </dd>
+                        </div>
+                    )}
                 </dl>
 
                 {!ready && (
@@ -82,6 +103,9 @@ export default function CloseManifestDialog({
                         <TriangleAlert className="size-5 shrink-0" />
                         {outstanding > 0
                             ? `${outstanding} consignment${outstanding === 1 ? '' : 's'} still outstanding. `
+                            : ''}
+                        {dgOutstanding > 0
+                            ? `${dgOutstanding} DG pallet${dgOutstanding === 1 ? '' : 's'} not verified. `
                             : ''}
                         Closing now will record this as an override.
                     </p>

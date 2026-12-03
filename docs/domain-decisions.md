@@ -141,6 +141,25 @@ Freight Ops v2 takes local ownership of this one decision:
   out of scope. This is a local reconciliation/close decision, not a claim
   that Freight Ops replaces or talks to a real depot system.
 
+## DG verification (v2)
+
+`dg_class`/`un_number`/`proper_shipping_name` were tracked from the start, but
+nothing ever asked anyone to check them — DG sat on the trailer map purely as
+display. A scaler (or supervisor/admin) can now record "I've checked this
+pallet's dangerous-goods paperwork and placarding" per pallet, audited the
+same way as every other sign-off in this document:
+
+- `VerifyHandlingUnitDg` records a `dg_verified` event; nothing is stored on
+  the pallet itself — whether a pallet currently counts as verified is
+  computed from its latest such event versus when it was placed on its
+  *current* manifest stint (`manifest_items.loaded_at`), so a stale
+  verification from an earlier trailer never silently carries over.
+- `CloseManifest`'s readiness check now also covers DG: unverified DG pallets
+  warn but do not block closing, consistent with every other warning here.
+- This is still a local, in-app sign-off, not a claim that Freight Ops holds
+  or validates real DG paperwork, placarding rules, or segregation tables —
+  those remain out of scope exactly as under "Manifest close (v2)" above.
+
 ## Manifest synchronization boundary
 
 The upstream integration mechanism is not yet known. Freight Ops must isolate it
