@@ -17,6 +17,7 @@ use App\Exceptions\Unload\NoBayForDestination;
 use App\Exceptions\Unload\ReleaseRunClosed;
 use App\Exceptions\Unload\ReleaseRunFull;
 use App\Exceptions\Unload\UnloadEventConflict;
+use App\Http\Middleware\BlockAccountChangesOnDemo;
 use App\Http\Middleware\BlockRegistrationWhenDisabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -39,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             BlockRegistrationWhenDisabled::class,
+            BlockAccountChangesOnDemo::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

@@ -201,6 +201,31 @@ It should be built only when needed to validate synchronization. Slice 1 can use
 fixtures first, which prevents the simulator becoming a second product before
 the loading workflow works.
 
+## Demo deployment safety (v2)
+
+The demo deployment publishes a real, working login so a visitor can use the
+app, not a sandboxed copy — everyone shares the same database, and it only
+resets itself hourly for freight/trailers (`RefreshDemoDataCommand`), never
+for accounts. Fortify's "confirm your current password" protects nothing
+here, since a visitor already has it from the login hint.
+
+`BlockAccountChangesOnDemo` blocks the four account-mutating routes this app
+defines its own routes for (`pin.update`, `profile.update`,
+`profile.destroy`, `user-password.update`) whenever `FREIGHT_DEMO_DATA=true`,
+so a visitor can't change or delete the published login out from under the
+next one. Deliberately a narrow, verified blocklist rather than a global
+mutation guard: every other mutating route in this app (loading, unload,
+admin lookup, notifications) is demo-safe by design — it only touches
+freight data, which the hourly refresh already treats as disposable.
+
+**Known gap**: Fortify's own two-factor-authentication and passkey
+enrollment endpoints are not separately guarded here, since their route
+names live in the package rather than this app's own route files and
+weren't confident enough to hardcode without a way to verify them in this
+sandbox. In practice this only matters if a visitor deliberately enrolls a
+second factor on a seeded account; the fix if it happens is clearing it
+directly in the database.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
