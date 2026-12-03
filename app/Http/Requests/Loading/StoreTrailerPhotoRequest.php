@@ -13,6 +13,9 @@ class StoreTrailerPhotoRequest extends FormRequest
         return $this->user()?->can('load', $this->route('manifest')) ?? false;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
         return [

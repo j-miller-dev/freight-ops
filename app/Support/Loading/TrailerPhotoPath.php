@@ -26,7 +26,7 @@ class TrailerPhotoPath
             (string) $date->year,
             $date->format('F'),
             (string) $date->day,
-            $destination?->code ?? 'unknown-destination',
+            $destination === null ? 'unknown-destination' : $destination->code,
             $this->trailerLabel($manifest),
         ];
 

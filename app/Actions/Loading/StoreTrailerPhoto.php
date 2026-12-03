@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Loading\TrailerPhotoPath;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Saves a trailer photo straight to its final folder - year, month, day,
@@ -28,6 +29,10 @@ class StoreTrailerPhoto
         $folder = $this->paths->folderFor($manifest);
         $filename = Str::uuid().'.'.($file->extension() ?: 'jpg');
         $diskPath = $file->storeAs($folder, $filename, 'local');
+
+        if ($diskPath === false) {
+            throw new RuntimeException('Could not save the trailer photo to disk.');
+        }
 
         $photo = new TrailerPhoto;
         $photo->manifest_id = $manifest->getKey();

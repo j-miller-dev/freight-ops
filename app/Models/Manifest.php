@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property TrailerType $trailer_type
+ * @property CarbonInterface $service_date
  * @property CarbonInterface|null $departs_at
  * @property CarbonInterface|null $loading_finished_at
  */
