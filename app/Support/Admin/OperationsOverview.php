@@ -124,7 +124,7 @@ class OperationsOverview
 
         foreach ($units as $unit) {
             $event = $latestEvent[$unit->getKey()] ?? null;
-            $metadata = $event?->metadata ?? [];
+            $metadata = $event === null ? [] : ($event->metadata ?? []);
             $category = isset($metadata['category']) ? ExceptionCategory::tryFrom((string) $metadata['category']) : null;
 
             $rows[] = [
