@@ -3,9 +3,6 @@
 namespace App\Support\Admin;
 
 use App\Models\Consignment;
-use App\Models\HandlingUnit;
-use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 
 /**
  * A pasted list of connote numbers matched against the whole depot's
@@ -51,24 +48,25 @@ class ConnoteReconciliationBoard
             return ['connote_number' => $connoteNumber, 'found' => false];
         }
 
-        $pieces = $consignment->handlingUnits
-            ->sortBy('piece_number')
-            ->map(function (HandlingUnit $unit): array {
-                $loadedAt = $unit->manifestItem?->loaded_at;
+        $pieces = [];
+        $counts = [];
 
-                return [
-                    'id' => $unit->getKey(),
-                    'barcode' => $unit->barcode,
-                    'piece_number' => $unit->piece_number,
-                    'status' => $unit->current_status->value,
-                    'location_code' => $unit->currentLocation?->code,
-                    'manifest_number' => $unit->currentManifest?->manifest_number,
-                    'loaded_at' => $loadedAt instanceof CarbonInterface ? $loadedAt->toISOString() : null,
-                ];
-            })
-            ->values();
+        foreach ($consignment->handlingUnits->sortBy('piece_number') as $unit) {
+            $status = $unit->current_status->value;
+            $loadedAt = $unit->manifestItem?->loaded_at;
 
-        $counts = $pieces->countBy('status');
+            $pieces[] = [
+                'id' => $unit->getKey(),
+                'barcode' => $unit->barcode,
+                'piece_number' => $unit->piece_number,
+                'status' => $status,
+                'location_code' => $unit->currentLocation?->code,
+                'manifest_number' => $unit->currentManifest?->manifest_number,
+                'loaded_at' => $loadedAt?->toISOString(),
+            ];
+
+            $counts[$status] = ($counts[$status] ?? 0) + 1;
+        }
 
         return [
             'connote_number' => $connoteNumber,
@@ -78,14 +76,14 @@ class ConnoteReconciliationBoard
             'destination_code' => $consignment->destinationDepot?->code,
             'item_count' => $consignment->item_count,
             'overall_status' => $this->overallStatus($counts, $consignment->item_count),
-            'pieces' => $pieces->all(),
+            'pieces' => $pieces,
         ];
     }
 
     /**
-     * @param  Collection<string, int>  $counts
+     * @param  array<string, int>  $counts
      */
-    private function overallStatus(Collection $counts, int $itemCount): string
+    private function overallStatus(array $counts, int $itemCount): string
     {
         if (($counts['exception'] ?? 0) > 0) {
             return 'exception';
