@@ -10,6 +10,7 @@ use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
 use App\Models\User;
 use App\Support\Loading\DgVerificationCount;
+use App\Support\Loading\TrailerPhotoCount;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
@@ -17,12 +18,16 @@ use Ramsey\Uuid\Uuid;
 /**
  * The scaler's close/dispatch decision, made locally in Freight Ops rather
  * than only mirrored from an upstream sync (see docs/domain-decisions.md).
- * Outstanding pallets or an unfinished loader sign-off warn but do not block
- * closing; an override is recorded in close_summary for audit.
+ * Outstanding pallets, an unfinished loader sign-off, or no trailer photos
+ * warn but do not block closing; an override is recorded in close_summary
+ * for audit.
  */
 class CloseManifest
 {
-    public function __construct(private readonly DgVerificationCount $dgVerification) {}
+    public function __construct(
+        private readonly DgVerificationCount $dgVerification,
+        private readonly TrailerPhotoCount $trailerPhotos,
+    ) {}
 
     public function handle(Manifest $manifest, User $closedBy, bool $acknowledged = false): Manifest
     {
@@ -49,7 +54,11 @@ class CloseManifest
             $dg = $this->dgVerification->for($locked);
             $dgTotal = $dg['total'];
             $dgVerified = $dg['verified'];
-            $ready = $consignmentsComplete === $consignmentsTotal && $loadingFinished && $dgVerified === $dgTotal;
+            $photosTaken = $this->trailerPhotos->for($locked);
+            $ready = $consignmentsComplete === $consignmentsTotal
+                && $loadingFinished
+                && $dgVerified === $dgTotal
+                && $photosTaken > 0;
 
             if (! $ready && ! $acknowledged) {
                 throw new ManifestNotReadyToClose(
@@ -59,6 +68,7 @@ class CloseManifest
                     loadingFinished: $loadingFinished,
                     dgTotal: $dgTotal,
                     dgVerified: $dgVerified,
+                    photosTaken: $photosTaken,
                 );
             }
 
@@ -74,6 +84,7 @@ class CloseManifest
                     'loading_finished' => $loadingFinished,
                     'dg_total' => $dgTotal,
                     'dg_verified' => $dgVerified,
+                    'photos_taken' => $photosTaken,
                     'closed_with_warnings' => ! $ready,
                 ],
             ])->save();

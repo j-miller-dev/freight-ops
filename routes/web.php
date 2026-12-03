@@ -8,10 +8,12 @@ use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
 use App\Http\Controllers\Loading\CloseManifestController;
+use App\Http\Controllers\Loading\DestroyTrailerPhotoController;
 use App\Http\Controllers\Loading\FinishManifestLoadingController;
 use App\Http\Controllers\Loading\ListAvailableManifestsController;
 use App\Http\Controllers\Loading\ListManifestConsignmentsController;
 use App\Http\Controllers\Loading\ListNextUpController;
+use App\Http\Controllers\Loading\ListTrailerPhotosController;
 use App\Http\Controllers\Loading\LoadHandlingUnitController;
 use App\Http\Controllers\Loading\LoadingController;
 use App\Http\Controllers\Loading\ManifestPresenceController;
@@ -21,8 +23,10 @@ use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
 use App\Http\Controllers\Loading\ShowDepotManifestsController;
 use App\Http\Controllers\Loading\ShowManifestConsignmentController;
 use App\Http\Controllers\Loading\ShowManifestController;
+use App\Http\Controllers\Loading\ShowTrailerPhotoController;
 use App\Http\Controllers\Loading\SimulateHandlingUnitScanController;
 use App\Http\Controllers\Loading\SimulateScanOffController;
+use App\Http\Controllers\Loading\StoreTrailerPhotoController;
 use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
 use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
 use App\Http\Controllers\Loading\UpdateManifestTrailerController;
@@ -101,6 +105,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('loading/manifests/{manifest}/pallets/{handlingUnit}/verify-dg', VerifyManifestDgController::class)
         ->name('loading.manifest.verify-dg');
+
+    Route::get('loading/manifests/{manifest}/photos', ListTrailerPhotosController::class)
+        ->name('loading.manifest.photos.index');
+
+    Route::post('loading/manifests/{manifest}/photos', StoreTrailerPhotoController::class)
+        ->name('loading.manifest.photos.store');
+
+    Route::get('loading/manifests/{manifest}/photos/{trailerPhoto}', ShowTrailerPhotoController::class)
+        ->name('loading.manifest.photos.show');
+
+    Route::delete('loading/manifests/{manifest}/photos/{trailerPhoto}', DestroyTrailerPhotoController::class)
+        ->name('loading.manifest.photos.destroy');
 
     Route::get('loading/manifests/{manifest}/consignments', ListManifestConsignmentsController::class)
         ->name('loading.manifest.consignments');

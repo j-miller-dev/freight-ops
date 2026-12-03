@@ -38,6 +38,7 @@ export type ManifestSummary = {
     dg_total: number;
     dg_verified_count: number;
     food_count: number;
+    photos_count: number;
     segregation: Segregation;
 };
 

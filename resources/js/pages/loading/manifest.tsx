@@ -32,6 +32,7 @@ import TrailerAlerts, {
 } from '@/components/loading/trailer-alerts';
 import TrailerDialog from '@/components/loading/trailer-dialog';
 import TrailerMapDialog from '@/components/loading/trailer-map-dialog';
+import TrailerPhotosDialog from '@/components/loading/trailer-photos-dialog';
 import UnitHeadsUpDialog from '@/components/loading/unit-heads-up-dialog';
 import UnitLabelDialog from '@/components/loading/unit-label-dialog';
 import UnitStrip from '@/components/loading/unit-strip';
@@ -205,6 +206,7 @@ export default function LoadingManifest({
     const [finishOpen, setFinishOpen] = useState(false);
     const [equipmentOpen, setEquipmentOpen] = useState(false);
     const [reportDamageOpen, setReportDamageOpen] = useState(false);
+    const [photosOpen, setPhotosOpen] = useState(false);
     const [status, setStatus] = useState(manifest.status);
     const [closedState, setClosedState] = useState(initialClosed);
     const [closeOpen, setCloseOpen] = useState(false);
@@ -542,6 +544,12 @@ export default function LoadingManifest({
                         label="Equipment"
                         onClick={() => setEquipmentOpen(true)}
                         disabled={closed}
+                    />
+                    <RailButton
+                        icon={Camera}
+                        label="Photos"
+                        badge={summary.photos_count || undefined}
+                        onClick={() => setPhotosOpen(true)}
                     />
                     {status === 'open' && !finished && (
                         <RailButton
@@ -948,7 +956,16 @@ export default function LoadingManifest({
                 loadingFinished={finished !== null}
                 dgTotal={summary.dg_total}
                 dgVerified={summary.dg_verified_count}
+                photosCount={summary.photos_count}
                 onClose={closeManifest}
+            />
+
+            <TrailerPhotosDialog
+                open={photosOpen}
+                onOpenChange={setPhotosOpen}
+                manifestId={manifest.id}
+                manifestNumber={manifest.manifest_number}
+                onPhotosChanged={refresh}
             />
         </>
     );

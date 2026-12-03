@@ -12,7 +12,10 @@ use Illuminate\Support\Facades\DB;
 /** What a loader needs to see at a glance about the freight already on a trailer. */
 class ManifestSummary
 {
-    public function __construct(private readonly ManifestSegregation $segregation) {}
+    public function __construct(
+        private readonly ManifestSegregation $segregation,
+        private readonly TrailerPhotoCount $trailerPhotos,
+    ) {}
 
     /**
      * @return array{
@@ -24,6 +27,7 @@ class ManifestSummary
      *     dg_total: int,
      *     dg_verified_count: int,
      *     food_count: int,
+     *     photos_count: int,
      *     segregation: array{units: list<array<string, mixed>>, issues: list<array<string, mixed>>},
      * }
      */
@@ -135,6 +139,7 @@ class ManifestSummary
             'dg_verified_count' => $dgVerifiedCount,
             'dg' => $dg,
             'food_count' => $foodCount,
+            'photos_count' => $this->trailerPhotos->for($manifest),
             'segregation' => $this->segregation->for($manifest),
         ];
     }

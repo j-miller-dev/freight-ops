@@ -247,6 +247,32 @@ and calls the shared class, with no behavior change.
 yet, so this list drains only when a pallet is scanned back into the normal
 flow.
 
+## Trailer photos (v2)
+
+A loader or scaler can take trailer-closing photos (rego, each side, rear
+doors, load secured) straight from their phone at `/loading/manifests/{id}`,
+tapped one section at a time with no typing - replacing the previous
+physical workflow of a shared digital camera, plugging it in, and sorting
+the photos into a company cloud drive by hand.
+
+Photos are saved to the `local` filesystem disk (private, not the public
+disk) under `trailer-photos/{year}/{month name}/{day}/{destination
+code}/{trailer name}-{registration}/`, where year/month/day come from the
+manifest's own `service_date` - mirroring exactly the folder drill-down a
+scaler used to build by hand, so nothing has to be searched for afterwards.
+Each photo is served back through an authenticated route
+(`TrailerPhoto::disk_path`), never a public URL.
+
+Like DG verification and loader sign-off, "at least one trailer photo
+taken" is a warn-don't-block readiness signal on `CloseManifest`, not a hard
+requirement - the system can't verify a load is actually strapped correctly
+from a photo count, only that something was documented.
+
+**Known accepted gap**: nothing purges old trailer photos. `RefreshDemoData`
+only adds today's manifests, so this doesn't matter for the demo deployment
+in any realistic run; a long-lived non-demo deployment would eventually want
+a retention/archival policy, deferred until it's a real problem.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism

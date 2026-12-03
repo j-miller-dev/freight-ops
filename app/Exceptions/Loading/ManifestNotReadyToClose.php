@@ -14,6 +14,7 @@ class ManifestNotReadyToClose extends RuntimeException
         public readonly bool $loadingFinished,
         public readonly int $dgTotal = 0,
         public readonly int $dgVerified = 0,
+        public readonly int $photosTaken = 0,
     ) {
         $outstanding = $consignmentsTotal - $consignmentsComplete;
         $dgOutstanding = $dgTotal - $dgVerified;
@@ -22,6 +23,7 @@ class ManifestNotReadyToClose extends RuntimeException
             $outstanding > 0 ? "{$outstanding} of {$consignmentsTotal} consignments still outstanding" : null,
             $loadingFinished ? null : 'loading was never marked finished',
             $dgOutstanding > 0 ? "{$dgOutstanding} of {$dgTotal} dangerous goods pallets not yet verified" : null,
+            $photosTaken > 0 ? null : 'no trailer photos taken yet',
         ]);
 
         parent::__construct(
