@@ -56,23 +56,35 @@ class OperationsOverview
             ->orderBy('departs_at')
             ->get();
 
+        if ($manifests->isEmpty()) {
+            return [];
+        }
+
+        $manifestIds = $manifests->map(fn (Manifest $manifest): string => (string) $manifest->getKey())->all();
+
+        // One query for every open manifest's consignment progress, rather
+        // than one query per manifest - this runs on every dashboard poll.
+        $consignmentsByManifest = DB::table('manifest_items')
+            ->join('handling_units', 'handling_units.id', '=', 'manifest_items.handling_unit_id')
+            ->join('consignments', 'consignments.id', '=', 'handling_units.consignment_id')
+            ->whereIn('manifest_items.manifest_id', $manifestIds)
+            ->groupBy('manifest_items.manifest_id', 'consignments.id', 'consignments.item_count')
+            ->selectRaw('manifest_items.manifest_id as manifest_id, consignments.item_count as item_count, count(*) as on_trailer')
+            ->get()
+            ->groupBy('manifest_id');
+
+        $dgByManifest = $this->dgVerification->forMany($manifests);
+
         $rows = [];
 
         foreach ($manifests as $manifest) {
-            $consignments = DB::table('manifest_items')
-                ->join('handling_units', 'handling_units.id', '=', 'manifest_items.handling_unit_id')
-                ->join('consignments', 'consignments.id', '=', 'handling_units.consignment_id')
-                ->where('manifest_items.manifest_id', $manifest->getKey())
-                ->groupBy('consignments.id', 'consignments.item_count')
-                ->selectRaw('consignments.item_count as item_count, count(*) as on_trailer')
-                ->get();
-
+            $consignments = $consignmentsByManifest->get((string) $manifest->getKey(), collect());
             $consignmentsTotal = $consignments->count();
             $consignmentsComplete = $consignments
                 ->filter(fn (object $row): bool => (int) $row->on_trailer >= (int) $row->item_count)
                 ->count();
             $loadingFinished = $manifest->loading_finished_at !== null;
-            $dg = $this->dgVerification->for($manifest);
+            $dg = $dgByManifest[(string) $manifest->getKey()];
 
             $rows[] = [
                 'id' => $manifest->getKey(),

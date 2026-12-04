@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { usePolling } from '@/hooks/use-polling';
 import { getJson, postJson } from '@/lib/http';
 import type { ReleaseRunBoard } from '@/types/unload';
 
@@ -23,13 +24,13 @@ export function useReleaseRuns(changes: string) {
     useEffect(() => {
         active.current = true;
         refresh();
-        const id = setInterval(refresh, POLL_MS);
 
         return () => {
             active.current = false;
-            clearInterval(id);
         };
     }, [refresh, changes]);
+
+    usePolling(refresh, POLL_MS);
 
     async function act(runId: string, action: 'join' | 'leave' | 'cancel') {
         setBusyId(runId);
