@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePolling } from '@/hooks/use-polling';
 import { getJson } from '@/lib/http';
 import type { HoldingLane } from '@/types/unload';
 
@@ -9,29 +10,22 @@ export function useHoldingLanes() {
     const [lanes, setLanes] = useState<HoldingLane[]>([]);
     const active = useRef(true);
 
-    useEffect(() => {
-        active.current = true;
-
-        function load() {
-            getJson<{ data: HoldingLane[] }>('/unload/holding-lanes')
-                .then((json) => active.current && setLanes(json.data))
-                .catch(() => undefined);
-        }
-
-        load();
-        const id = setInterval(load, POLL_MS);
-
-        return () => {
-            active.current = false;
-            clearInterval(id);
-        };
-    }, []);
-
     const refresh = useCallback(() => {
         getJson<{ data: HoldingLane[] }>('/unload/holding-lanes')
             .then((json) => active.current && setLanes(json.data))
             .catch(() => undefined);
     }, []);
+
+    useEffect(() => {
+        active.current = true;
+        refresh();
+
+        return () => {
+            active.current = false;
+        };
+    }, [refresh]);
+
+    usePolling(refresh, POLL_MS);
 
     return { lanes, refresh };
 }
