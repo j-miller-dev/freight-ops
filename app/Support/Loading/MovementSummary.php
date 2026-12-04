@@ -91,18 +91,24 @@ class MovementSummary
                 'manifest_items.trailer_level',
             ]);
 
-        return $rows->map(fn (object $row): array => [
-            'barcode' => $row->barcode,
-            'dg_class' => $row->dg_class,
-            'un_number' => $row->un_number,
-            'proper_shipping_name' => $row->proper_shipping_name,
-            'connote_number' => $row->connote_number,
-            'position' => $row->trailer_unit === null ? null : [
-                'unit' => (int) $row->trailer_unit,
-                'row' => (int) $row->trailer_row,
-                'side' => $row->trailer_side === 'D' ? 'Driver side' : 'Passenger side',
-                'level' => (int) ($row->trailer_level ?? 1) === 2 ? 'Top' : 'Floor',
-            ],
-        ])->all();
+        $items = [];
+
+        foreach ($rows as $row) {
+            $items[] = [
+                'barcode' => $row->barcode,
+                'dg_class' => $row->dg_class,
+                'un_number' => $row->un_number,
+                'proper_shipping_name' => $row->proper_shipping_name,
+                'connote_number' => $row->connote_number,
+                'position' => $row->trailer_unit === null ? null : [
+                    'unit' => (int) $row->trailer_unit,
+                    'row' => (int) $row->trailer_row,
+                    'side' => $row->trailer_side === 'D' ? 'Driver side' : 'Passenger side',
+                    'level' => (int) ($row->trailer_level ?? 1) === 2 ? 'Top' : 'Floor',
+                ],
+            ];
+        }
+
+        return $items;
     }
 }
