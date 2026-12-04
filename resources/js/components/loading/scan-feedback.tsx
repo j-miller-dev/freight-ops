@@ -1,4 +1,4 @@
-import { Apple, Check, ScanBarcode, X } from 'lucide-react';
+import { Apple, Check, Clock, ScanBarcode, X } from 'lucide-react';
 import DgDiamond from '@/components/loading/dg-diamond';
 import type { ScanResult } from '@/hooks/use-manifest-scanner';
 import { cn } from '@/lib/utils';
@@ -80,6 +80,14 @@ export default function ScanFeedback({ result, error, scanning }: Props) {
                     {result.isFood && (
                         <p className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-3 py-1 text-sm font-semibold text-success">
                             <Apple className="size-4" /> Food
+                        </p>
+                    )}
+                    {result.heldBack && (
+                        <p className="inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-3 py-1 text-sm font-semibold text-warning">
+                            <Clock className="size-4" /> Held back
+                            {result.heldBackReason
+                                ? ` · ${result.heldBackReason}`
+                                : ' · low priority'}
                         </p>
                     )}
                     {result.consignmentProgress && (

@@ -486,6 +486,21 @@ escape hatch now also clears the remembered username, so a deliberate
 handoff doesn't prefill the next person's screen with the previous user's
 name.
 
+## Held-back scan reminder (v2)
+
+The hold-back override on a consignment (`SetConsignmentHoldBack`) already
+kept that freight out of the loader's "next up" suggestions and off the
+NextUp list entirely. It did not stop a loader scanning that freight onto a
+trailer anyway (nothing should), and until now it told them nothing when
+they did.
+
+The scan response now carries `held_back` / `held_back_reason`, and the
+scan-feedback card shows a small amber "Held back" badge with the reason
+when present. It is a reminder only - the scan still succeeds immediately,
+with no extra tap or confirmation - so a loader who deliberately needs to
+load replenishment stock (floor's empty, trailer's otherwise ready) is never
+slowed down, but is told what they just loaded.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
