@@ -8,6 +8,7 @@ use App\Exceptions\Loading\HandlingUnitNotDg;
 use App\Exceptions\Loading\HandlingUnitNotOnManifest;
 use App\Exceptions\Loading\ManifestNotOpen;
 use App\Exceptions\Loading\ManifestNotReadyToClose;
+use App\Exceptions\Loading\NoDockConfigured;
 use App\Exceptions\Loading\NoExceptionAreaConfigured;
 use App\Exceptions\Loading\SegregationClash;
 use App\Exceptions\Unload\DirectionChanged;
@@ -173,6 +174,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 $exception instanceof NoExceptionAreaConfigured => [
                     'code' => 'no_exception_area_configured',
+                    'message' => $exception->getMessage(),
+                    'status' => 422,
+                    'details' => ['depot_code' => $exception->depot->code],
+                ],
+
+                $exception instanceof NoDockConfigured => [
+                    'code' => 'no_dock_configured',
                     'message' => $exception->getMessage(),
                     'status' => 422,
                     'details' => ['depot_code' => $exception->depot->code],
