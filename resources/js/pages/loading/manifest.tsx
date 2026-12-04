@@ -1,9 +1,10 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import {
     Boxes,
     Camera,
     CameraOff,
     CircleCheck,
+    EllipsisVertical,
     Keyboard,
     ListChecks,
     ListOrdered,
@@ -22,6 +23,7 @@ import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
+import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
 import ReportDamageDialog from '@/components/loading/report-damage-dialog';
@@ -49,6 +51,7 @@ import { useManifestScanOff } from '@/hooks/use-manifest-scan-off';
 import { useManifestScanner } from '@/hooks/use-manifest-scanner';
 import type { WarningPrompt } from '@/hooks/use-manifest-scanner';
 import { useManifestSummary } from '@/hooks/use-manifest-summary';
+import { useSimpleMode } from '@/hooks/use-simple-mode';
 import { useUnitNoticeToasts } from '@/hooks/use-unit-notice-toasts';
 import {
     deleteJson,
@@ -109,6 +112,9 @@ export default function LoadingManifest({
     equipment: initialEquipment,
     equipment_items: equipmentItems,
 }: Props) {
+    const { auth } = usePage().props;
+    const [simpleMode, setSimpleMode] = useSimpleMode(auth.user.role ?? '');
+    const [moreOpen, setMoreOpen] = useState(false);
     const scanner = useManifestScanner(manifest.id);
     const videoRef = useRef<HTMLVideoElement>(null);
     const removal = useManifestScanOff(manifest.id);
@@ -494,18 +500,22 @@ export default function LoadingManifest({
 
             <div className="flex flex-col gap-4 md:flex-row md:items-start">
                 <ActionRail>
-                    <RailButton
-                        icon={ListChecks}
-                        label="Consignments"
-                        badge={`${summary.consignments_complete}/${summary.consignments_total}`}
-                        onClick={() => setConsignmentsOpen(true)}
-                    />
-                    <RailButton
-                        icon={ListOrdered}
-                        label="Next up"
-                        onClick={() => setNextUpOpen(true)}
-                        disabled={closed}
-                    />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={ListChecks}
+                            label="Consignments"
+                            badge={`${summary.consignments_complete}/${summary.consignments_total}`}
+                            onClick={() => setConsignmentsOpen(true)}
+                        />
+                    )}
+                    {!simpleMode && (
+                        <RailButton
+                            icon={ListOrdered}
+                            label="Next up"
+                            onClick={() => setNextUpOpen(true)}
+                            disabled={closed}
+                        />
+                    )}
                     <RailButton
                         icon={PackageMinus}
                         label={scanOffActive ? 'Done' : 'Scan off'}
@@ -519,12 +529,14 @@ export default function LoadingManifest({
                         onClick={() => setReportDamageOpen(true)}
                         disabled={closed}
                     />
-                    <RailButton
-                        icon={Truck}
-                        label={trailerInfo.label}
-                        onClick={() => setTrailerOpen(true)}
-                        disabled={closed}
-                    />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={Truck}
+                            label={trailerInfo.label}
+                            onClick={() => setTrailerOpen(true)}
+                            disabled={closed}
+                        />
+                    )}
                     <RailButton
                         icon={TriangleAlert}
                         label="DG map"
@@ -539,17 +551,24 @@ export default function LoadingManifest({
                         onClick={() => setMapOpen(true)}
                         disabled={summary.dg_items.length === 0}
                     />
-                    <RailButton
-                        icon={Boxes}
-                        label="Equipment"
-                        onClick={() => setEquipmentOpen(true)}
-                        disabled={closed}
-                    />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={Boxes}
+                            label="Equipment"
+                            onClick={() => setEquipmentOpen(true)}
+                            disabled={closed}
+                        />
+                    )}
                     <RailButton
                         icon={Camera}
                         label="Photos"
                         badge={summary.photos_count || undefined}
                         onClick={() => setPhotosOpen(true)}
+                    />
+                    <RailButton
+                        icon={EllipsisVertical}
+                        label="More"
+                        onClick={() => setMoreOpen(true)}
                     />
                     {status === 'open' && !finished && (
                         <RailButton
@@ -922,6 +941,22 @@ export default function LoadingManifest({
                 manifestNumber={manifest.manifest_number}
                 open={consignmentsOpen}
                 onOpenChange={setConsignmentsOpen}
+            />
+
+            <MoreActionsSheet
+                open={moreOpen}
+                onOpenChange={setMoreOpen}
+                trailerLabel={trailerInfo.label}
+                consignmentsBadge={`${summary.consignments_complete}/${summary.consignments_total}`}
+                nextUpDisabled={closed}
+                trailerDisabled={closed}
+                equipmentDisabled={closed}
+                onConsignments={() => setConsignmentsOpen(true)}
+                onNextUp={() => setNextUpOpen(true)}
+                onTrailer={() => setTrailerOpen(true)}
+                onEquipment={() => setEquipmentOpen(true)}
+                simple={simpleMode}
+                onSimpleChange={setSimpleMode}
             />
 
             <UnitLabelDialog
