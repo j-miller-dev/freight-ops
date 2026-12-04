@@ -156,15 +156,21 @@ class OperationsOverview
             ->orderBy('created_at')
             ->get();
 
-        return $faults->map(fn (TrailerFault $fault): array => [
-            'id' => $fault->getKey(),
-            'trailer_label' => $fault->trailer_label,
-            'manifest_number' => $fault->manifest?->manifest_number,
-            'category_label' => $fault->category->label(),
-            'note' => $fault->note,
-            'has_photo' => $fault->photo_path !== null,
-            'reported_by' => $fault->reportedBy?->name,
-            'reported_at' => $fault->created_at?->toISOString(),
-        ])->all();
+        $rows = [];
+
+        foreach ($faults as $fault) {
+            $rows[] = [
+                'id' => $fault->getKey(),
+                'trailer_label' => $fault->trailer_label,
+                'manifest_number' => $fault->manifest?->manifest_number,
+                'category_label' => $fault->category->label(),
+                'note' => $fault->note,
+                'has_photo' => $fault->photo_path !== null,
+                'reported_by' => $fault->reportedBy?->name,
+                'reported_at' => $fault->created_at?->toISOString(),
+            ];
+        }
+
+        return $rows;
     }
 }
