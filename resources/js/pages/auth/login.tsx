@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import InputError from '@/components/input-error';
 import PinPad from '@/components/pin-pad';
 import TextLink from '@/components/text-link';
@@ -6,6 +7,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    getRememberedUsername,
+    rememberUsername,
+} from '@/lib/remembered-username';
 
 type Props = {
     status?: string;
@@ -14,7 +19,8 @@ type Props = {
 };
 
 export default function Login({ status, demoLogin }: Props) {
-    const form = useForm({ username: '', pin: '' });
+    const [remembered] = useState(getRememberedUsername);
+    const form = useForm({ username: remembered, pin: '' });
     const canSubmit =
         form.data.username.trim() !== '' &&
         form.data.pin.length >= 4 &&
@@ -24,6 +30,8 @@ export default function Login({ status, demoLogin }: Props) {
         if (!canSubmit) {
             return;
         }
+
+        rememberUsername(form.data.username.trim());
 
         form.post('/login/pin', {
             onFinish: () => form.reset('pin'),
@@ -52,7 +60,7 @@ export default function Login({ status, demoLogin }: Props) {
                                     submit();
                                 }
                             }}
-                            autoFocus
+                            autoFocus={remembered === ''}
                             autoCapitalize="none"
                             autoCorrect="off"
                             autoComplete="username"

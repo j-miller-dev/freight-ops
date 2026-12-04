@@ -9,6 +9,7 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { forgetRememberedUsername } from '@/lib/remembered-username';
 import { notifyAuthRestored, reauthenticate } from '@/lib/session';
 
 type Props = {
@@ -104,6 +105,10 @@ export default function SessionExpiredDialog({
                     variant="ghost"
                     className="w-full"
                     onClick={() => {
+                        if (username) {
+                            forgetRememberedUsername();
+                        }
+
                         window.location.href = username
                             ? '/login'
                             : '/login/password';

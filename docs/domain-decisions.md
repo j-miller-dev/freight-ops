@@ -416,6 +416,32 @@ destination depot automatically on dispatch, or pushing it into whatever
 system that depot runs - both need a depot contact/integration point this
 app doesn't model yet, and are listed under "Open discoveries" below.
 
+## Faster PIN login (v2)
+
+Two small changes, aimed at the same tablet being signed into over and over
+by the same person every shift:
+
+- **The device remembers the last username that signed in**
+  (`localStorage`, never sent to the server) and the login screen prefills
+  it, so a loader only has to tap in their PIN - the username field stays
+  editable for anyone else picking up that tablet. This is a habit of the
+  device, the same pattern already used for simple mode and the tour, not
+  an account setting.
+- **Session lifetime dropped from 120 to 30 minutes** (`SESSION_LIFETIME`).
+  Laravel's session lifetime is already idle-based, not fixed-from-login, so
+  this alone gives the "auto-logout after 30 minutes idle" behaviour asked
+  for - no separate idle-timer code needed. A deployed `.env` that sets
+  `SESSION_LIFETIME` explicitly overrides this default and would need
+  updating separately.
+
+Re-signing in after that timeout was already fast before this change: a
+`SessionExpiredDialog` already existed, shows the signed-out user's name,
+and asks only for their PIN - mid-session work (queued scans) is kept on
+the device and sent once signed back in. Its "sign in as someone else"
+escape hatch now also clears the remembered username, so a deliberate
+handoff doesn't prefill the next person's screen with the previous user's
+name.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
