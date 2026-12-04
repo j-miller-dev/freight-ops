@@ -69,6 +69,47 @@ it('loads a pallet through the HTTP endpoint', function () {
         ->and(OperationalEvent::query()->count())->toBe(1);
 });
 
+it('flags a held-back consignment in the scan response without blocking the load', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+    $pallet->consignment->forceFill([
+        'held_back_at' => now(),
+        'held_back_by' => $loader->getKey(),
+        'held_back_reason' => 'Routine stock replenishment',
+    ])->save();
+
+    $response = $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    );
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('data.held_back', true)
+        ->assertJsonPath('data.held_back_reason', 'Routine stock replenishment');
+
+    expect(ManifestItem::query()->count())->toBe(1);
+});
+
+it('reports held_back as false for ordinary freight', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+
+    $response = $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    );
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('data.held_back', false)
+        ->assertJsonPath('data.held_back_reason', null);
+});
+
 it('returns an unassigned pending pallet for simulated scans', function () {
     $loader = User::factory()->create();
     $destination = Depot::factory()->create();

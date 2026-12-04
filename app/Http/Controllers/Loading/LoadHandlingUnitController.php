@@ -55,6 +55,8 @@ class LoadHandlingUnitController extends Controller
                 'un_number' => $handlingUnit->un_number,
                 'proper_shipping_name' => $handlingUnit->proper_shipping_name,
                 'is_food' => $handlingUnit->is_food,
+                'held_back' => $handlingUnit->consignment->isHeldBack(),
+                'held_back_reason' => $handlingUnit->consignment->held_back_reason,
                 'loaded_at' => $manifestItem->loaded_at?->toISOString(),
                 'loader' => [
                     'id' => $request->user()->getKey(),
