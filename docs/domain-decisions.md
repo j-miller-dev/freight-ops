@@ -501,6 +501,22 @@ with no extra tap or confirmation - so a loader who deliberately needs to
 load replenishment stock (floor's empty, trailer's otherwise ready) is never
 slowed down, but is told what they just loaded.
 
+**Note for the manager PDF - selling point:** the brief was non-express/
+replenishment freight (e.g. routine Bunnings stock) quietly getting loaded
+with or ahead of priority customers, because there was no system signal for
+"this one can wait." We first considered a physical approach - a dedicated
+holding lane or a segregated bay (e.g. "Sydney A for stock-only") - the same
+idea already used for overdue/unload-side holding freight. We dropped that:
+with real space constraints, a dedicated bay is either idle most of the time
+or forces a second move to get freight in and out of it - exactly the
+double-handling the floor is trying to avoid - and it only works where there
+is spare space to dedicate in the first place. The flag does the same job
+with zero physical footprint: it's a software signal, not a place, so it
+costs no bay space and no extra handling, and it works identically at every
+depot regardless of layout. It subtly shows which freight can take
+precedence (excluded from "next up," badged if scanned anyway) without ever
+slowing a loader down or committing floor space that may not exist.
+
 ## Standing alerts for scalers (v2)
 
 Two things previously reached only the person standing in front of the
