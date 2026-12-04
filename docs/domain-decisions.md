@@ -304,6 +304,28 @@ is fully tested, but the "send to printer" step needs testing on an actual
 tablet with Browser Print installed and a Zebra printer, and the fix for
 whatever breaks is almost certainly in that one file.
 
+## Simple mode (v2)
+
+The loading screen's action rail had grown to ten buttons - Consignments,
+Next up, Scan off, Report damage, Trailer, DG map, Equipment, Photos,
+Finish, Close - more than a forklift driver whose job is mostly "scan and
+go" needs in front of them at once. Four of the least time-critical ones
+(Consignments, Next up, Trailer, Equipment - all occasional lookups or rare
+overrides, never something blocking the next scan) now tuck behind a
+"More" button by default for the `operator` role, while scaler/supervisor/
+admin accounts - who already live in the admin tooling - keep everything
+on the rail by default. Either role can flip it from the "More" sheet
+itself; the choice is a `localStorage` preference per device per role
+(`freight.simpleMode.{role}`), the same mechanism as the DG-map auto-open
+and tour-seen preferences, not a server-side setting - the same tablet
+handed to a different loader starts from the role's default again.
+
+Deliberately not hidden regardless of mode: anything safety- or
+compliance-relevant (Report damage, DG map, Scan off) or genuinely
+time-critical in the moment (Photos, Finish, Close) - "simple" trims
+reference screens and rare overrides, never something a loader might
+actually need to finish the job correctly.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
