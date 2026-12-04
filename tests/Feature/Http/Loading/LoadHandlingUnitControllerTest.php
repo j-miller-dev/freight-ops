@@ -8,8 +8,10 @@ use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
 use App\Models\User;
+use App\Notifications\FoodNearDangerousGoods;
 use App\Support\FreightDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -108,6 +110,53 @@ it('reports held_back as false for ordinary freight', function () {
         ->assertCreated()
         ->assertJsonPath('data.held_back', false)
         ->assertJsonPath('data.held_back_reason', null);
+});
+
+it('alerts scalers when a scanned dg pallet clashes with food already on the manifest', function () {
+    Notification::fake();
+    $loader = User::factory()->create();
+    $scaler = User::factory()->scaler()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+
+    $foodPallet = loadingPallet($destination);
+    $foodPallet->forceFill(['is_food' => true])->save();
+    ManifestItem::factory()->create([
+        'manifest_id' => $manifest->getKey(),
+        'handling_unit_id' => $foodPallet->getKey(),
+    ]);
+
+    $dgConsignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 1,
+    ]);
+    $dgPallet = HandlingUnit::factory()
+        ->for($dgConsignment)
+        ->create(['current_status' => HandlingUnitStatus::Pending, 'dg_class' => '8']);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        [...scanPayload($dgPallet), 'acknowledged_warnings' => ['segregation_clash']],
+    )->assertCreated();
+
+    Notification::assertSentTo([$scaler], FoodNearDangerousGoods::class);
+    Notification::assertNotSentTo([$loader], FoodNearDangerousGoods::class);
+});
+
+it('does not alert about an ordinary pallet with no dg or food', function () {
+    Notification::fake();
+    $loader = User::factory()->create();
+    $scaler = User::factory()->scaler()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    )->assertCreated();
+
+    Notification::assertNotSentTo([$scaler], FoodNearDangerousGoods::class);
 });
 
 it('returns an unassigned pending pallet for simulated scans', function () {

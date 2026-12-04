@@ -501,6 +501,45 @@ with no extra tap or confirmation - so a loader who deliberately needs to
 load replenishment stock (floor's empty, trailer's otherwise ready) is never
 slowed down, but is told what they just loaded.
 
+**Note for the manager PDF - selling point:** the brief was non-express/
+replenishment freight (e.g. routine Bunnings stock) quietly getting loaded
+with or ahead of priority customers, because there was no system signal for
+"this one can wait." We first considered a physical approach - a dedicated
+holding lane or a segregated bay (e.g. "Sydney A for stock-only") - the same
+idea already used for overdue/unload-side holding freight. We dropped that:
+with real space constraints, a dedicated bay is either idle most of the time
+or forces a second move to get freight in and out of it - exactly the
+double-handling the floor is trying to avoid - and it only works where there
+is spare space to dedicate in the first place. The flag does the same job
+with zero physical footprint: it's a software signal, not a place, so it
+costs no bay space and no extra handling, and it works identically at every
+depot regardless of layout. It subtly shows which freight can take
+precedence (excluded from "next up," badged if scanned anyway) without ever
+slowing a loader down or committing floor space that may not exist.
+
+## Standing alerts for scalers (v2)
+
+Two things previously reached only the person standing in front of the
+screen when they happened, and nobody else:
+
+- **Trailer close to departure, loading not finished.** `manifests:alert-at-risk`
+  runs every five minutes and tells scalers, supervisors and admins about any
+  open manifest within 30 minutes of `departs_at` with `loading_finished_at`
+  still null - the same red threshold the departure badge already uses.
+  Alerted once per departure time, so re-running the check doesn't repeat the
+  same alert every five minutes; if the departure gets pushed back, that is a
+  fresh deadline and alerts again.
+- **Food loaded with a DG class that must travel apart from it.** The loader
+  scanning a pallet that introduces a food/DG segregation clash already had
+  to acknowledge a warning to keep going (`SegregationClash`); scalers never
+  saw it. `AlertFoodNearDangerousGoods` now also notifies them, once per
+  manifest, the moment a scan puts both food and DG class 6.1, 6.2 or 8 on
+  the same trailer - mirroring the two seeded segregation rules.
+
+Both follow the existing "state, not an event" alerting pattern (compute
+fresh from current data, dedupe against already-sent `DatabaseNotification`
+rows) rather than storing a flag anywhere.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism

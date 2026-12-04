@@ -1,5 +1,12 @@
 import { router } from '@inertiajs/react';
-import { AlertTriangle, Bell, OctagonAlert, Truck, Wrench } from 'lucide-react';
+import {
+    AlertTriangle,
+    Bell,
+    Clock,
+    OctagonAlert,
+    Truck,
+    Wrench,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -95,13 +102,40 @@ type ReleaseRunLateItem = {
     };
 };
 
+type ManifestDepartureAtRiskItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\ManifestDepartureAtRisk';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        trailer_name: string | null;
+        departs_at: string | null;
+    };
+};
+
+type FoodNearDangerousGoodsItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\FoodNearDangerousGoods';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        dg_classes: string[];
+    };
+};
+
 type Item =
     | ReleaseRunLateItem
     | ManifestFinishedItem
     | HoldingLaneOverdueItem
     | HoldingLanesFullItem
     | HandlingUnitExceptionReportedItem
-    | TrailerFaultReportedItem;
+    | TrailerFaultReportedItem
+    | ManifestDepartureAtRiskItem
+    | FoodNearDangerousGoodsItem;
 
 type Payload = { data: Item[]; unread_count: number };
 
@@ -126,6 +160,14 @@ function title(item: Item): string {
 
     if (item.type === 'App\\Notifications\\TrailerFaultReported') {
         return `Trailer fault: ${item.data.category_label}`;
+    }
+
+    if (item.type === 'App\\Notifications\\ManifestDepartureAtRisk') {
+        return `${item.data.trailer_name ?? item.data.manifest_number} is close to departure`;
+    }
+
+    if (item.type === 'App\\Notifications\\FoodNearDangerousGoods') {
+        return `${item.data.manifest_number} has food near dangerous goods`;
     }
 
     return `${item.data.trailer_name ?? item.data.manifest_number} finished loading`;
@@ -169,6 +211,27 @@ function description(item: Item): string {
         ]
             .filter(Boolean)
             .join(' · ');
+    }
+
+    if (item.type === 'App\\Notifications\\ManifestDepartureAtRisk') {
+        const departs = item.data.departs_at
+            ? new Date(item.data.departs_at).toLocaleTimeString([], {
+                  hour: 'numeric',
+                  minute: '2-digit',
+              })
+            : null;
+
+        return [
+            `manifest ${item.data.manifest_number}`,
+            departs && `departs ${departs}`,
+            'loading not finished',
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    if (item.type === 'App\\Notifications\\FoodNearDangerousGoods') {
+        return `Class ${item.data.dg_classes.join(', ')} is on this trailer with food`;
     }
 
     return `${item.data.manifest_number} · ${item.data.finished_by} · ${item.data.pallets_loaded} pallets · red ${item.data.equipment.red_pallets ?? 0} / blue ${item.data.equipment.blue_pallets ?? 0}`;
@@ -236,7 +299,11 @@ export default function NotificationBell() {
             );
         }
 
-        if (item.type === 'App\\Notifications\\ManifestLoadingFinished') {
+        if (
+            item.type === 'App\\Notifications\\ManifestLoadingFinished' ||
+            item.type === 'App\\Notifications\\ManifestDepartureAtRisk' ||
+            item.type === 'App\\Notifications\\FoodNearDangerousGoods'
+        ) {
             router.visit(`/loading/manifests/${item.data.manifest_id}`);
         } else if (item.type === 'App\\Notifications\\TrailerFaultReported') {
             router.visit('/admin/operations');
@@ -313,6 +380,9 @@ export default function NotificationBell() {
                                     ) : item.type ===
                                       'App\\Notifications\\TrailerFaultReported' ? (
                                         <Wrench className="mt-0.5 size-5 shrink-0 text-destructive" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\ManifestDepartureAtRisk' ? (
+                                        <Clock className="mt-0.5 size-5 shrink-0 text-warning" />
                                     ) : (
                                         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     )}
