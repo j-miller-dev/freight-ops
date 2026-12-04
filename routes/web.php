@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
+use App\Http\Controllers\Admin\ResolveTrailerFaultController;
 use App\Http\Controllers\Admin\SearchConnotesController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
+use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
@@ -29,6 +31,7 @@ use App\Http\Controllers\Loading\ShowManifestController;
 use App\Http\Controllers\Loading\ShowTrailerPhotoController;
 use App\Http\Controllers\Loading\SimulateHandlingUnitScanController;
 use App\Http\Controllers\Loading\SimulateScanOffController;
+use App\Http\Controllers\Loading\StoreTrailerFaultController;
 use App\Http\Controllers\Loading\StoreTrailerPhotoController;
 use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
 use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
@@ -142,6 +145,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('loading/manifests/{manifest}/exceptions', ReportHandlingUnitExceptionController::class)
         ->name('loading.manifest.exceptions');
 
+    Route::post('loading/manifests/{manifest}/faults', StoreTrailerFaultController::class)
+        ->name('loading.manifest.faults.store');
+
     Route::get('loading/manifests/{manifest}/simulate-scan-off', SimulateScanOffController::class)
         ->name('loading.simulate-scan-off');
 
@@ -186,6 +192,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/operations', ShowOperationsOverviewController::class)->name('admin.operations');
     Route::get('admin/operations/data', OperationsOverviewDataController::class)->name('admin.operations.data');
+
+    Route::post('admin/trailer-faults/{trailerFault}/resolve', ResolveTrailerFaultController::class)
+        ->name('admin.trailer-faults.resolve');
+
+    Route::get('admin/trailer-faults/{trailerFault}/photo', ShowTrailerFaultPhotoController::class)
+        ->name('admin.trailer-faults.photo');
 });
 
 require __DIR__.'/settings.php';
