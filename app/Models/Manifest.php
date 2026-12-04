@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface $service_date
  * @property CarbonInterface|null $departs_at
  * @property CarbonInterface|null $loading_finished_at
+ * @property CarbonInterface|null $closed_at
  */
 class Manifest extends Model
 {

@@ -82,10 +82,10 @@ class LoadingChecklistItems
      */
     public static function validKeys(): array
     {
-        return array_values(array_merge(...array_map(
+        return array_merge(...array_map(
             fn (array $group): array => array_column($group['items'], 'key'),
             self::groups(),
-        )));
+        ));
     }
 
     public static function labelFor(string $key): ?string
