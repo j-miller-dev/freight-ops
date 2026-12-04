@@ -326,6 +326,34 @@ time-critical in the moment (Photos, Finish, Close) - "simple" trims
 reference screens and rare overrides, never something a loader might
 actually need to finish the job correctly.
 
+## Trailer fault/damage reports (v2)
+
+A loader can flag a trailer problem from the manifest screen - gate, reflector
+lights, curtain, mezzanine (or its pins), toolbox, tyres, structural
+damage, or other - in one tap, with an optional photo and note, instead of
+it staying a verbal mention at the end of a shift. It is deliberately
+separate from the existing "Report damage" flow: that one is about a
+pallet of freight; this one is about the trailer itself, and goes down as
+`trailer_faults`, not an `OperationalEvent` against a handling unit.
+
+A fault is tied to the manifest it was noticed on (`manifest_id`, required)
+rather than to a `trailers` row, because a contractor trailer very often has
+no `Trailer` record at all - only a rego typed onto the manifest
+(`trailer_registration`). `trailer_label` is a snapshot of
+`TrailerPhotoPath::labelFor()` taken at report time, the same display label
+already used for the trailer-photos folder convention, so there's one
+source of truth for "what do we call this trailer" rather than two. The
+accepted gap: faults aren't linked across trips for the same physical
+trailer, so spotting a trailer with repeat faults is a manual read of the
+list, not a query - deferred until trailers become a stable, always-present
+concept (see "Open discoveries").
+
+A scaler/supervisor/admin is notified (`TrailerFaultReported`, mirroring
+`HandlingUnitExceptionReported`) and sees every unresolved fault on the
+Operations overview, where marking one "Resolved" just records who and
+when - there's no workflow beyond that; what happens with management is
+outside this app.
+
 ## Trailer type menu (v2)
 
 The trailer type picker used to offer every layout the app models

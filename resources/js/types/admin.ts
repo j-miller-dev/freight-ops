@@ -27,8 +27,21 @@ export type OverviewException = {
     reported_at: string | null;
 };
 
+// An unresolved trailer fault or damage report, waiting on the scaler.
+export type OverviewTrailerFault = {
+    id: string;
+    trailer_label: string;
+    manifest_number: string | null;
+    category_label: string;
+    note: string | null;
+    has_photo: boolean;
+    reported_by: string | null;
+    reported_at: string | null;
+};
+
 export type OperationsSummary = {
     manifests: OverviewManifest[];
     holding_lanes: HoldingLane[];
     exceptions: OverviewException[];
+    trailer_faults: OverviewTrailerFault[];
 };
