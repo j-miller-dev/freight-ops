@@ -7,6 +7,7 @@ import {
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { usePolling } from '@/hooks/use-polling';
 import { getJson, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 
@@ -181,43 +182,43 @@ export default function NotificationBell() {
     const [unread, setUnread] = useState(0);
     const [menuOpen, setMenuOpen] = useState(false);
     const seen = useRef<number | null>(null);
+    const activeRef = useRef(true);
+
+    function load() {
+        getJson<Payload>('/notifications')
+            .then((json) => {
+                if (!activeRef.current) {
+                    return;
+                }
+
+                // Pop up when something new arrives after the first load.
+                if (
+                    seen.current !== null &&
+                    json.unread_count > seen.current &&
+                    json.data[0]
+                ) {
+                    toast.info(title(json.data[0]), {
+                        description: description(json.data[0]),
+                    });
+                }
+
+                seen.current = json.unread_count;
+                setItems(json.data);
+                setUnread(json.unread_count);
+            })
+            .catch(() => undefined);
+    }
 
     useEffect(() => {
-        let active = true;
-
-        function load() {
-            getJson<Payload>('/notifications')
-                .then((json) => {
-                    if (!active) {
-                        return;
-                    }
-
-                    // Pop up when something new arrives after the first load.
-                    if (
-                        seen.current !== null &&
-                        json.unread_count > seen.current &&
-                        json.data[0]
-                    ) {
-                        toast.info(title(json.data[0]), {
-                            description: description(json.data[0]),
-                        });
-                    }
-
-                    seen.current = json.unread_count;
-                    setItems(json.data);
-                    setUnread(json.unread_count);
-                })
-                .catch(() => undefined);
-        }
-
+        activeRef.current = true;
         load();
-        const id = setInterval(load, POLL_MS);
 
         return () => {
-            active = false;
-            clearInterval(id);
+            activeRef.current = false;
         };
     }, []);
+
+    usePolling(load, POLL_MS);
 
     function open(item: Item) {
         setMenuOpen(false);

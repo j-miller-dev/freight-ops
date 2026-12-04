@@ -78,6 +78,37 @@ it('marks a manifest ready to close once fully reconciled, finished and dg-verif
     expect(overviewData()['manifests'][0]['ready_to_close'])->toBeTrue();
 });
 
+it('keeps each open manifest\'s consignment and dg progress separate from the others', function () {
+    $manifestA = Manifest::factory()->create([
+        'status' => 'open',
+        'manifest_number' => 'MEL-SYD-261205-1',
+        'departs_at' => now()->addHour(),
+    ]);
+    $consignmentA = Consignment::factory()->create(['item_count' => 2]);
+    $palletA = HandlingUnit::factory()->for($consignmentA)->create(['piece_number' => 1, 'dg_class' => '8']);
+    HandlingUnit::factory()->for($consignmentA)->create(['piece_number' => 2]);
+    ManifestItem::factory()->create(['manifest_id' => $manifestA->getKey(), 'handling_unit_id' => $palletA->getKey()]);
+
+    $manifestB = Manifest::factory()->create([
+        'status' => 'open',
+        'manifest_number' => 'MEL-SYD-261205-2',
+        'departs_at' => now()->addHours(2),
+    ]);
+    $consignmentB = Consignment::factory()->create(['item_count' => 1]);
+    $palletB = HandlingUnit::factory()->for($consignmentB)->create();
+    ManifestItem::factory()->create(['manifest_id' => $manifestB->getKey(), 'handling_unit_id' => $palletB->getKey()]);
+
+    $rows = collect(overviewData()['manifests'])->keyBy('manifest_number');
+
+    expect($rows['MEL-SYD-261205-1']['consignments_total'])->toBe(1)
+        ->and($rows['MEL-SYD-261205-1']['consignments_complete'])->toBe(0)
+        ->and($rows['MEL-SYD-261205-1']['dg_total'])->toBe(1)
+        ->and($rows['MEL-SYD-261205-1']['dg_verified'])->toBe(0)
+        ->and($rows['MEL-SYD-261205-2']['consignments_total'])->toBe(1)
+        ->and($rows['MEL-SYD-261205-2']['consignments_complete'])->toBe(1)
+        ->and($rows['MEL-SYD-261205-2']['dg_total'])->toBe(0);
+});
+
 it('lists exceptions with the category, note and reporter from the latest report', function () {
     $depot = Depot::factory()->create(['code' => 'MEL']);
     config(['freight.home_depot_code' => 'MEL']);

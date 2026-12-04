@@ -416,6 +416,50 @@ destination depot automatically on dispatch, or pushing it into whatever
 system that depot runs - both need a depot contact/integration point this
 app doesn't model yet, and are listed under "Open discoveries" below.
 
+## Performance pass (v2)
+
+A first pass aimed at the parts of the app that run continuously rather than
+once per action, since those are what a slow tablet actually feels like
+day to day:
+
+- **Missing indexes.** `manifests.status`, `handling_units.current_status`
+  and `trailer_faults.resolved_at` were filtered bare (no other indexed
+  column narrows the scan first) by the Operations overview, which polls
+  every 30 seconds for every scaler who has it open. Fine on today's small
+  fixture dataset; would have been a full table scan three times a minute
+  once there was real volume.
+- **N+1 on the Operations overview.** `OperationsOverview::manifests()` ran
+  a consignment-progress query and a DG-verification lookup (itself two
+  queries) *per open manifest* on every poll. `DgVerificationCount::forMany()`
+  and a single grouped consignment query now answer the whole board in a
+  constant number of queries regardless of how many manifests are open.
+- **Polling pauses when the tab isn't visible.** `usePolling()` (used by the
+  Operations overview, holding lanes, release runs and the notification
+  bell) stops its interval while `document.hidden` and refreshes once
+  immediately when the tab comes back - a tablet left face-down or
+  backgrounded on a bench was quietly polling the server for a screen
+  nobody was looking at.
+
+**Deliberately not changed in this pass**, pending an infrastructure
+decision rather than a code one:
+
+- **Notifications are sent synchronously**, not queued (`ShouldQueue`).
+  Queuing them would need a running queue worker process; flipping this
+  without confirming one exists would mean notifications silently stop
+  being delivered rather than just being slower.
+- **Session and cache both use the `database` driver.** A faster driver
+  (Redis, file) would help, but only if that service is actually available
+  wherever this is deployed - not something to assume from inside the app.
+- **The loading-manifest page's dialogs are all bundled eagerly**
+  (equipment, consignments, checklist, photos, trailer map, and so on),
+  even though most are opened rarely. Code-splitting them would shrink the
+  initial bundle for the screen loaders use constantly, but changing how
+  and when ten-plus dialogs mount on the app's busiest, least-covered-by-
+  tests page isn't something to ship without a way to verify it first -
+  deferred until there's either device access to check it on, or component-
+  level tests written first so a regression is caught mechanically instead
+  of discovered on the floor.
+
 ## Faster PIN login (v2)
 
 Two small changes, aimed at the same tablet being signed into over and over

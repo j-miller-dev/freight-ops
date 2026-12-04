@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePolling } from '@/hooks/use-polling';
 import { getJson } from '@/lib/http';
 import type { OperationsSummary } from '@/types/admin';
 
@@ -13,19 +14,16 @@ export function useOperationsOverview(initial: OperationsSummary) {
     useEffect(() => {
         active.current = true;
 
-        function load() {
-            getJson<{ data: OperationsSummary }>(URL)
-                .then((json) => active.current && setSummary(json.data))
-                .catch(() => undefined);
-        }
-
-        const id = setInterval(load, POLL_MS);
-
         return () => {
             active.current = false;
-            clearInterval(id);
         };
     }, []);
+
+    usePolling(() => {
+        getJson<{ data: OperationsSummary }>(URL)
+            .then((json) => active.current && setSummary(json.data))
+            .catch(() => undefined);
+    }, POLL_MS);
 
     const refresh = useCallback(() => {
         getJson<{ data: OperationsSummary }>(URL)
