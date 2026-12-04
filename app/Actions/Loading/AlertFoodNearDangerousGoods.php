@@ -32,12 +32,17 @@ class AlertFoodNearDangerousGoods
             ->get(['dg_class', 'is_food']);
 
         $hasFood = $present->contains('is_food', true);
-        $dgClasses = $present->pluck('dg_class')
-            ->filter(fn (?string $class): bool => in_array($class, self::CLASHING_DG_CLASSES, true))
-            ->unique()
-            ->values();
 
-        if (! $hasFood || $dgClasses->isEmpty()) {
+        /** @var list<string> $dgClasses */
+        $dgClasses = [];
+
+        foreach ($present->pluck('dg_class') as $class) {
+            if (in_array($class, self::CLASHING_DG_CLASSES, true) && ! in_array($class, $dgClasses, true)) {
+                $dgClasses[] = $class;
+            }
+        }
+
+        if (! $hasFood || $dgClasses === []) {
             return;
         }
 
@@ -63,7 +68,7 @@ class AlertFoodNearDangerousGoods
         Notification::send($recipients, new FoodNearDangerousGoods(
             manifestId: $manifest->getKey(),
             manifestNumber: $manifest->manifest_number,
-            dgClasses: $dgClasses->all(),
+            dgClasses: $dgClasses,
         ));
     }
 }
