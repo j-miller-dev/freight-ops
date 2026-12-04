@@ -9,10 +9,10 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-it('rejects a guest', function () {
+it('redirects a guest to login', function () {
     $fault = TrailerFault::factory()->create(['photo_path' => 'trailer-faults/example.jpg']);
 
-    test()->get(route('admin.trailer-faults.photo', $fault))->assertUnauthorized();
+    test()->get(route('admin.trailer-faults.photo', $fault))->assertRedirect(route('login'));
 });
 
 it('rejects an operator', function () {
