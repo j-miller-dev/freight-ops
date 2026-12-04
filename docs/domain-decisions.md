@@ -326,6 +326,68 @@ time-critical in the moment (Photos, Finish, Close) - "simple" trims
 reference screens and rare overrides, never something a loader might
 actually need to finish the job correctly.
 
+## Trailer type menu (v2)
+
+The trailer type picker used to offer every layout the app models
+(Rigid, Semi, B-Double, B-Triple, A-Double, Container) even though only a
+handful turn up in a day's loading. It's now trimmed to what the fleet
+actually runs - Single/Rigid, B-Double, B-Triple, B-Triple Road Train - plus
+a catch-all "Other" for a one-off hire or configuration, rather than growing
+the list for something that might show up once. The trimmed types
+(`a_double`, `container`, plain `semi`) stay valid enum cases - a manifest
+already carrying one still casts and labels correctly - they're just no
+longer offered to pick going forward.
+
+## Load restraint checklist (v2)
+
+The paper "Loading, Restraint and Dimension Checklist" a loader fills in by
+hand after every load is now a one-screen digital version at
+`loading/manifests/{manifest}/checklist`, cut down to Part C (load
+restraint and dimensions) only: Part A (equipment/fleet identification) is
+already on the manifest and the trailer record, and Part B (equipment
+condition - tyres, lights, gates, mezzanine pins) is already covered by
+"Report trailer fault" from the same session. Repeating either here would
+be the same fact typed twice.
+
+Every item defaults to OK - `LoadingChecklistItems` is the one place the
+item list and labels live, shared by validation and the frontend - so a
+clean load costs the loader one tap per item they flag, a sign-off (driver
+present/not, an optional strapper name, a drawn signature saved as a PNG
+data URL) and nothing else. Submitting again (the loader fixed something
+and re-signs) replaces the record, matching the one-checklist-per-manifest
+shape of the paper form it replaces. A flagged item notifies scalers,
+supervisors and admins (`LoadingChecklistFlagged`); a clean pass notifies
+no one - there's nothing for anyone to act on. Closing a manifest now also
+warns (never blocks) when no checklist has been submitted, the same
+warn-don't-block-record-the-override treatment as trailer photos and DG
+verification.
+
+**Known gap.** The signature is a drawn PNG stored inline as a data URL on
+the row, not a cryptographic signature - it establishes "someone drew this
+at submission time," not a legally binding signature. That's adequate for
+an internal compliance record; it would not be adequate evidence in a
+dispute.
+
+## Movement summary (v2)
+
+The paper "Linehaul Movement Summary" - equipment, rego, dates, pallet
+count, and the times loading finished and the trailer actually dispatched -
+is almost entirely a copy of data the app already has once a manifest is
+loaded and dispatched. `MovementSummary` assembles it fresh on every view
+(the same "compute, don't store" shape as `OperationsOverview`) from the
+manifest, its equipment counts, its trailer, and its loading/close
+timestamps, and a loader or scaler can open and print it at
+`loading/manifests/{manifest}/movement-summary` - no new data entry at all.
+It also doubles as the dangerous-goods position manifest a driver carries
+alongside the DG paperwork envelope: every DG item on board with its class,
+UN number, shipping name, connote and exact trailer position, read back
+from the same place the trailer map gets it from.
+
+**Deferred**: emailing the summary (and the DG paperwork) to the
+destination depot automatically on dispatch, or pushing it into whatever
+system that depot runs - both need a depot contact/integration point this
+app doesn't model yet, and are listed under "Open discoveries" below.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
@@ -349,3 +411,6 @@ actually need to finish the job correctly.
   is that it does.
 - Confirm whether trailer registration and equipment identifiers become stable
   concepts worth modelling separately.
+- Confirm a destination depot's contact/integration point (an email address,
+  an upstream system endpoint) so the movement summary and DG paperwork can
+  be sent automatically on dispatch rather than only viewed/printed on demand.

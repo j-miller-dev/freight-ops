@@ -48,6 +48,16 @@ class Manifest extends Model
     }
 
     /**
+     * The depot this manifest is loading out of.
+     *
+     * @return BelongsTo<Depot, $this>
+     */
+    public function depot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function finishedBy(): BelongsTo

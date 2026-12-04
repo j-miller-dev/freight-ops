@@ -10,6 +10,7 @@ use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
 use App\Models\User;
 use App\Support\Loading\DgVerificationCount;
+use App\Support\Loading\LoadingChecklistStatus;
 use App\Support\Loading\TrailerPhotoCount;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +19,16 @@ use Ramsey\Uuid\Uuid;
 /**
  * The scaler's close/dispatch decision, made locally in Freight Ops rather
  * than only mirrored from an upstream sync (see docs/domain-decisions.md).
- * Outstanding pallets, an unfinished loader sign-off, or no trailer photos
- * warn but do not block closing; an override is recorded in close_summary
- * for audit.
+ * Outstanding pallets, an unfinished loader sign-off, no trailer photos, or
+ * no load restraint checklist warn but do not block closing; an override is
+ * recorded in close_summary for audit.
  */
 class CloseManifest
 {
     public function __construct(
         private readonly DgVerificationCount $dgVerification,
         private readonly TrailerPhotoCount $trailerPhotos,
+        private readonly LoadingChecklistStatus $checklist,
     ) {}
 
     public function handle(Manifest $manifest, User $closedBy, bool $acknowledged = false): Manifest
@@ -55,10 +57,12 @@ class CloseManifest
             $dgTotal = $dg['total'];
             $dgVerified = $dg['verified'];
             $photosTaken = $this->trailerPhotos->for($locked);
+            $checklistSubmitted = $this->checklist->for($locked)['submitted'];
             $ready = $consignmentsComplete === $consignmentsTotal
                 && $loadingFinished
                 && $dgVerified === $dgTotal
-                && $photosTaken > 0;
+                && $photosTaken > 0
+                && $checklistSubmitted;
 
             if (! $ready && ! $acknowledged) {
                 throw new ManifestNotReadyToClose(
@@ -69,6 +73,7 @@ class CloseManifest
                     dgTotal: $dgTotal,
                     dgVerified: $dgVerified,
                     photosTaken: $photosTaken,
+                    checklistSubmitted: $checklistSubmitted,
                 );
             }
 
@@ -85,6 +90,7 @@ class CloseManifest
                     'dg_total' => $dgTotal,
                     'dg_verified' => $dgVerified,
                     'photos_taken' => $photosTaken,
+                    'checklist_submitted' => $checklistSubmitted,
                     'closed_with_warnings' => ! $ready,
                 ],
             ])->save();
