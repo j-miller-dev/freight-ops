@@ -21,6 +21,7 @@ type Props = {
     dgTotal: number;
     dgVerified: number;
     photosCount: number;
+    checklistSubmitted: boolean;
     // Resolves true when the manifest was closed.
     onClose: () => Promise<boolean>;
 };
@@ -35,6 +36,7 @@ export default function CloseManifestDialog({
     dgTotal,
     dgVerified,
     photosCount,
+    checklistSubmitted,
     onClose,
 }: Props) {
     const [busy, setBusy] = useState(false);
@@ -45,7 +47,8 @@ export default function CloseManifestDialog({
         outstanding === 0 &&
         loadingFinished &&
         dgOutstanding === 0 &&
-        photosTaken;
+        photosTaken &&
+        checklistSubmitted;
 
     async function submit() {
         setBusy(true);
@@ -97,11 +100,19 @@ export default function CloseManifestDialog({
                             </dd>
                         </div>
                     )}
-                    <div className="flex justify-between gap-4 py-2">
+                    <div className="flex justify-between gap-4 border-b py-2">
                         <dt className="text-muted-foreground">
                             Trailer photos
                         </dt>
                         <dd className="font-medium">{photosCount} taken</dd>
+                    </div>
+                    <div className="flex justify-between gap-4 py-2">
+                        <dt className="text-muted-foreground">
+                            Restraint checklist
+                        </dt>
+                        <dd className="font-medium">
+                            {checklistSubmitted ? 'Signed' : 'Not submitted'}
+                        </dd>
                     </div>
                 </dl>
 
@@ -115,6 +126,9 @@ export default function CloseManifestDialog({
                             ? `${dgOutstanding} DG pallet${dgOutstanding === 1 ? '' : 's'} not verified. `
                             : ''}
                         {!photosTaken ? 'No trailer photos taken. ' : ''}
+                        {!checklistSubmitted
+                            ? 'No restraint checklist submitted. '
+                            : ''}
                         Closing now will record this as an override.
                     </p>
                 )}

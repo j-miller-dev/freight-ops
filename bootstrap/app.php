@@ -51,7 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // the default HTML/redirect error handling; only the scan/list/simulate
         // endpoints behind them speak JSON.
         $isLoadingApi = fn (Request $request): bool => $request->routeIs('loading.*')
-            && ! $request->routeIs('loading.index', 'loading.depot', 'loading.manifest', 'loading.labels');
+            && ! $request->routeIs('loading.index', 'loading.depot', 'loading.manifest', 'loading.labels', 'loading.manifest.movement-summary');
         $isUnloadApi = fn (Request $request): bool => $request->routeIs('unload.*')
             && ! $request->routeIs('unload.index');
 

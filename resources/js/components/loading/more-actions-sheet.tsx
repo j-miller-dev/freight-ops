@@ -1,4 +1,4 @@
-import { Boxes, ListChecks, ListOrdered, Truck } from 'lucide-react';
+import { Boxes, FileText, ListChecks, ListOrdered, Truck } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
     Sheet,
@@ -21,6 +21,7 @@ type Props = {
     onNextUp: () => void;
     onTrailer: () => void;
     onEquipment: () => void;
+    movementSummaryHref: string;
     simple: boolean;
     onSimpleChange: (value: boolean) => void;
 };
@@ -69,6 +70,7 @@ export default function MoreActionsSheet({
     onNextUp,
     onTrailer,
     onEquipment,
+    movementSummaryHref,
     simple,
     onSimpleChange,
 }: Props) {
@@ -111,6 +113,14 @@ export default function MoreActionsSheet({
                         label="Equipment"
                         disabled={equipmentDisabled}
                         onClick={() => go(onEquipment)}
+                    />
+                    <Tile
+                        icon={FileText}
+                        label="Movement summary"
+                        onClick={() => {
+                            onOpenChange(false);
+                            window.open(movementSummaryHref, '_blank');
+                        }}
                     />
                 </div>
 

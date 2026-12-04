@@ -69,7 +69,7 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
 
     return (
         <div className="flex min-h-svh flex-col bg-background">
-            <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-card/90 px-4 backdrop-blur">
+            <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-card/90 px-4 backdrop-blur print:hidden">
                 <Link href={dashboard().url} aria-label="Home">
                     <Wordmark />
                 </Link>
@@ -107,7 +107,7 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
                 </div>
             </header>
 
-            <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28">
+            <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28 print:p-0 print:pb-0">
                 {children}
             </main>
 
@@ -126,7 +126,7 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
 
             <nav
                 aria-label="Primary"
-                className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+                className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden"
             >
                 <ul className="mx-auto flex max-w-xl">
                     {FOOTER_ITEMS.map((item) => {

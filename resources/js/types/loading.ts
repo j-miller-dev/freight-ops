@@ -39,6 +39,8 @@ export type ManifestSummary = {
     dg_verified_count: number;
     food_count: number;
     photos_count: number;
+    checklist_submitted: boolean;
+    checklist_exceptions_count: number;
     segregation: Segregation;
 };
 

@@ -26,11 +26,14 @@ use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
 use App\Http\Controllers\Loading\SearchLabelConnoteController;
 use App\Http\Controllers\Loading\ShowDepotManifestsController;
 use App\Http\Controllers\Loading\ShowLabelsController;
+use App\Http\Controllers\Loading\ShowLoadingChecklistController;
 use App\Http\Controllers\Loading\ShowManifestConsignmentController;
 use App\Http\Controllers\Loading\ShowManifestController;
+use App\Http\Controllers\Loading\ShowMovementSummaryController;
 use App\Http\Controllers\Loading\ShowTrailerPhotoController;
 use App\Http\Controllers\Loading\SimulateHandlingUnitScanController;
 use App\Http\Controllers\Loading\SimulateScanOffController;
+use App\Http\Controllers\Loading\StoreLoadingChecklistController;
 use App\Http\Controllers\Loading\StoreTrailerFaultController;
 use App\Http\Controllers\Loading\StoreTrailerPhotoController;
 use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
@@ -123,6 +126,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::delete('loading/manifests/{manifest}/photos/{trailerPhoto}', DestroyTrailerPhotoController::class)
         ->name('loading.manifest.photos.destroy');
+
+    Route::get('loading/manifests/{manifest}/checklist', ShowLoadingChecklistController::class)
+        ->name('loading.manifest.checklist.show');
+
+    Route::post('loading/manifests/{manifest}/checklist', StoreLoadingChecklistController::class)
+        ->name('loading.manifest.checklist.store');
+
+    Route::get('loading/manifests/{manifest}/movement-summary', ShowMovementSummaryController::class)
+        ->name('loading.manifest.movement-summary');
 
     Route::get('loading/manifests/{manifest}/consignments', ListManifestConsignmentsController::class)
         ->name('loading.manifest.consignments');

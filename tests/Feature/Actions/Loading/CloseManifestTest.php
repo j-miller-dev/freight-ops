@@ -7,6 +7,7 @@ use App\Exceptions\Loading\ManifestNotOpen;
 use App\Exceptions\Loading\ManifestNotReadyToClose;
 use App\Models\Consignment;
 use App\Models\HandlingUnit;
+use App\Models\LoadingChecklist;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
@@ -64,6 +65,7 @@ it('closes a fully reconciled, finished manifest without needing acknowledgement
     ]);
     loadOnePalletConsignment($manifest);
     TrailerPhoto::factory()->for($manifest)->create();
+    LoadingChecklist::factory()->for($manifest)->create();
     $scaler = User::factory()->scaler()->create();
 
     $closed = app(CloseManifest::class)->handle($manifest, $scaler);
@@ -76,6 +78,7 @@ it('closes a fully reconciled, finished manifest without needing acknowledgement
             'consignments_complete' => 1,
             'loading_finished' => true,
             'photos_taken' => 1,
+            'checklist_submitted' => true,
             'closed_with_warnings' => false,
         ]);
 });
@@ -136,6 +139,7 @@ it('closes without acknowledgement once every DG pallet is verified', function (
     $manifest = Manifest::factory()->create(['status' => 'open', 'loading_finished_at' => now()]);
     $pallet = loadDgPalletConsignment($manifest);
     TrailerPhoto::factory()->for($manifest)->create();
+    LoadingChecklist::factory()->for($manifest)->create();
     $scaler = User::factory()->scaler()->create();
     app(VerifyHandlingUnitDg::class)->handle($pallet, $scaler, now());
 
@@ -182,6 +186,7 @@ it('closes without acknowledgement once a trailer photo exists', function () {
     $manifest = Manifest::factory()->create(['status' => 'open', 'loading_finished_at' => now()]);
     loadOnePalletConsignment($manifest);
     TrailerPhoto::factory()->for($manifest)->create();
+    LoadingChecklist::factory()->for($manifest)->create();
     $scaler = User::factory()->scaler()->create();
 
     $closed = app(CloseManifest::class)->handle($manifest, $scaler);
@@ -190,6 +195,18 @@ it('closes without acknowledgement once a trailer photo exists', function () {
         'photos_taken' => 1,
         'closed_with_warnings' => false,
     ]);
+});
+
+it('refuses to close without a loading checklist unless acknowledged', function () {
+    $manifest = Manifest::factory()->create(['status' => 'open', 'loading_finished_at' => now()]);
+    loadOnePalletConsignment($manifest);
+    TrailerPhoto::factory()->for($manifest)->create();
+    $scaler = User::factory()->scaler()->create();
+
+    expect(fn () => app(CloseManifest::class)->handle($manifest, $scaler))
+        ->toThrow(ManifestNotReadyToClose::class, 'no load restraint checklist submitted yet');
+
+    expect($manifest->refresh()->status)->toBe('open');
 });
 
 it('refuses to close a manifest that is already closed', function () {
@@ -209,6 +226,7 @@ it('records one manifest_closed event for each pallet on the manifest', function
     $consignment = loadOnePalletConsignment($manifest);
     $second = loadOnePalletConsignment($manifest);
     TrailerPhoto::factory()->for($manifest)->create();
+    LoadingChecklist::factory()->for($manifest)->create();
     $scaler = User::factory()->scaler()->create();
 
     app(CloseManifest::class)->handle($manifest, $scaler);

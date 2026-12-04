@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface $service_date
  * @property CarbonInterface|null $departs_at
  * @property CarbonInterface|null $loading_finished_at
+ * @property CarbonInterface|null $closed_at
  */
 class Manifest extends Model
 {
@@ -45,6 +46,16 @@ class Manifest extends Model
     public function trailer(): BelongsTo
     {
         return $this->belongsTo(Trailer::class);
+    }
+
+    /**
+     * The depot this manifest is loading out of.
+     *
+     * @return BelongsTo<Depot, $this>
+     */
+    public function depot(): BelongsTo
+    {
+        return $this->belongsTo(Depot::class);
     }
 
     /**

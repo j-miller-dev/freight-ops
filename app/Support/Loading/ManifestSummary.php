@@ -15,6 +15,7 @@ class ManifestSummary
     public function __construct(
         private readonly ManifestSegregation $segregation,
         private readonly TrailerPhotoCount $trailerPhotos,
+        private readonly LoadingChecklistStatus $checklist,
     ) {}
 
     /**
@@ -28,6 +29,8 @@ class ManifestSummary
      *     dg_verified_count: int,
      *     food_count: int,
      *     photos_count: int,
+     *     checklist_submitted: bool,
+     *     checklist_exceptions_count: int,
      *     segregation: array{units: list<array<string, mixed>>, issues: list<array<string, mixed>>},
      * }
      */
@@ -128,6 +131,8 @@ class ManifestSummary
             ];
         }
 
+        $checklistStatus = $this->checklist->for($manifest);
+
         return [
             'loaded_count' => $manifest->manifestItems()->count(),
             'consignments_total' => $consignments->count(),
@@ -140,6 +145,8 @@ class ManifestSummary
             'dg' => $dg,
             'food_count' => $foodCount,
             'photos_count' => $this->trailerPhotos->for($manifest),
+            'checklist_submitted' => $checklistStatus['submitted'],
+            'checklist_exceptions_count' => $checklistStatus['exceptions_count'],
             'segregation' => $this->segregation->for($manifest),
         ];
     }

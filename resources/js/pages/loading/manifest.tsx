@@ -4,6 +4,7 @@ import {
     Camera,
     CameraOff,
     CircleCheck,
+    ClipboardCheck,
     EllipsisVertical,
     Keyboard,
     ListChecks,
@@ -24,6 +25,7 @@ import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
+import LoadingChecklistDialog from '@/components/loading/loading-checklist-dialog';
 import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
@@ -216,6 +218,7 @@ export default function LoadingManifest({
     const [reportDamageOpen, setReportDamageOpen] = useState(false);
     const [reportFaultOpen, setReportFaultOpen] = useState(false);
     const [photosOpen, setPhotosOpen] = useState(false);
+    const [checklistOpen, setChecklistOpen] = useState(false);
     const [status, setStatus] = useState(manifest.status);
     const [closedState, setClosedState] = useState(initialClosed);
     const [closeOpen, setCloseOpen] = useState(false);
@@ -572,6 +575,17 @@ export default function LoadingManifest({
                         label="Photos"
                         badge={summary.photos_count || undefined}
                         onClick={() => setPhotosOpen(true)}
+                    />
+                    <RailButton
+                        icon={ClipboardCheck}
+                        label="Checklist"
+                        tone={
+                            summary.checklist_exceptions_count > 0
+                                ? 'danger'
+                                : 'default'
+                        }
+                        badge={summary.checklist_exceptions_count || undefined}
+                        onClick={() => setChecklistOpen(true)}
                     />
                     <RailButton
                         icon={EllipsisVertical}
@@ -969,6 +983,7 @@ export default function LoadingManifest({
                 onNextUp={() => setNextUpOpen(true)}
                 onTrailer={() => setTrailerOpen(true)}
                 onEquipment={() => setEquipmentOpen(true)}
+                movementSummaryHref={`/loading/manifests/${manifest.id}/movement-summary`}
                 simple={simpleMode}
                 onSimpleChange={setSimpleMode}
             />
@@ -1006,6 +1021,7 @@ export default function LoadingManifest({
                 dgTotal={summary.dg_total}
                 dgVerified={summary.dg_verified_count}
                 photosCount={summary.photos_count}
+                checklistSubmitted={summary.checklist_submitted}
                 onClose={closeManifest}
             />
 
@@ -1015,6 +1031,13 @@ export default function LoadingManifest({
                 manifestId={manifest.id}
                 manifestNumber={manifest.manifest_number}
                 onPhotosChanged={refresh}
+            />
+
+            <LoadingChecklistDialog
+                manifestId={manifest.id}
+                open={checklistOpen}
+                onOpenChange={setChecklistOpen}
+                onSubmitted={refresh}
             />
         </>
     );

@@ -2,6 +2,7 @@
 
 use App\Models\Consignment;
 use App\Models\HandlingUnit;
+use App\Models\LoadingChecklist;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\TrailerPhoto;
@@ -24,6 +25,7 @@ function readyManifest(): Manifest
         'handling_unit_id' => $pallet->getKey(),
     ]);
     TrailerPhoto::factory()->for($manifest)->create();
+    LoadingChecklist::factory()->for($manifest)->create();
 
     return $manifest;
 }

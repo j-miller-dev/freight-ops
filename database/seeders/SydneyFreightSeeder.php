@@ -162,7 +162,7 @@ class SydneyFreightSeeder extends Seeder
     {
         // Minutes until each trailer departs; the last one has already left.
         $departures = [25, 100, 180, 300, 420, 540, -120];
-        $trailers = [TrailerType::BDouble, TrailerType::BDouble, TrailerType::BTriple, TrailerType::BDouble, TrailerType::ADouble, TrailerType::BDouble, TrailerType::BDouble];
+        $trailers = [TrailerType::BDouble, TrailerType::BDouble, TrailerType::BTriple, TrailerType::BDouble, TrailerType::Other, TrailerType::BDouble, TrailerType::BDouble];
         $fleet = $this->fleet();
         // Which trailer carries each manifest: the own fleet plus two contractors.
         $assigned = ['F-Ops 1', 'F-Ops 2', 'F-Ops 3', 'Russell Coight Transport', 'Dingo Creek Haulage', 'F-Ops 1', 'F-Ops 2'];
