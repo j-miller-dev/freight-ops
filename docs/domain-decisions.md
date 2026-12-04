@@ -540,6 +540,32 @@ Both follow the existing "state, not an event" alerting pattern (compute
 fresh from current data, dedupe against already-sent `DatabaseNotification`
 rows) rather than storing a flag anywhere.
 
+## Relocating a mismatched pallet (v2)
+
+A `DestinationMismatch` warning already stopped a loader scanning the wrong
+pallet onto a trailer, but declining it did nothing: the pallet stayed
+recorded wherever it already was, even when that was wrong (a pallet for
+ADL mistakenly sitting - and scanned from - the SYD bay). Freight at risk of
+going missing is exactly the kind of silent gap this project exists to
+close.
+
+Declining the warning now opens a second, narrower prompt: send the pallet
+back to the depot's dock, or on to the bay for its real destination. Either
+choice is resolved server-side from the pallet's actual consignment and the
+manifest's loading depot - the client only sends which of the two it picked,
+never a location id - and recorded as an ordinary movement event
+(`RelocateMismatchedHandlingUnit`), the same idempotent-by-client-event-id
+pattern as every other scan action. No new location concept: "dock" is the
+existing `LocationType::Dock` (already used as the generic received-but-not-
+yet-sorted area), and "bay" reuses the same destination-depot lookup the
+loading board already uses to find a manifest's bay.
+
+**Note for the manager PDF:** lower risk of freight actually going missing,
+specifically from this exact word-of-mouth failure mode - loader scans
+wrong-destination freight, is warned, but there's no way to tell the system
+"take it here instead," so recorded and physical location quietly drift
+apart.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism

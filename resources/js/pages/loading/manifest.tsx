@@ -29,6 +29,8 @@ import LoadingChecklistDialog from '@/components/loading/loading-checklist-dialo
 import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
+import RelocateMismatchedDialog from '@/components/loading/relocate-mismatched-dialog';
+import type { RelocatePrompt } from '@/components/loading/relocate-mismatched-dialog';
 import ReportDamageDialog from '@/components/loading/report-damage-dialog';
 import ReportTrailerFaultDialog from '@/components/loading/report-trailer-fault-dialog';
 import ScanFeedback from '@/components/loading/scan-feedback';
@@ -55,6 +57,7 @@ import { useManifestScanOff } from '@/hooks/use-manifest-scan-off';
 import { useManifestScanner } from '@/hooks/use-manifest-scanner';
 import type { WarningPrompt } from '@/hooks/use-manifest-scanner';
 import { useManifestSummary } from '@/hooks/use-manifest-summary';
+import { useRelocateMismatched } from '@/hooks/use-relocate-mismatched';
 import { useSimpleMode } from '@/hooks/use-simple-mode';
 import { useUnitNoticeToasts } from '@/hooks/use-unit-notice-toasts';
 import {
@@ -120,6 +123,10 @@ export default function LoadingManifest({
     const [simpleMode, setSimpleMode] = useSimpleMode(auth.user.role ?? '');
     const [moreOpen, setMoreOpen] = useState(false);
     const scanner = useManifestScanner(manifest.id);
+    const relocateMismatched = useRelocateMismatched(manifest.id);
+    const [relocatePrompt, setRelocatePrompt] = useState<RelocatePrompt | null>(
+        null,
+    );
     const videoRef = useRef<HTMLVideoElement>(null);
     const removal = useManifestScanOff(manifest.id);
     const { others, notices, entryNotices } = useManifestPresence(manifest.id);
@@ -413,6 +420,48 @@ export default function LoadingManifest({
         }
 
         setPlacing(false);
+    }
+
+    // A destination-mismatch warning, declined: ask where the pallet is
+    // actually headed instead of just leaving it recorded where it isn't.
+    function declineMismatch() {
+        const warning = scanner.warning;
+
+        if (warning?.code === 'destination_mismatch') {
+            setRelocatePrompt({
+                barcode: warning.barcode,
+                destinationCode: String(
+                    warning.details?.destination_code ?? '',
+                ),
+                destinationName: warning.details?.destination_name
+                    ? String(warning.details.destination_name)
+                    : null,
+            });
+        }
+
+        scanner.dismissWarning();
+    }
+
+    async function relocateMismatchedPallet(choice: 'dock' | 'bay') {
+        if (!relocatePrompt) {
+            return;
+        }
+
+        const result = await relocateMismatched.relocate(
+            relocatePrompt.barcode,
+            choice,
+        );
+
+        if (result) {
+            toast.success(
+                choice === 'dock'
+                    ? `Back at the dock (${result.locationCode}).`
+                    : `Moved to ${result.locationCode}.`,
+            );
+            setRelocatePrompt(null);
+        } else if (relocateMismatched.error) {
+            toast.error(relocateMismatched.error);
+        }
     }
 
     async function finishLoading(equipment: EquipmentCounts): Promise<boolean> {
@@ -999,7 +1048,15 @@ export default function LoadingManifest({
                 warning={scanner.warning}
                 busy={scanner.scanning}
                 onConfirm={scanner.confirmWarning}
-                onCancel={scanner.dismissWarning}
+                onCancel={declineMismatch}
+            />
+
+            <RelocateMismatchedDialog
+                prompt={relocatePrompt}
+                busy={relocateMismatched.busy}
+                onOpenChange={(open) => !open && setRelocatePrompt(null)}
+                onBay={() => void relocateMismatchedPallet('bay')}
+                onDock={() => void relocateMismatchedPallet('dock')}
             />
 
             <WarningDialog

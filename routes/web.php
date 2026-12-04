@@ -21,6 +21,7 @@ use App\Http\Controllers\Loading\LoadingController;
 use App\Http\Controllers\Loading\ManifestPresenceController;
 use App\Http\Controllers\Loading\ManifestSummaryController;
 use App\Http\Controllers\Loading\PrintHandlingUnitLabelController;
+use App\Http\Controllers\Loading\RelocateMismatchedHandlingUnitController;
 use App\Http\Controllers\Loading\ReportHandlingUnitExceptionController;
 use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
 use App\Http\Controllers\Loading\SearchLabelConnoteController;
@@ -153,6 +154,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('loading/manifests/{manifest}/scan-off', ScanOffHandlingUnitController::class)
         ->name('loading.scan-off');
+
+    Route::post('loading/manifests/{manifest}/relocate-mismatched', RelocateMismatchedHandlingUnitController::class)
+        ->name('loading.relocate-mismatched');
 
     Route::post('loading/manifests/{manifest}/exceptions', ReportHandlingUnitExceptionController::class)
         ->name('loading.manifest.exceptions');
