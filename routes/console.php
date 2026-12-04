@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\AlertManifestsAtRiskCommand;
 use App\Console\Commands\AlertOverdueHoldingLanesCommand;
 use App\Console\Commands\RefreshDemoDataCommand;
 use App\Console\Commands\ReleaseDueHoldingFreightCommand;
@@ -13,6 +14,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command(AlertOverdueHoldingLanesCommand::class)->everyFifteenMinutes();
 Schedule::command(ReleaseDueHoldingFreightCommand::class)->everyFiveMinutes()->withoutOverlapping();
+Schedule::command(AlertManifestsAtRiskCommand::class)->everyFiveMinutes()->withoutOverlapping();
 
 // A demo deployment keeps itself stocked with trailers and freight, hourly so
 // freight a tester has used up comes back.

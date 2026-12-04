@@ -501,6 +501,29 @@ with no extra tap or confirmation - so a loader who deliberately needs to
 load replenishment stock (floor's empty, trailer's otherwise ready) is never
 slowed down, but is told what they just loaded.
 
+## Standing alerts for scalers (v2)
+
+Two things previously reached only the person standing in front of the
+screen when they happened, and nobody else:
+
+- **Trailer close to departure, loading not finished.** `manifests:alert-at-risk`
+  runs every five minutes and tells scalers, supervisors and admins about any
+  open manifest within 30 minutes of `departs_at` with `loading_finished_at`
+  still null - the same red threshold the departure badge already uses.
+  Alerted once per departure time, so re-running the check doesn't repeat the
+  same alert every five minutes; if the departure gets pushed back, that is a
+  fresh deadline and alerts again.
+- **Food loaded with a DG class that must travel apart from it.** The loader
+  scanning a pallet that introduces a food/DG segregation clash already had
+  to acknowledge a warning to keep going (`SegregationClash`); scalers never
+  saw it. `AlertFoodNearDangerousGoods` now also notifies them, once per
+  manifest, the moment a scan puts both food and DG class 6.1, 6.2 or 8 on
+  the same trailer - mirroring the two seeded segregation rules.
+
+Both follow the existing "state, not an event" alerting pattern (compute
+fresh from current data, dedupe against already-sent `DatabaseNotification`
+rows) rather than storing a flag anywhere.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism

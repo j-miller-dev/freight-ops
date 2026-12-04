@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Loading;
 
+use App\Actions\Loading\AlertFoodNearDangerousGoods;
 use App\Actions\Loading\LoadHandlingUnit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Loading\LoadHandlingUnitRequest;
@@ -17,6 +18,7 @@ class LoadHandlingUnitController extends Controller
         LoadHandlingUnitRequest $request,
         Manifest $manifest,
         LoadHandlingUnit $action,
+        AlertFoodNearDangerousGoods $foodDgAlert,
     ): JsonResponse {
         Gate::authorize('load', $manifest);
 
@@ -33,6 +35,13 @@ class LoadHandlingUnitController extends Controller
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),
             acknowledgedWarnings: $request->acknowledgedWarnings(),
         );
+
+        // Cheap to skip on the vast majority of scans that are neither side
+        // of the clash; the action itself re-checks the manifest's current
+        // state and dedupes, so a retried scan never double-alerts.
+        if ($handlingUnit->is_food || in_array($handlingUnit->dg_class, AlertFoodNearDangerousGoods::CLASHING_DG_CLASSES, true)) {
+            $foodDgAlert->handle($manifest, $request->user());
+        }
 
         $destinationIds = $manifest->destinations()->pluck('depots.id');
         $loadedCount = $manifest->manifestItems()->count();
