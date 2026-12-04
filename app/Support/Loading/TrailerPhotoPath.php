@@ -27,13 +27,14 @@ class TrailerPhotoPath
             $date->format('F'),
             (string) $date->day,
             $destination === null ? 'unknown-destination' : $destination->code,
-            $this->trailerLabel($manifest),
+            $this->labelFor($manifest),
         ];
 
         return 'trailer-photos/'.implode('/', array_map($this->slug(...), $segments));
     }
 
-    private function trailerLabel(Manifest $manifest): string
+    /** The trailer's name/rego as a person would recognise it - used anywhere a trailer needs a display label, not just for the photo folder. */
+    public function labelFor(Manifest $manifest): string
     {
         $parts = array_filter([
             $manifest->trailer?->name,

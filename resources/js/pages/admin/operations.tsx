@@ -6,15 +6,21 @@ import {
     ShieldCheck,
     TriangleAlert,
     Truck,
+    Wrench,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
+import { Button } from '@/components/ui/button';
 import { useOperationsOverview } from '@/hooks/use-operations-overview';
+import { postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import type {
     OperationsSummary,
     OverviewException,
     OverviewManifest,
+    OverviewTrailerFault,
 } from '@/types/admin';
 import type { HoldingLane, HoldingLaneStatus } from '@/types/unload';
 
@@ -171,15 +177,79 @@ function ExceptionRow({ exception }: { exception: OverviewException }) {
     );
 }
 
+function FaultRow({
+    fault,
+    onResolve,
+    resolving,
+}: {
+    fault: OverviewTrailerFault;
+    onResolve: (fault: OverviewTrailerFault) => void;
+    resolving: boolean;
+}) {
+    return (
+        <div className="flex items-center gap-3 border-t px-1 py-3 text-sm first:border-t-0">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive text-white">
+                <Wrench className="size-4" />
+            </span>
+
+            <span className="min-w-0 flex-1">
+                <span className="block font-bold">
+                    {fault.trailer_label}
+                    <span className="font-normal text-muted-foreground">
+                        {' '}
+                        · {fault.category_label}
+                    </span>
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                    {[
+                        fault.manifest_number &&
+                            `manifest ${fault.manifest_number}`,
+                        fault.reported_by && `reported by ${fault.reported_by}`,
+                        fault.has_photo && 'photo attached',
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    {fault.note && ` · "${fault.note}"`}
+                </span>
+            </span>
+
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 shrink-0 rounded-xl"
+                disabled={resolving}
+                onClick={() => onResolve(fault)}
+            >
+                Resolved
+            </Button>
+        </div>
+    );
+}
+
 export default function AdminOperations({
     summary: initial,
 }: {
     summary: OperationsSummary;
 }) {
-    const { summary } = useOperationsOverview(initial);
+    const { summary, refresh } = useOperationsOverview(initial);
+    const [resolvingId, setResolvingId] = useState<string | null>(null);
     const openLanes = summary.holding_lanes.filter(
         (lane) => lane.status !== 'settled',
     );
+
+    async function resolveFault(fault: OverviewTrailerFault) {
+        setResolvingId(fault.id);
+
+        try {
+            await postJson(`/admin/trailer-faults/${fault.id}/resolve`);
+            refresh();
+        } catch {
+            toast.error('Could not mark the fault resolved. Try again.');
+        } finally {
+            setResolvingId(null);
+        }
+    }
 
     return (
         <>
@@ -229,6 +299,24 @@ export default function AdminOperations({
                             <ExceptionRow
                                 key={exception.id}
                                 exception={exception}
+                            />
+                        ))
+                    )}
+                </Panel>
+
+                <Panel
+                    title="Trailer faults"
+                    count={summary.trailer_faults.length}
+                >
+                    {summary.trailer_faults.length === 0 ? (
+                        <Empty>No open trailer faults.</Empty>
+                    ) : (
+                        summary.trailer_faults.map((fault) => (
+                            <FaultRow
+                                key={fault.id}
+                                fault={fault}
+                                onResolve={(f) => void resolveFault(f)}
+                                resolving={resolvingId === fault.id}
                             />
                         ))
                     )}

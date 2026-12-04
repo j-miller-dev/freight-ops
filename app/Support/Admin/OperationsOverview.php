@@ -8,6 +8,7 @@ use App\Enums\HandlingUnitStatus;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\OperationalEvent;
+use App\Models\TrailerFault;
 use App\Support\Loading\DgVerificationCount;
 use App\Support\Unload\HoldingLaneBoard;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,7 @@ class OperationsOverview
      *     manifests: list<array<string, mixed>>,
      *     holding_lanes: list<array<string, mixed>>,
      *     exceptions: list<array<string, mixed>>,
+     *     trailer_faults: list<array<string, mixed>>,
      * }
      */
     public function summary(): array
@@ -39,6 +41,7 @@ class OperationsOverview
             'manifests' => $this->manifests(),
             'holding_lanes' => $this->holdingLanes->lanes(),
             'exceptions' => $this->exceptions(),
+            'trailer_faults' => $this->trailerFaults(),
         ];
     }
 
@@ -140,5 +143,28 @@ class OperationsOverview
         }
 
         return $rows;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function trailerFaults(): array
+    {
+        $faults = TrailerFault::query()
+            ->whereNull('resolved_at')
+            ->with(['manifest:id,manifest_number', 'reportedBy:id,name'])
+            ->orderBy('created_at')
+            ->get();
+
+        return $faults->map(fn (TrailerFault $fault): array => [
+            'id' => $fault->getKey(),
+            'trailer_label' => $fault->trailer_label,
+            'manifest_number' => $fault->manifest?->manifest_number,
+            'category_label' => $fault->category->label(),
+            'note' => $fault->note,
+            'has_photo' => $fault->photo_path !== null,
+            'reported_by' => $fault->reportedBy?->name,
+            'reported_at' => $fault->created_at?->toISOString(),
+        ])->all();
     }
 }

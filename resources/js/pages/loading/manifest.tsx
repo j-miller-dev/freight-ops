@@ -13,6 +13,7 @@ import {
     PackageMinus,
     Truck,
     TriangleAlert,
+    Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -27,6 +28,7 @@ import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
 import ReportDamageDialog from '@/components/loading/report-damage-dialog';
+import ReportTrailerFaultDialog from '@/components/loading/report-trailer-fault-dialog';
 import ScanFeedback from '@/components/loading/scan-feedback';
 import ScanOffFeedback from '@/components/loading/scan-off-feedback';
 import TrailerAlerts, {
@@ -212,6 +214,7 @@ export default function LoadingManifest({
     const [finishOpen, setFinishOpen] = useState(false);
     const [equipmentOpen, setEquipmentOpen] = useState(false);
     const [reportDamageOpen, setReportDamageOpen] = useState(false);
+    const [reportFaultOpen, setReportFaultOpen] = useState(false);
     const [photosOpen, setPhotosOpen] = useState(false);
     const [status, setStatus] = useState(manifest.status);
     const [closedState, setClosedState] = useState(initialClosed);
@@ -528,6 +531,11 @@ export default function LoadingManifest({
                         label="Report damage"
                         onClick={() => setReportDamageOpen(true)}
                         disabled={closed}
+                    />
+                    <RailButton
+                        icon={Wrench}
+                        label="Trailer fault"
+                        onClick={() => setReportFaultOpen(true)}
                     />
                     {!simpleMode && (
                         <RailButton
@@ -889,6 +897,12 @@ export default function LoadingManifest({
                 manifestId={manifest.id}
                 open={reportDamageOpen}
                 onOpenChange={setReportDamageOpen}
+            />
+
+            <ReportTrailerFaultDialog
+                manifestId={manifest.id}
+                open={reportFaultOpen}
+                onOpenChange={setReportFaultOpen}
             />
 
             <FinishDialog

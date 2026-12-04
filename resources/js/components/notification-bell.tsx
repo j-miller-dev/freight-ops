@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react';
-import { AlertTriangle, Bell, OctagonAlert, Truck } from 'lucide-react';
+import { AlertTriangle, Bell, OctagonAlert, Truck, Wrench } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -66,6 +66,22 @@ type HandlingUnitExceptionReportedItem = {
     };
 };
 
+type TrailerFaultReportedItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\TrailerFaultReported';
+    data: {
+        fault_id: string;
+        trailer_label: string;
+        manifest_number: string;
+        category: string;
+        category_label: string;
+        note: string | null;
+        reported_by: string;
+    };
+};
+
 type ReleaseRunLateItem = {
     id: string;
     read: boolean;
@@ -83,7 +99,8 @@ type Item =
     | ManifestFinishedItem
     | HoldingLaneOverdueItem
     | HoldingLanesFullItem
-    | HandlingUnitExceptionReportedItem;
+    | HandlingUnitExceptionReportedItem
+    | TrailerFaultReportedItem;
 
 type Payload = { data: Item[]; unread_count: number };
 
@@ -104,6 +121,10 @@ function title(item: Item): string {
 
     if (item.type === 'App\\Notifications\\HandlingUnitExceptionReported') {
         return `Exception: ${item.data.category_label}`;
+    }
+
+    if (item.type === 'App\\Notifications\\TrailerFaultReported') {
+        return `Trailer fault: ${item.data.category_label}`;
     }
 
     return `${item.data.trailer_name ?? item.data.manifest_number} finished loading`;
@@ -134,6 +155,16 @@ function description(item: Item): string {
             item.data.connote_number,
             item.data.reason_label,
             item.data.location_code && `behind ${item.data.location_code}`,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    if (item.type === 'App\\Notifications\\TrailerFaultReported') {
+        return [
+            item.data.trailer_label,
+            `manifest ${item.data.manifest_number}`,
+            item.data.reported_by,
         ]
             .filter(Boolean)
             .join(' · ');
@@ -206,6 +237,8 @@ export default function NotificationBell() {
 
         if (item.type === 'App\\Notifications\\ManifestLoadingFinished') {
             router.visit(`/loading/manifests/${item.data.manifest_id}`);
+        } else if (item.type === 'App\\Notifications\\TrailerFaultReported') {
+            router.visit('/admin/operations');
         } else if (
             item.type !== 'App\\Notifications\\HandlingUnitExceptionReported'
         ) {
@@ -276,6 +309,9 @@ export default function NotificationBell() {
                                     ) : item.type ===
                                       'App\\Notifications\\HandlingUnitExceptionReported' ? (
                                         <OctagonAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\TrailerFaultReported' ? (
+                                        <Wrench className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     ) : (
                                         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     )}

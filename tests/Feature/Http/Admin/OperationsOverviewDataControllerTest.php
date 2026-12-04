@@ -11,6 +11,7 @@ use App\Models\HandlingUnit;
 use App\Models\Location;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
+use App\Models\TrailerFault;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -108,4 +109,33 @@ it('omits a pallet that is not currently in exception status', function () {
     HandlingUnit::factory()->create(['current_status' => HandlingUnitStatus::Loaded]);
 
     expect(overviewData()['exceptions'])->toBeEmpty();
+});
+
+it('lists unresolved trailer faults with the manifest, reporter and photo flag', function () {
+    $manifest = Manifest::factory()->create(['manifest_number' => 'MEL-SYD-261204-3']);
+    $loader = User::factory()->create(['name' => 'Priya Loader']);
+    TrailerFault::factory()->create([
+        'manifest_id' => $manifest->getKey(),
+        'trailer_label' => 'F-Ops 9',
+        'category' => 'tyres',
+        'note' => 'Bare rear tyre',
+        'photo_path' => 'trailer-faults/example.jpg',
+        'reported_by' => $loader->getKey(),
+    ]);
+
+    $row = overviewData()['trailer_faults'][0];
+
+    expect($row['trailer_label'])->toBe('F-Ops 9')
+        ->and($row['manifest_number'])->toBe('MEL-SYD-261204-3')
+        ->and($row['category_label'])->toBe('Tyres bare or unsafe')
+        ->and($row['note'])->toBe('Bare rear tyre')
+        ->and($row['has_photo'])->toBeTrue()
+        ->and($row['reported_by'])->toBe('Priya Loader')
+        ->and($row['reported_at'])->not->toBeNull();
+});
+
+it('omits a resolved trailer fault', function () {
+    TrailerFault::factory()->resolved()->create();
+
+    expect(overviewData()['trailer_faults'])->toBeEmpty();
 });
