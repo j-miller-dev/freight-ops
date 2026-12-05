@@ -597,6 +597,28 @@ that manifest is recent, so people who have left the page don't receive it.
 It arrives as a callout that stays until dismissed, and it is also kept in
 the notification bell for anyone who wasn't on the page at the time.
 
+## Note for the manager PDF: staying on one screen
+
+A selling point to call out explicitly, not a new feature: the old way of
+doing this on paper/legacy systems means a scan kicks you to a new page or
+screen, and someone taps "OK" just to get it out of the way before they can
+scan the next one. Every scan screen in this app (loading, unloading,
+checklist, trailer faults, exceptions) stays on the same page the whole
+shift - a scan's result is a quick inline callout or a small popup dialog
+that clears itself (or dismisses with a single tap when it needs a
+decision), never a page navigation. Minutes saved per scan add up fast
+across a whole trailer, let alone a whole shift.
+
+## Sender/receiver on the scan result (v2)
+
+A loader recognises freight by company faster than by connote number -
+"that's Ixom" (expect DG) or "that's Mission Foods" (food, keep clear of
+DG) is a quicker read than any label text. `sender_name` and
+`receiver_name` were already on the consignment (the receiver already
+carries its suburb, e.g. "Coles - Villawood") but never reached the scan
+screen. The scan result now shows them as a compact "sender → receiver"
+line under the connote, using data the app already had - no new fields.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
