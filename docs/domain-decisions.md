@@ -763,3 +763,16 @@ applies one figure to everything.
   named office printer, or emailing it, needs a printer/mail endpoint from
   the business. The packet is a normal print page, so a networked print
   service or an emailed PDF can sit behind the same button later.
+
+## Public overview page
+
+- **A link instead of a PDF.** `/overview` is a public, scroll-down page (no
+  sign-in, no data) that shows what the app does with short looping clips,
+  animated before/after bars and count-up stats. It replaces sending a PDF.
+- **All the words, numbers and clips live in
+  `resources/js/lib/landing-content.ts`.** Clips go in `public/landing/` and
+  are referenced by `media.src`; until then each feature shows a placeholder
+  that says what to record. Animations respect reduced-motion.
+- **The figures are illustrative estimates, not measurements.** They are
+  flagged on the page (`showIllustrativeNote`) and must be replaced with real
+  floor timings before anyone quotes them.

@@ -71,6 +71,9 @@ use Laravel\Fortify\Features;
 
 Route::get('/', HomeController::class)->name('home');
 
+// A public, send-it-as-a-link overview of the app. No sign-in, no data.
+Route::inertia('overview', 'overview')->name('overview');
+
 // Touched before a silent re-login so a fresh session and CSRF cookie exist.
 Route::get('session/ping', fn () => response()->noContent())->name('session.ping');
 
