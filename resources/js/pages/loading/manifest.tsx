@@ -23,6 +23,7 @@ import ActionRail, { RailButton } from '@/components/loading/action-rail';
 import CloseManifestDialog from '@/components/loading/close-manifest-dialog';
 import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
+import DriverBadge from '@/components/loading/driver-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
 import LoadingChecklistDialog from '@/components/loading/loading-checklist-dialog';
@@ -99,6 +100,7 @@ type Props = {
     bay_code: string | null;
     trailer_types: TrailerTypeOption[];
     trailer: TrailerInfo | null;
+    driver: { name: string | null; dg_licence: boolean };
     finished: FinishedState;
     closed: ClosedState;
     can_close: boolean;
@@ -113,6 +115,7 @@ export default function LoadingManifest({
     load_categories: loadCategories,
     trailer_types: trailerTypes,
     trailer: trailerInfoProp,
+    driver,
     finished: initialFinished,
     closed: initialClosed,
     can_close: canClose,
@@ -129,7 +132,20 @@ export default function LoadingManifest({
     );
     const videoRef = useRef<HTMLVideoElement>(null);
     const removal = useManifestScanOff(manifest.id);
-    const { others, notices, entryNotices } = useManifestPresence(manifest.id);
+    const { others, incoming, notices, entryNotices } = useManifestPresence(
+        manifest.id,
+    );
+
+    // A message from the scaler or admin: a callout that stays until dismissed.
+    useEffect(() => {
+        incoming?.forEach((message) => {
+            toast.info(`Message from ${message.sender}`, {
+                description: message.message,
+                duration: Infinity,
+                closeButton: true,
+            });
+        });
+    }, [incoming]);
     const [headsUpSeen, setHeadsUpSeen] = useState(false);
     const [scanOffMode, setScanOffMode] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -549,7 +565,16 @@ export default function LoadingManifest({
                         : '/loading'
                 }
                 actions={
-                    <DepartureBadge departsAt={manifest.departs_at} compact />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <DriverBadge
+                            name={driver.name}
+                            dgLicence={driver.dg_licence}
+                        />
+                        <DepartureBadge
+                            departsAt={manifest.departs_at}
+                            compact
+                        />
+                    </div>
                 }
             />
 

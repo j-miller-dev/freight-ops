@@ -3,6 +3,7 @@ import {
     AlertTriangle,
     Bell,
     Clock,
+    MessageSquare,
     OctagonAlert,
     Truck,
     Wrench,
@@ -127,7 +128,21 @@ type FoodNearDangerousGoodsItem = {
     };
 };
 
+type ManifestBroadcastItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\ManifestBroadcast';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        sender_name: string;
+        message: string;
+    };
+};
+
 type Item =
+    | ManifestBroadcastItem
     | ReleaseRunLateItem
     | ManifestFinishedItem
     | HoldingLaneOverdueItem
@@ -142,6 +157,10 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\ManifestBroadcast') {
+        return `Message from ${item.data.sender_name}`;
+    }
+
     if (item.type === 'App\\Notifications\\ReleaseRunLate') {
         return `${item.data.destination_code} freight was not run in time`;
     }
@@ -174,6 +193,10 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\ManifestBroadcast') {
+        return `${item.data.manifest_number} · ${item.data.message}`;
+    }
+
     if (item.type === 'App\\Notifications\\ReleaseRunLate') {
         return `${item.data.remaining} ${item.data.remaining === 1 ? 'pallet' : 'pallets'} still to move`;
     }
@@ -302,7 +325,8 @@ export default function NotificationBell() {
         if (
             item.type === 'App\\Notifications\\ManifestLoadingFinished' ||
             item.type === 'App\\Notifications\\ManifestDepartureAtRisk' ||
-            item.type === 'App\\Notifications\\FoodNearDangerousGoods'
+            item.type === 'App\\Notifications\\FoodNearDangerousGoods' ||
+            item.type === 'App\\Notifications\\ManifestBroadcast'
         ) {
             router.visit(`/loading/manifests/${item.data.manifest_id}`);
         } else if (item.type === 'App\\Notifications\\TrailerFaultReported') {
@@ -380,6 +404,9 @@ export default function NotificationBell() {
                                     ) : item.type ===
                                       'App\\Notifications\\TrailerFaultReported' ? (
                                         <Wrench className="mt-0.5 size-5 shrink-0 text-destructive" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\ManifestBroadcast' ? (
+                                        <MessageSquare className="mt-0.5 size-5 shrink-0 text-primary" />
                                     ) : item.type ===
                                       'App\\Notifications\\ManifestDepartureAtRisk' ? (
                                         <Clock className="mt-0.5 size-5 shrink-0 text-warning" />

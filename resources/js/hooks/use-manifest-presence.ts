@@ -18,8 +18,17 @@ const HEARTBEAT_MS = 15_000;
  * returns the other people seen recently. It pauses while the tab is hidden
  * or offline, and keeps the last known list if a tick fails.
  */
+export type ManifestMessage = {
+    id: string;
+    sender: string;
+    message: string;
+};
+
 export function useManifestPresence(manifestId: string): {
     others: PresentUser[];
+    // Messages from the scaler or admin that arrived since the last heartbeat.
+    // Each arrival is a new array, so an effect keyed on it fires once per batch.
+    incoming: ManifestMessage[] | null;
     // What the crew should plan around, as of the latest heartbeat. Null until
     // the first answer arrives.
     notices: UnitNotice[] | null;
@@ -28,6 +37,7 @@ export function useManifestPresence(manifestId: string): {
     entryNotices: UnitNotice[] | null;
 } {
     const [others, setOthers] = useState<PresentUser[]>([]);
+    const [incoming, setIncoming] = useState<ManifestMessage[] | null>(null);
     const [notices, setNotices] = useState<UnitNotice[] | null>(null);
     const [entryNotices, setEntryNotices] = useState<UnitNotice[] | null>(null);
 
@@ -43,12 +53,18 @@ export function useManifestPresence(manifestId: string): {
                 const json = await postJson<{
                     data: PresentUser[];
                     unit_notices?: UnitNotice[];
+                    broadcasts?: ManifestMessage[];
                 }>(`/loading/manifests/${manifestId}/presence`);
 
                 if (active) {
                     const next = json.unit_notices ?? [];
 
                     setOthers(json.data);
+
+                    if (json.broadcasts && json.broadcasts.length > 0) {
+                        setIncoming(json.broadcasts);
+                    }
+
                     setNotices(next);
                     setEntryNotices((first) => first ?? next);
                 }
@@ -69,5 +85,5 @@ export function useManifestPresence(manifestId: string): {
         };
     }, [manifestId]);
 
-    return { others, notices, entryNotices };
+    return { others, incoming, notices, entryNotices };
 }

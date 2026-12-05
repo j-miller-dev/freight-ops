@@ -26,53 +26,64 @@ export default function Dashboard() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-                <Link
-                    href="/loading"
-                    className="group flex min-h-48 flex-col justify-between rounded-3xl bg-primary p-6 text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
-                >
-                    <Truck className="size-14" strokeWidth={1.5} />
-                    <div className="flex items-end justify-between">
-                        <div>
-                            <p className="text-3xl font-bold">Load PUD</p>
-                            <p className="opacity-80">
-                                Scan pallets onto a manifest
-                            </p>
-                        </div>
-                        <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
-                    </div>
-                </Link>
+                {!OPERATIONS_ROLES.includes(auth.user.role ?? '') && (
+                    <>
+                        <Link
+                            href="/loading"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl bg-primary p-6 text-primary-foreground shadow-sm transition-transform active:scale-[0.98]"
+                        >
+                            <Truck className="size-14" strokeWidth={1.5} />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">
+                                        Load PUD
+                                    </p>
+                                    <p className="opacity-80">
+                                        Scan pallets onto a manifest
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
 
-                <Link
-                    href="/unload"
-                    className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
-                >
-                    <PackageOpen className="size-14" strokeWidth={1.5} />
-                    <div className="flex items-end justify-between">
-                        <div>
-                            <p className="text-3xl font-bold">Unload</p>
-                            <p className="text-muted-foreground">
-                                Scan a pallet, then take it to its bay
-                            </p>
-                        </div>
-                        <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
-                    </div>
-                </Link>
+                        <Link
+                            href="/unload"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                        >
+                            <PackageOpen
+                                className="size-14"
+                                strokeWidth={1.5}
+                            />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">Unload</p>
+                                    <p className="text-muted-foreground">
+                                        Scan a pallet, then take it to its bay
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
 
-                <Link
-                    href="/loading/labels"
-                    className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
-                >
-                    <Printer className="size-14" strokeWidth={1.5} />
-                    <div className="flex items-end justify-between">
-                        <div>
-                            <p className="text-3xl font-bold">Reprint label</p>
-                            <p className="text-muted-foreground">
-                                For a damaged or unreadable pallet label
-                            </p>
-                        </div>
-                        <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
-                    </div>
-                </Link>
+                        <Link
+                            href="/loading/labels"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                        >
+                            <Printer className="size-14" strokeWidth={1.5} />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">
+                                        Reprint label
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        For a damaged or unreadable pallet label
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
+                    </>
+                )}
 
                 {OPERATIONS_ROLES.includes(auth.user.role ?? '') && (
                     <>

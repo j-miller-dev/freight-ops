@@ -2,10 +2,13 @@
 
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
+use App\Http\Controllers\Admin\SendManifestBroadcastController;
 use App\Http\Controllers\Admin\SearchConnotesController;
+use App\Http\Controllers\Admin\ShowAdminManifestController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
+use App\Http\Controllers\Admin\UpdateManifestDriverController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
@@ -208,6 +211,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/operations', ShowOperationsOverviewController::class)->name('admin.operations');
     Route::get('admin/operations/data', OperationsOverviewDataController::class)->name('admin.operations.data');
+
+    Route::get('admin/manifests/{manifest}', ShowAdminManifestController::class)->name('admin.manifests.show');
+    Route::patch('admin/manifests/{manifest}/driver', UpdateManifestDriverController::class)->name('admin.manifests.driver');
+    Route::post('admin/manifests/{manifest}/broadcast', SendManifestBroadcastController::class)->name('admin.manifests.broadcast');
 
     Route::post('admin/trailer-faults/{trailerFault}/resolve', ResolveTrailerFaultController::class)
         ->name('admin.trailer-faults.resolve');
