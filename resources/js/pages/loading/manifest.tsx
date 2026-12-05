@@ -53,6 +53,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { useDgMapAutoOpen } from '@/hooks/use-dg-map-auto-open';
+import { useDgOverCallout } from '@/hooks/use-dg-over-callout';
 import { useEquipment } from '@/hooks/use-equipment';
 import { useFlagIbc } from '@/hooks/use-flag-ibc';
 import { useManifestPresence } from '@/hooks/use-manifest-presence';
@@ -171,6 +172,7 @@ export default function LoadingManifest({
         scanner.result,
     );
     useUnitNoticeToasts(notices, summary.segregation);
+    useDgOverCallout(summary.dg_weight);
     const trailerInfo =
         trailerTypes.find((type) => type.value === trailer) ?? trailerTypes[0];
 
@@ -948,6 +950,11 @@ export default function LoadingManifest({
                                                           .handlingUnitId,
                                                   onFlag: () =>
                                                       void ibcFlag.flag(
+                                                          scanner.result!
+                                                              .handlingUnitId!,
+                                                      ),
+                                                  onUnflag: () =>
+                                                      void ibcFlag.unflag(
                                                           scanner.result!
                                                               .handlingUnitId!,
                                                       ),

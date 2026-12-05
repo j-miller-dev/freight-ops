@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Loading\AlertManifestOverDgThreshold;
 use App\Http\Controllers\Controller;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class UpdateHandlingUnitDgQuantityController extends Controller
 {
-    public function __invoke(Request $request, Manifest $manifest, HandlingUnit $handlingUnit, DgWeight $dgWeight): JsonResponse
+    public function __invoke(Request $request, Manifest $manifest, HandlingUnit $handlingUnit, DgWeight $dgWeight, AlertManifestOverDgThreshold $thresholdAlert): JsonResponse
     {
         Gate::authorize('viewOperationsBoard');
 
@@ -44,6 +45,8 @@ class UpdateHandlingUnitDgQuantityController extends Controller
 
         $handlingUnit->dg_quantity_kg = $validated['dg_quantity_kg'] ?? null;
         $handlingUnit->save();
+
+        $thresholdAlert->handle($manifest, $request->user());
 
         return response()->json([
             'data' => [

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Loading;
 
 use App\Actions\Loading\AlertFoodNearDangerousGoods;
+use App\Actions\Loading\AlertManifestOverDgThreshold;
 use App\Actions\Loading\LoadHandlingUnit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Loading\LoadHandlingUnitRequest;
@@ -19,6 +20,7 @@ class LoadHandlingUnitController extends Controller
         Manifest $manifest,
         LoadHandlingUnit $action,
         AlertFoodNearDangerousGoods $foodDgAlert,
+        AlertManifestOverDgThreshold $dgThresholdAlert,
     ): JsonResponse {
         Gate::authorize('load', $manifest);
 
@@ -41,6 +43,11 @@ class LoadHandlingUnitController extends Controller
         // state and dedupes, so a retried scan never double-alerts.
         if ($handlingUnit->is_food || in_array($handlingUnit->dg_class, AlertFoodNearDangerousGoods::CLASHING_DG_CLASSES, true)) {
             $foodDgAlert->handle($manifest, $request->user());
+        }
+
+        // A DG pallet that already has its quantity declared can tip the trailer over.
+        if ($handlingUnit->dg_class !== null) {
+            $dgThresholdAlert->handle($manifest, $request->user());
         }
 
         $destinationIds = $manifest->destinations()->pluck('depots.id');

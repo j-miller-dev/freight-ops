@@ -115,3 +115,47 @@ it('requires a signed-in user', function () {
 
     $this->postJson(route('loading.manifest.ibc', [$manifest, $pallet]))->assertUnauthorized();
 });
+
+it('lets a loader take the IBC flag back and removes the unread scaler alert', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = loadedPalletOn($manifest);
+    $loader = User::factory()->create();
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs($loader)->postJson(route('loading.manifest.ibc', [$manifest, $pallet]))->assertOk();
+    expect($scaler->notifications()->where('type', IbcNeedsEipSticker::class)->count())->toBe(1);
+
+    $this->actingAs($loader)
+        ->deleteJson(route('loading.manifest.ibc.clear', [$manifest, $pallet]))
+        ->assertOk()
+        ->assertJsonPath('data.ibc', false)
+        ->assertJsonPath('data.cleared', true);
+
+    expect($pallet->refresh()->ibc_flagged_at)->toBeNull()
+        ->and($pallet->ibc_flagged_by)->toBeNull()
+        ->and($scaler->notifications()->where('type', IbcNeedsEipSticker::class)->count())->toBe(0);
+});
+
+it('keeps an IBC alert a scaler has already read when the flag is cleared', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = loadedPalletOn($manifest);
+    $loader = User::factory()->create();
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs($loader)->postJson(route('loading.manifest.ibc', [$manifest, $pallet]))->assertOk();
+    $scaler->notifications()->first()->markAsRead();
+
+    $this->actingAs($loader)->deleteJson(route('loading.manifest.ibc.clear', [$manifest, $pallet]))->assertOk();
+
+    expect($scaler->notifications()->where('type', IbcNeedsEipSticker::class)->count())->toBe(1);
+});
+
+it('reports nothing cleared when the pallet was never flagged', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = loadedPalletOn($manifest);
+
+    $this->actingAs(User::factory()->create())
+        ->deleteJson(route('loading.manifest.ibc.clear', [$manifest, $pallet]))
+        ->assertOk()
+        ->assertJsonPath('data.cleared', false);
+});
