@@ -83,7 +83,14 @@ class UpdateYardLocationController extends Controller
             }
         }
 
-        $location->fill($validated)->save();
+        // Models here are guarded, so set each submitted field explicitly.
+        foreach (['name', 'destination_depot_id', 'map_row', 'map_col', 'map_note', 'is_active'] as $field) {
+            if (array_key_exists($field, $validated)) {
+                $location->{$field} = $validated[$field];
+            }
+        }
+
+        $location->save();
 
         return response()->json(['data' => ['id' => $location->getKey()]]);
     }
