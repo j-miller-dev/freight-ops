@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
-use App\Http\Controllers\Admin\SendManifestBroadcastController;
 use App\Http\Controllers\Admin\SearchConnotesController;
+use App\Http\Controllers\Admin\SendManifestBroadcastController;
 use App\Http\Controllers\Admin\ShowAdminManifestController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
