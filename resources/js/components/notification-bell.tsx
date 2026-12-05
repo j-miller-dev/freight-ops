@@ -141,7 +141,24 @@ type ManifestBroadcastItem = {
     };
 };
 
+type IbcNeedsEipStickerItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\IbcNeedsEipSticker';
+    data: {
+        handling_unit_id: string;
+        barcode: string;
+        connote_number: string | null;
+        sender_name: string | null;
+        manifest_id: string;
+        manifest_number: string;
+        flagged_by: string;
+    };
+};
+
 type Item =
+    | IbcNeedsEipStickerItem
     | ManifestBroadcastItem
     | ReleaseRunLateItem
     | ManifestFinishedItem
@@ -157,6 +174,10 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
+        return 'IBC needs an EIP sticker';
+    }
+
     if (item.type === 'App\\Notifications\\ManifestBroadcast') {
         return `Message from ${item.data.sender_name}`;
     }
@@ -193,6 +214,17 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
+        return [
+            item.data.connote_number,
+            item.data.sender_name,
+            `manifest ${item.data.manifest_number}`,
+            item.data.flagged_by,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
     if (item.type === 'App\\Notifications\\ManifestBroadcast') {
         return `${item.data.manifest_number} · ${item.data.message}`;
     }
@@ -322,7 +354,9 @@ export default function NotificationBell() {
             );
         }
 
-        if (
+        if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
+            router.visit(`/admin/manifests/${item.data.manifest_id}`);
+        } else if (
             item.type === 'App\\Notifications\\ManifestLoadingFinished' ||
             item.type === 'App\\Notifications\\ManifestDepartureAtRisk' ||
             item.type === 'App\\Notifications\\FoodNearDangerousGoods' ||
