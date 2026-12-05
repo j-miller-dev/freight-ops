@@ -60,6 +60,8 @@ class LoadHandlingUnitController extends Controller
                 'barcode' => $handlingUnit->barcode,
                 'piece_number' => $handlingUnit->piece_number,
                 'connote_number' => $handlingUnit->consignment->connote_number,
+                'sender_name' => $handlingUnit->consignment->sender_name,
+                'receiver_name' => $handlingUnit->consignment->receiver_name,
                 'dg_class' => $handlingUnit->dg_class,
                 'un_number' => $handlingUnit->un_number,
                 'proper_shipping_name' => $handlingUnit->proper_shipping_name,
