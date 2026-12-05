@@ -360,6 +360,41 @@ it('shows consignment split details', function () {
         ->assertJsonPath('error.details.conflicts.0.pallet_count', 1);
 });
 
+it('does not ask again for a further piece of an already-split consignment', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $firstManifest = loadingManifest($destination);
+    $secondManifest = loadingManifest($destination);
+
+    $consignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 3,
+    ]);
+    [$firstPallet, $secondPallet, $thirdPallet] = HandlingUnit::factory()
+        ->count(3)
+        ->for($consignment)
+        ->create(['current_status' => HandlingUnitStatus::Pending]);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $firstManifest),
+        scanPayload($firstPallet),
+    )->assertCreated();
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $secondManifest),
+        [...scanPayload($secondPallet), 'acknowledged_warnings' => ['consignment_split']],
+    )->assertCreated();
+
+    // A third piece, also for $secondManifest: already an accepted
+    // destination for this consignment, so no warning this time.
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $secondManifest),
+        scanPayload($thirdPallet),
+    )->assertCreated();
+
+    expect(ManifestItem::query()->count())->toBe(3);
+});
+
 it('shows destination mismatch details', function () {
     $loader = User::factory()->create();
     $manifestDestination = Depot::factory()->create(['code' => 'SYD', 'name' => 'Sydney']);
@@ -400,23 +435,25 @@ it('counts only this consignment when reporting pallets on the selected manifest
         ]);
     }
 
+    // Nothing of this consignment is on the selected manifest yet, so the
+    // warning still fires (a piece already there would make this scan just
+    // another piece of an already-accepted split, not a new one).
     $consignment = Consignment::factory()->create([
         'destination_depot_id' => $destination->getKey(),
-        'item_count' => 3,
+        'item_count' => 2,
     ]);
-    [$onSelected, $onConflict, $toScan] = HandlingUnit::factory()
-        ->count(3)
+    [$onConflict, $toScan] = HandlingUnit::factory()
+        ->count(2)
         ->for($consignment)
         ->create(['current_status' => HandlingUnitStatus::Pending]);
 
-    ManifestItem::factory()->create(['manifest_id' => $selectedManifest->getKey(), 'handling_unit_id' => $onSelected->getKey()]);
     ManifestItem::factory()->create(['manifest_id' => $conflictManifest->getKey(), 'handling_unit_id' => $onConflict->getKey()]);
 
     $this->actingAs($loader)
         ->postJson(route('loading.scan', $selectedManifest), scanPayload($toScan))
         ->assertStatus(409)
         ->assertJsonPath('error.code', 'consignment_split')
-        ->assertJsonPath('error.details.on_selected_after_scan', 2);
+        ->assertJsonPath('error.details.on_selected_after_scan', 1);
 });
 
 it('shows segregation clash details', function () {

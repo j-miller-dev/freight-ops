@@ -100,6 +100,14 @@ show:
 The loader may cancel or continue. Continuing records an audited acknowledgement
 without asking for a split reason. A split is valid and should not be blocked.
 
+**v2 update:** this only warns the first time a given manifest becomes one of
+the consignment's destinations. Once a piece has already landed there, the
+split is already visible on the Split filter and was already accepted, so
+every remaining piece for that same manifest loads straight through with no
+repeat prompt - a loader working through a known split taps through it once,
+not once per pallet. Every affected scan still records an audited
+acknowledgement regardless of whether it prompted.
+
 ## State and audit rules
 
 - Every client operation carries a unique `client_event_id`.
