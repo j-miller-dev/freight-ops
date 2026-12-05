@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils';
 import type {
     ImportItem,
     ImportManifest,
-    PhotoSection,
     PlateSuggestion,
 } from '@/types/photos';
 
@@ -12,13 +11,11 @@ type Props = {
     index: number;
     items: ImportItem[];
     manifests: ImportManifest[];
-    sections: PhotoSection[];
     manifestId: string;
     suggestion: PlateSuggestion | null;
     usedElsewhere: boolean;
     locked: boolean;
     onManifest: (manifestId: string) => void;
-    onSection: (itemId: string, section: string) => void;
     onSplitAt: (itemId: string) => void;
     onMergeUp: (() => void) | null;
     onRemove: (itemId: string) => void;
@@ -54,13 +51,11 @@ export default function PhotoGroupCard({
     index,
     items,
     manifests,
-    sections,
     manifestId,
     suggestion,
     usedElsewhere,
     locked,
     onManifest,
-    onSection,
     onSplitAt,
     onMergeUp,
     onRemove,
@@ -171,6 +166,11 @@ export default function PhotoGroupCard({
                                 <StatusIcon item={item} />
                                 {clock(item.takenAt)}
                             </span>
+                            {item.section === 'rego' && (
+                                <span className="absolute bottom-1 left-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+                                    Number photo
+                                </span>
+                            )}
                             {!locked && (
                                 <button
                                     type="button"
@@ -182,25 +182,6 @@ export default function PhotoGroupCard({
                                 </button>
                             )}
                         </div>
-                        <select
-                            value={item.section}
-                            onChange={(event) =>
-                                onSection(item.id, event.target.value)
-                            }
-                            disabled={locked}
-                            aria-label={`Section for ${item.file.name}`}
-                            className="h-8 w-full rounded-md border bg-background px-2 text-xs"
-                        >
-                            <option value="">No section</option>
-                            {sections.map((section) => (
-                                <option
-                                    key={section.value}
-                                    value={section.value}
-                                >
-                                    {section.label}
-                                </option>
-                            ))}
-                        </select>
                         {item.error && (
                             <p className="text-xs text-destructive">
                                 {item.error}

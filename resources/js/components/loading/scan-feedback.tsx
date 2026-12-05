@@ -108,7 +108,15 @@ export default function ScanFeedback({ result, error, scanning, ibc }: Props) {
                     {ibc && (
                         <Button
                             type="button"
-                            variant={ibc.flagged ? 'secondary' : 'outline'}
+                            // An IBC is usually dangerous goods (class 8, 6, 9, sometimes 3 or
+                            // 2.1), so ask plainly on a DG pallet and keep it quiet otherwise.
+                            variant={
+                                ibc.flagged
+                                    ? 'secondary'
+                                    : result.dgClass
+                                      ? 'default'
+                                      : 'ghost'
+                            }
                             size="sm"
                             disabled={ibc.busy}
                             onClick={ibc.flagged ? ibc.onUnflag : ibc.onFlag}
@@ -118,7 +126,9 @@ export default function ScanFeedback({ result, error, scanning, ibc }: Props) {
                                 ? 'Updating…'
                                 : ibc.flagged
                                   ? 'IBC - scaler told · tap to undo'
-                                  : 'This is an IBC'}
+                                  : result.dgClass
+                                    ? 'Is this an IBC?'
+                                    : 'This is an IBC'}
                         </Button>
                     )}
                     {result.consignmentProgress && (

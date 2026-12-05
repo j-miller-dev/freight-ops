@@ -157,6 +157,9 @@ type IbcNeedsEipStickerItem = {
         manifest_id: string;
         manifest_number: string;
         flagged_by: string;
+        dg_class?: string | null;
+        un_number?: string | null;
+        proper_shipping_name?: string | null;
     };
 };
 
@@ -264,7 +267,19 @@ function description(item: Item): string {
     }
 
     if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
+        // What the EIP sticker needs, so the scaler does not have to look it up.
+        const dangerousGoods = item.data.dg_class
+            ? [
+                  `Class ${item.data.dg_class}`,
+                  item.data.un_number,
+                  item.data.proper_shipping_name,
+              ]
+                  .filter(Boolean)
+                  .join(' ')
+            : 'no DG on record, check it';
+
         return [
+            dangerousGoods,
             item.data.connote_number,
             item.data.sender_name,
             `manifest ${item.data.manifest_number}`,

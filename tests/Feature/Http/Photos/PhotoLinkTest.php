@@ -38,7 +38,7 @@ it('makes a trailer link and stores only the hash of its token', function () {
     expect(strlen($token))->toBe(40)
         ->and($request->token_hash)->toBe(hash('sha256', $token))
         ->and($request->token_hash)->not->toContain($token)
-        ->and($request->max_photos)->toBe(12)
+        ->and($request->max_photos)->toBe(20)
         ->and($request->expires_at->isFuture())->toBeTrue();
 });
 
@@ -52,7 +52,7 @@ it('takes a photo from a signed-in phone and files it on that trailer as a phone
     uploadViaLink($token, $phone, 'rego')
         ->assertCreated()
         ->assertJsonPath('data.photos_taken', 1)
-        ->assertJsonPath('data.max_photos', 12);
+        ->assertJsonPath('data.max_photos', 20);
 
     $photo = TrailerPhoto::query()->where('manifest_id', $manifest->getKey())->firstOrFail();
 
@@ -147,7 +147,7 @@ it('tells a phone whether a link is good, and names the target only once signed 
         ->get(route('photo-link.show', $token))
         ->assertInertia(fn ($page) => $page
             ->where('signed_in', true)
-            ->where('remaining', 12)
+            ->where('remaining', 20)
             ->has('sections', 7));
 });
 

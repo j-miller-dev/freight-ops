@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\TrailerPhotoSection;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
 use App\Models\TrailerPhoto;
@@ -65,16 +64,9 @@ class ShowPhotoImportController extends Controller
             ];
         }
 
-        $sections = [];
-
-        foreach (TrailerPhotoSection::cases() as $section) {
-            $sections[] = ['value' => $section->value, 'label' => $section->label()];
-        }
-
         return Inertia::render('admin/photo-import', [
             'date' => $date,
             'manifests' => $rows,
-            'sections' => $sections,
         ]);
     }
 }

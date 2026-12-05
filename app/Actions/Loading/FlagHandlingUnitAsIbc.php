@@ -63,6 +63,9 @@ class FlagHandlingUnitAsIbc
             manifestId: $manifest->getKey(),
             manifestNumber: $manifest->manifest_number,
             flaggedBy: $loader->name,
+            dgClass: $handlingUnit->dg_class,
+            unNumber: $handlingUnit->un_number,
+            properShippingName: $handlingUnit->proper_shipping_name,
         ));
 
         return true;

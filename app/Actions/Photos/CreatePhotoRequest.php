@@ -17,7 +17,8 @@ class CreatePhotoRequest
 {
     public const MINUTES_VALID = 15;
 
-    public const MAX_TRAILER_PHOTOS = 12;
+    // A B-double is shot side by side, unit by unit: about a dozen, and then some.
+    public const MAX_TRAILER_PHOTOS = 20;
 
     public const MAX_PALLET_PHOTOS = 6;
 

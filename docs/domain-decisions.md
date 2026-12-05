@@ -877,3 +877,20 @@ applies one figure to everything.
   sections are per trailer today, and per-unit sections are a possible
   change. (4) Photos can still be deleted after a trailer is closed; locking
   them once the pack is sent is a decision to make.
+- **Folder, not labels (decision).** A B-double is photographed side by side,
+  unit by unit (roughly two photos a side on the A trailer, three a side on
+  the B trailer, plus the number photo). Labelling each photo to a section
+  was considered and dropped for the bulk import: the photos just go into
+  the trailer's folder and pack. The only automatic tag is the number photo
+  (the one the reader identified), shown as "Number photo". Telling driver
+  side from passenger side automatically is not something the reader can do.
+  The phone link's section chooser stays, and its limit is now 20 photos a
+  trailer to fit a B-double.
+
+## IBCs and dangerous goods
+
+- An IBC is normally dangerous goods (class 8, 6 or 9, sometimes 3 or 2.1),
+  so the scan screen asks "Is this an IBC?" prominently on a DG pallet and
+  keeps a quiet "This is an IBC" link on others. The scaler's EIP sticker
+  alert now carries the class, UN number and proper shipping name, or says
+  there is no dangerous goods on record for the pallet so it gets checked.
