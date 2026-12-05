@@ -744,3 +744,22 @@ applies one figure to everything.
   confirmation toast has an Undo. Clearing the flag deletes the scalers'
   still-unread alert for that pallet; an alert someone already opened stays,
   because it was true when sent.
+
+## Sending the paperwork to the office
+
+- **The walk to the office is the problem being solved.** After a manifest is
+  closed, the admin manifest page lists what the office will get (movement
+  summary, load restraint checklist, DG schedule with declared quantities,
+  trailer photos), shows which pieces are in order, and offers one
+  "Send to office" button. It only works on a closed manifest (409
+  otherwise) and never blocks on a missing piece: a scaler can send an
+  incomplete pack, and the office is told it was incomplete.
+- **What "sent" means today.** The manifest is stamped (`paperwork_sent_at`,
+  `paperwork_sent_by`) and supervisors and admins get a bell notification
+  that opens a printable one-page packet (`/admin/manifests/{id}/paperwork`).
+  There is no office role yet, so supervisors and admins stand in for it.
+  Sending again re-sends and re-notifies.
+- **Not built (needs the site's setup).** Pushing the packet straight to a
+  named office printer, or emailing it, needs a printer/mail endpoint from
+  the business. The packet is a normal print page, so a networked print
+  service or an emailed PDF can sit behind the same button later.

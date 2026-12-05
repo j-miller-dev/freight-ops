@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $departs_at
  * @property CarbonInterface|null $loading_finished_at
  * @property CarbonInterface|null $closed_at
+ * @property CarbonInterface|null $paperwork_sent_at
  * @property string|null $driver_name
  * @property string|null $driver_phone
  * @property bool $driver_dg_licence
@@ -78,6 +79,14 @@ class Manifest extends Model
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function paperworkSentBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'paperwork_sent_by');
+    }
+
+    /**
      * @return HasMany<ManifestEquipment, $this>
      */
     public function equipment(): HasMany
@@ -123,6 +132,7 @@ class Manifest extends Model
             'source_updated_at' => 'datetime',
             'last_synced_at' => 'datetime',
             'closed_at' => 'datetime',
+            'paperwork_sent_at' => 'datetime',
             'close_summary' => 'array',
             'driver_dg_licence' => 'boolean',
         ];

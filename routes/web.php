@@ -4,8 +4,10 @@ use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
 use App\Http\Controllers\Admin\SearchConnotesController;
 use App\Http\Controllers\Admin\SendManifestBroadcastController;
+use App\Http\Controllers\Admin\SendManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowAdminManifestController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
+use App\Http\Controllers\Admin\ShowManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
 use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
@@ -223,6 +225,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/manifests/{manifest}', ShowAdminManifestController::class)->name('admin.manifests.show');
     Route::patch('admin/manifests/{manifest}/driver', UpdateManifestDriverController::class)->name('admin.manifests.driver');
     Route::patch('admin/manifests/{manifest}/pallets/{handlingUnit}/dg-quantity', UpdateHandlingUnitDgQuantityController::class)->name('admin.manifests.dg-quantity');
+    Route::get('admin/manifests/{manifest}/paperwork', ShowManifestPaperworkController::class)->name('admin.manifests.paperwork');
+    Route::post('admin/manifests/{manifest}/paperwork/send', SendManifestPaperworkController::class)->name('admin.manifests.paperwork.send');
     Route::post('admin/manifests/{manifest}/broadcast', SendManifestBroadcastController::class)->name('admin.manifests.broadcast');
 
     Route::post('admin/trailer-faults/{trailerFault}/resolve', ResolveTrailerFaultController::class)

@@ -11,6 +11,7 @@ use App\Models\ManifestPresence;
 use App\Support\Loading\DgWeight;
 use App\Support\Loading\ManifestConsignmentBoard;
 use App\Support\Loading\ManifestEquipmentCounts;
+use App\Support\Loading\ManifestPaperwork;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -23,6 +24,7 @@ class ShowAdminManifestController extends Controller
         ManifestConsignmentBoard $board,
         ManifestEquipmentCounts $equipment,
         DgWeight $dgWeight,
+        ManifestPaperwork $paperwork,
     ): Response {
         Gate::authorize('viewOperationsBoard');
 
@@ -101,6 +103,7 @@ class ShowAdminManifestController extends Controller
                 ],
             ],
             'dg_weight' => $dgWeight->for($manifest),
+            'paperwork' => $paperwork->for($manifest),
             'dg_items' => $dgItems,
             'trailer' => [
                 'name' => $manifest->trailer?->name,
