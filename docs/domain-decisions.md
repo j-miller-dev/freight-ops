@@ -776,3 +776,23 @@ applies one figure to everything.
 - **The figures are illustrative estimates, not measurements.** They are
   flagged on the page (`showIllustrativeNote`) and must be replaced with real
   floor timings before anyone quotes them.
+
+## Runner map
+
+- **Aim:** a new starter, or anyone unsure, picks where freight is going and
+  the map shows exactly where to drop it, so nobody guesses or asks. The Map
+  button on the unload screen (previously a "coming soon" placeholder) opens
+  `/unload/map`.
+- **It is a layer over what already decides bays.** A bay already collects one
+  destination depot (`destination_depot_id`), and that is what directs a
+  scanned pallet. The map adds a grid position (`map_row`, `map_col`) and a
+  hint (`map_note`) per area, so the picture and the direction can never
+  disagree.
+- **Admins and scalers keep it current** at `/admin/yard-map`: rename an area,
+  move it, re-point a bay at another destination, take it out of use, or add a
+  bay. Changes show for runners immediately (nothing is cached).
+- **Guard rails.** Two active bays cannot claim the same destination (runners
+  would be sent two places) or the same map cell, and a position needs both
+  row and column. Each is refused with a plain reason rather than overwritten.
+- **Not drawn to scale.** It is a labelled grid, not a surveyed floor plan.
+  Walls, aisles and walking routes would need the real plan first.

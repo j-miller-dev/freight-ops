@@ -6,12 +6,15 @@ use App\Http\Controllers\Admin\SearchConnotesController;
 use App\Http\Controllers\Admin\SendManifestBroadcastController;
 use App\Http\Controllers\Admin\SendManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowAdminManifestController;
+use App\Http\Controllers\Admin\ShowAdminYardMapController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
 use App\Http\Controllers\Admin\ShowManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
+use App\Http\Controllers\Admin\StoreYardLocationController;
 use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
 use App\Http\Controllers\Admin\UpdateManifestDriverController;
+use App\Http\Controllers\Admin\UpdateYardLocationController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
@@ -62,6 +65,7 @@ use App\Http\Controllers\Unload\ReleaseHandlingUnitController;
 use App\Http\Controllers\Unload\ReleaseHoldingLaneController;
 use App\Http\Controllers\Unload\ShowBayBoardController;
 use App\Http\Controllers\Unload\ShowHoldingLaneController;
+use App\Http\Controllers\Unload\ShowYardMapController;
 use App\Http\Controllers\Unload\SimulateUnloadScanController;
 use App\Http\Controllers\Unload\UnloadController;
 use Illuminate\Http\Request;
@@ -206,6 +210,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('loading.pallets.label');
 
     Route::get('unload', UnloadController::class)->name('unload.index');
+    Route::get('unload/map', ShowYardMapController::class)->name('unload.map');
     Route::get('unload/consignments/{consignment}/bay-board', ShowBayBoardController::class)->name('unload.bay-board');
     Route::get('unload/holding-lanes', ListHoldingLanesController::class)->name('unload.holding-lanes');
     Route::get('unload/holding-lanes/{location}', ShowHoldingLaneController::class)->name('unload.holding-lanes.show');
@@ -221,6 +226,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/connotes', ShowConnoteReconciliationController::class)->name('admin.connotes');
     Route::post('admin/connotes/search', SearchConnotesController::class)->name('admin.connotes.search');
+
+    Route::get('admin/yard-map', ShowAdminYardMapController::class)->name('admin.yard-map');
+    Route::post('admin/yard-map', StoreYardLocationController::class)->name('admin.yard-map.store');
+    Route::patch('admin/yard-map/{location}', UpdateYardLocationController::class)->name('admin.yard-map.update');
 
     Route::get('admin/operations', ShowOperationsOverviewController::class)->name('admin.operations');
     Route::get('admin/operations/data', OperationsOverviewDataController::class)->name('admin.operations.data');
