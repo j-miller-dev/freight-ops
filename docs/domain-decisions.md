@@ -730,3 +730,16 @@ applies one figure to everything.
 - Confirm a destination depot's contact/integration point (an email address,
   an upstream system endpoint) so the movement summary and DG paperwork can
   be sent automatically on dispatch rather than only viewed/printed on demand.
+
+## Public overview page
+
+- **A link instead of a PDF.** `/overview` is a public, scroll-down page (no
+  sign-in, no data) that shows what the app does with short looping clips,
+  animated before/after bars and count-up stats. It replaces sending a PDF.
+- **All the words, numbers and clips live in
+  `resources/js/lib/landing-content.ts`.** Clips go in `public/landing/` and
+  are referenced by `media.src`; until then each feature shows a placeholder
+  that says what to record. Animations respect reduced-motion.
+- **The figures are illustrative estimates, not measurements.** They are
+  flagged on the page (`showIllustrativeNote`) and must be replaced with real
+  floor timings before anyone quotes them.
