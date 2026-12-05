@@ -574,6 +574,29 @@ wrong-destination freight, is warned, but there's no way to tell the system
 "take it here instead," so recorded and physical location quietly drift
 apart.
 
+## Admin manifest page and loader broadcasts (v2)
+
+Scalers, supervisors and admins get a manifest page of their own at
+`/admin/manifests/{id}`, reached from the Operations board. It shows the
+trailer (own fleet or contractor), the driver, equipment counts, progress,
+and every connote on the manifest with sender and receiver, pieces on
+trailer out of total (e.g. 1/8), dangerous goods and food flags, split and
+held status. The loader-only tiles (Load PUD, Unload, Reprint label) are no
+longer offered on the Home page to these roles; they can still reach those
+screens directly.
+
+The driver's name, phone and dangerous goods licence status are recorded per
+manifest. The DG licence flag is shown on the loader's trailer screen as a
+header badge, so loaders can see whether bulk dangerous goods can go on that
+trailer. It is an operational prompt, not a compliance check: the app does
+not validate licences.
+
+A scaler or admin can send a short message (up to 200 characters) to every
+loader currently on the trailer. Recipients are those whose heartbeat on
+that manifest is recent, so people who have left the page don't receive it.
+It arrives as a callout that stays until dismissed, and it is also kept in
+the notification bell for anyone who wasn't on the page at the time.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism

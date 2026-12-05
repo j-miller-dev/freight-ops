@@ -66,7 +66,7 @@ function Empty({ children }: { children: ReactNode }) {
 function ManifestRow({ manifest }: { manifest: OverviewManifest }) {
     return (
         <Link
-            href={`/loading/manifests/${manifest.id}`}
+            href={`/admin/manifests/${manifest.id}`}
             className="flex items-center gap-3 border-t px-1 py-3 text-sm first:border-t-0"
         >
             <span

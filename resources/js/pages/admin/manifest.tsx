@@ -1,0 +1,528 @@
+import { Head } from '@inertiajs/react';
+import {
+    Apple,
+    Clock,
+    IdCard,
+    MessageSquare,
+    Send,
+    ShieldAlert,
+    Truck,
+} from 'lucide-react';
+import { useState } from 'react';
+import AlertError from '@/components/alert-error';
+import DepartureBadge from '@/components/loading/departure-badge';
+import DgDiamond from '@/components/loading/dg-diamond';
+import PageHeader from '@/components/page-header';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { HttpError, patchJson, postJson } from '@/lib/http';
+import { cn } from '@/lib/utils';
+
+type Consignment = {
+    id: string;
+    connote_number: string;
+    sender_name: string | null;
+    receiver_name: string | null;
+    service_code: string | null;
+    item_count: number;
+    on_trailer: number;
+    split: boolean;
+    held: number;
+    held_back: boolean;
+    state: string;
+    dg_classes: string[];
+    has_food: boolean;
+};
+
+type Props = {
+    manifest: {
+        id: string;
+        manifest_number: string;
+        service_date: string;
+        status: string;
+        departs_at: string | null;
+        origin: string | null;
+        destination: string | null;
+        destination_name: string | null;
+        trailer_type: string;
+        pallet_count: number;
+        loading_finished: { at: string; by: string | null } | null;
+        closed: { at: string; by: string | null } | null;
+    };
+    trailer: {
+        name: string | null;
+        registration: string | null;
+        is_contractor: boolean;
+        operator: string | null;
+    };
+    driver: {
+        name: string | null;
+        phone: string | null;
+        dg_licence: boolean;
+    };
+    equipment: { key: string; label: string; count: number }[];
+    consignments: Consignment[];
+};
+
+const STATE: Record<string, { label: string; chip: string }> = {
+    complete: { label: 'Complete', chip: 'bg-success/15 text-success' },
+    ready: { label: 'Ready', chip: 'bg-primary/15 text-primary' },
+    not_ready: {
+        label: 'Not ready',
+        chip: 'bg-destructive/15 text-destructive',
+    },
+    held: { label: 'Held', chip: 'bg-warning/15 text-warning-foreground' },
+    elsewhere: { label: 'Elsewhere', chip: 'bg-muted text-muted-foreground' },
+};
+
+function Section({
+    title,
+    icon: Icon,
+    children,
+}: {
+    title: string;
+    icon: typeof Truck;
+    children: React.ReactNode;
+}) {
+    return (
+        <Card className="rounded-3xl shadow-xs">
+            <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-base">
+                    <Icon className="size-5 text-muted-foreground" />
+                    {title}
+                </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">{children}</CardContent>
+        </Card>
+    );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+    return (
+        <div className="flex justify-between gap-4 border-b pb-2 last:border-0">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="text-right font-medium">{value}</dd>
+        </div>
+    );
+}
+
+export default function AdminManifest({
+    manifest,
+    trailer,
+    driver,
+    equipment,
+    consignments,
+}: Props) {
+    const [driverName, setDriverName] = useState(driver.name ?? '');
+    const [driverPhone, setDriverPhone] = useState(driver.phone ?? '');
+    const [dgLicence, setDgLicence] = useState(driver.dg_licence);
+    const [savingDriver, setSavingDriver] = useState(false);
+    const [driverError, setDriverError] = useState('');
+
+    const [message, setMessage] = useState('');
+    const [sending, setSending] = useState(false);
+    const [messageResult, setMessageResult] = useState<string | null>(null);
+    const [messageError, setMessageError] = useState('');
+
+    const usedEquipment = equipment.filter((item) => item.count > 0);
+
+    async function saveDriver(next: {
+        name: string;
+        phone: string;
+        dg_licence: boolean;
+    }) {
+        setSavingDriver(true);
+        setDriverError('');
+
+        try {
+            await patchJson(`/admin/manifests/${manifest.id}/driver`, {
+                driver_name: next.name.trim() || null,
+                driver_phone: next.phone.trim() || null,
+                driver_dg_licence: next.dg_licence,
+            });
+        } catch (error) {
+            setDriverError(
+                error instanceof HttpError
+                    ? error.message
+                    : 'Could not save the driver.',
+            );
+        } finally {
+            setSavingDriver(false);
+        }
+    }
+
+    async function sendMessage() {
+        const text = message.trim();
+
+        if (!text) {
+            return;
+        }
+
+        setSending(true);
+        setMessageError('');
+        setMessageResult(null);
+
+        try {
+            const json = await postJson<{ data: { sent_to: number } }>(
+                `/admin/manifests/${manifest.id}/broadcast`,
+                { message: text },
+            );
+            const count = json.data.sent_to;
+
+            setMessageResult(
+                count === 0
+                    ? 'No loaders are on this trailer right now.'
+                    : `Sent to ${count} ${count === 1 ? 'loader' : 'loaders'} on this trailer.`,
+            );
+
+            if (count > 0) {
+                setMessage('');
+            }
+        } catch (error) {
+            setMessageError(
+                error instanceof HttpError
+                    ? error.message
+                    : 'Could not send the message.',
+            );
+        } finally {
+            setSending(false);
+        }
+    }
+
+    const complete = consignments.filter(
+        (row) => row.on_trailer >= row.item_count,
+    ).length;
+
+    return (
+        <>
+            <Head title={`Manifest ${manifest.manifest_number}`} />
+
+            <PageHeader
+                title={manifest.manifest_number}
+                subtitle={`${manifest.origin ?? '—'} → ${manifest.destination ?? '—'} · ${new Date(manifest.service_date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}`}
+                backHref="/admin/operations"
+                actions={
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <span
+                            className={cn(
+                                'rounded-full px-3 py-1 text-sm font-semibold uppercase',
+                                manifest.status === 'open'
+                                    ? 'bg-success/15 text-success'
+                                    : 'bg-muted text-muted-foreground',
+                            )}
+                        >
+                            {manifest.status}
+                        </span>
+                        <DepartureBadge
+                            departsAt={manifest.departs_at}
+                            compact
+                        />
+                    </div>
+                }
+            />
+
+            <div className="grid gap-4 md:grid-cols-3">
+                <Section title="Trailer" icon={Truck}>
+                    <dl className="space-y-2">
+                        <Field
+                            label="Trailer"
+                            value={trailer.name ?? 'Not set'}
+                        />
+                        <Field
+                            label="Registration"
+                            value={trailer.registration ?? 'Not set'}
+                        />
+                        <Field
+                            label="Owner"
+                            value={
+                                trailer.is_contractor
+                                    ? `Contractor${trailer.operator ? ` · ${trailer.operator}` : ''}`
+                                    : 'Own fleet'
+                            }
+                        />
+                        <Field label="Config" value={manifest.trailer_type} />
+                        <Field
+                            label="Pallets"
+                            value={String(manifest.pallet_count)}
+                        />
+                    </dl>
+                </Section>
+
+                <Section title="Driver" icon={IdCard}>
+                    <div className="space-y-2">
+                        <Input
+                            value={driverName}
+                            onChange={(event) =>
+                                setDriverName(event.target.value)
+                            }
+                            onBlur={() =>
+                                void saveDriver({
+                                    name: driverName,
+                                    phone: driverPhone,
+                                    dg_licence: dgLicence,
+                                })
+                            }
+                            placeholder="Driver name"
+                            maxLength={120}
+                            disabled={savingDriver}
+                            className="h-10 rounded-xl"
+                        />
+                        <Input
+                            value={driverPhone}
+                            onChange={(event) =>
+                                setDriverPhone(event.target.value)
+                            }
+                            onBlur={() =>
+                                void saveDriver({
+                                    name: driverName,
+                                    phone: driverPhone,
+                                    dg_licence: dgLicence,
+                                })
+                            }
+                            placeholder="Phone"
+                            maxLength={30}
+                            disabled={savingDriver}
+                            className="h-10 rounded-xl"
+                        />
+                    </div>
+
+                    <button
+                        type="button"
+                        aria-pressed={dgLicence}
+                        disabled={savingDriver}
+                        onClick={() => {
+                            const next = !dgLicence;
+
+                            setDgLicence(next);
+                            void saveDriver({
+                                name: driverName,
+                                phone: driverPhone,
+                                dg_licence: next,
+                            });
+                        }}
+                        className={cn(
+                            'flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left font-semibold transition-colors',
+                            dgLicence
+                                ? 'border-success bg-success/15 text-success'
+                                : 'border-warning bg-warning/15 text-warning-foreground',
+                        )}
+                    >
+                        <span className="flex items-center gap-2">
+                            {dgLicence ? (
+                                <IdCard className="size-4" />
+                            ) : (
+                                <ShieldAlert className="size-4" />
+                            )}
+                            {dgLicence ? 'DG licensed driver' : 'No DG licence'}
+                        </span>
+                        <span className="text-xs font-normal opacity-80">
+                            Tap to change
+                        </span>
+                    </button>
+                    <p className="text-xs text-muted-foreground">
+                        Shown to loaders on the trailer screen, so they know
+                        whether bulk dangerous goods can go on this trailer.
+                    </p>
+                    {driverError && <AlertError errors={[driverError]} />}
+                </Section>
+
+                <Section title="Progress" icon={Clock}>
+                    <dl className="space-y-2">
+                        <Field
+                            label="Consignments complete"
+                            value={`${complete} of ${consignments.length}`}
+                        />
+                        <Field
+                            label="Loading finished"
+                            value={
+                                manifest.loading_finished
+                                    ? `${new Date(manifest.loading_finished.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${manifest.loading_finished.by ? ` · ${manifest.loading_finished.by}` : ''}`
+                                    : 'Not yet'
+                            }
+                        />
+                        <Field
+                            label="Dispatched"
+                            value={
+                                manifest.closed
+                                    ? `${new Date(manifest.closed.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}${manifest.closed.by ? ` · ${manifest.closed.by}` : ''}`
+                                    : 'Not yet'
+                            }
+                        />
+                    </dl>
+                    {usedEquipment.length > 0 && (
+                        <div className="border-t pt-3">
+                            <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                Equipment
+                            </p>
+                            <ul className="grid grid-cols-2 gap-x-4 gap-y-1">
+                                {usedEquipment.map((item) => (
+                                    <li
+                                        key={item.key}
+                                        className="flex justify-between"
+                                    >
+                                        <span>{item.label}</span>
+                                        <span className="font-semibold tabular-nums">
+                                            {item.count}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                </Section>
+            </div>
+
+            <Card className="rounded-3xl shadow-xs">
+                <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                        <MessageSquare className="size-5 text-muted-foreground" />
+                        Message the loaders on this trailer
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                        <Textarea
+                            value={message}
+                            onChange={(event) => setMessage(event.target.value)}
+                            placeholder="e.g. Hold the last 3 pallets until the driver is here"
+                            maxLength={200}
+                            rows={2}
+                            disabled={sending}
+                            className="flex-1"
+                        />
+                        <Button
+                            type="button"
+                            size="touch"
+                            onClick={() => void sendMessage()}
+                            disabled={sending || message.trim() === ''}
+                        >
+                            <Send />
+                            {sending ? 'Sending…' : 'Send'}
+                        </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        {message.length}/200 · It appears as a callout on the
+                        screen of every loader currently on this trailer, and in
+                        their notifications.
+                    </p>
+                    {messageResult && (
+                        <p className="text-sm font-medium">{messageResult}</p>
+                    )}
+                    {messageError && <AlertError errors={[messageError]} />}
+                </CardContent>
+            </Card>
+
+            <Card className="rounded-3xl shadow-xs">
+                <CardHeader>
+                    <CardTitle className="text-base">
+                        Connotes on this manifest
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    {consignments.length === 0 ? (
+                        <p className="py-6 text-center text-muted-foreground">
+                            No freight is assigned to this manifest yet.
+                        </p>
+                    ) : (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-sm">
+                                <thead>
+                                    <tr className="border-b text-left text-xs text-muted-foreground">
+                                        <th className="py-2 font-medium">
+                                            Connote
+                                        </th>
+                                        <th className="py-2 font-medium">
+                                            Sender → receiver
+                                        </th>
+                                        <th className="py-2 font-medium">
+                                            Service
+                                        </th>
+                                        <th className="py-2 text-right font-medium">
+                                            Pieces
+                                        </th>
+                                        <th className="py-2 font-medium">
+                                            Flags
+                                        </th>
+                                        <th className="py-2 font-medium">
+                                            Status
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {consignments.map((row) => {
+                                        const state =
+                                            STATE[row.state] ?? STATE.elsewhere;
+
+                                        return (
+                                            <tr
+                                                key={row.id}
+                                                className="border-b last:border-0"
+                                            >
+                                                <td className="py-2 font-semibold">
+                                                    {row.connote_number}
+                                                </td>
+                                                <td className="py-2">
+                                                    {[
+                                                        row.sender_name,
+                                                        row.receiver_name,
+                                                    ]
+                                                        .filter(Boolean)
+                                                        .join(' → ') || '—'}
+                                                </td>
+                                                <td className="py-2 text-muted-foreground">
+                                                    {row.service_code ?? '—'}
+                                                </td>
+                                                <td className="py-2 text-right font-semibold tabular-nums">
+                                                    {row.on_trailer}/
+                                                    {row.item_count}
+                                                </td>
+                                                <td className="py-2">
+                                                    <span className="flex items-center gap-1">
+                                                        {row.dg_classes.map(
+                                                            (cls) => (
+                                                                <DgDiamond
+                                                                    key={cls}
+                                                                    cls={cls}
+                                                                    size={22}
+                                                                />
+                                                            ),
+                                                        )}
+                                                        {row.has_food && (
+                                                            <Apple className="size-4 text-success" />
+                                                        )}
+                                                        {row.split && (
+                                                            <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold">
+                                                                Split
+                                                            </span>
+                                                        )}
+                                                        {row.held_back && (
+                                                            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning-foreground">
+                                                                Held back
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                </td>
+                                                <td className="py-2">
+                                                    <span
+                                                        className={cn(
+                                                            'rounded-full px-2.5 py-1 text-xs font-bold',
+                                                            state.chip,
+                                                        )}
+                                                    >
+                                                        {state.label}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </>
+    );
+}
