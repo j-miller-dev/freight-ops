@@ -1,6 +1,8 @@
-export type RegoCandidate = { id: string; registration: string | null };
+// A trailer can be known by more than one number: a plate, and a painted fleet
+// number. Any of them in a photo identifies it.
+export type RegoCandidate = { id: string; identifiers: (string | null)[] };
 
-export type RegoMatch = { id: string; registration: string; score: number };
+export type RegoMatch = { id: string; matched: string; score: number };
 
 // Characters a camera reads for each other on a dirty plate. Both sides are
 // folded to the same letter before comparing, so "TR0 1B2" matches "TRO IB2".
@@ -90,14 +92,24 @@ export function bestRegoMatch(
     const scored: RegoMatch[] = [];
 
     for (const candidate of candidates) {
-        const plate = normalisePlate(candidate.registration ?? '');
+        let best: RegoMatch | null = null;
 
-        if (plate.length >= 3) {
-            scored.push({
-                id: candidate.id,
-                registration: candidate.registration ?? '',
-                score: scoreWithin(haystack, plate),
-            });
+        for (const identifier of candidate.identifiers) {
+            const plate = normalisePlate(identifier ?? '');
+
+            if (plate.length < 3) {
+                continue;
+            }
+
+            const score = scoreWithin(haystack, plate);
+
+            if (best === null || score > best.score) {
+                best = { id: candidate.id, matched: identifier ?? '', score };
+            }
+        }
+
+        if (best) {
+            scored.push(best);
         }
     }
 

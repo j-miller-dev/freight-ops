@@ -3,6 +3,8 @@ export type ImportManifest = {
     manifest_number: string;
     label: string;
     registration: string | null;
+    // Every number this trailer might be photographed with: plate, name, fleet number.
+    identifiers: string[];
     destination: string | null;
     trailer_type: string;
     photo_count: number;
@@ -24,7 +26,7 @@ export type ImportItem = {
 
 export type PlateSuggestion = {
     manifestId: string;
-    registration: string;
+    matched: string;
     score: number;
     itemId: string;
 };
