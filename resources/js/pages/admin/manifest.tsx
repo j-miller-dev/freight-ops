@@ -67,6 +67,14 @@ const QUICK_MESSAGES = [
 
 const CREW_POLL_MS = 15_000;
 
+type ImportResult = {
+    updated: number;
+    quantities: Record<string, number>;
+    unmatched: string[];
+    ambiguous: string[];
+    invalid: string[];
+};
+
 type Paperwork = {
     closed: boolean;
     ready: boolean;
@@ -183,6 +191,50 @@ export default function AdminManifest({
     );
     const [savingQuantity, setSavingQuantity] = useState<string | null>(null);
     const [quantityError, setQuantityError] = useState('');
+
+    const [importText, setImportText] = useState('');
+    const [importing, setImporting] = useState(false);
+    const [importResult, setImportResult] = useState<ImportResult | null>(null);
+    const [importError, setImportError] = useState('');
+
+    async function importQuantities() {
+        setImporting(true);
+        setImportError('');
+        setImportResult(null);
+
+        try {
+            const response = await postJson<{ data: ImportResult }>(
+                `/admin/manifests/${manifest.id}/dg-import`,
+                { rows: importText },
+            );
+            setImportResult(response.data);
+            // Show the imported quantities in the rows below straight away.
+            setQuantities((current) => ({
+                ...current,
+                ...Object.fromEntries(
+                    Object.entries(response.data.quantities).map(([id, kg]) => [
+                        id,
+                        String(kg),
+                    ]),
+                ),
+            }));
+            router.reload({ only: ['dg_weight', 'dg_items'] });
+        } catch (error) {
+            setImportError(
+                error instanceof HttpError
+                    ? error.message
+                    : 'Could not import the quantities.',
+            );
+        } finally {
+            setImporting(false);
+        }
+    }
+
+    function loadFile(file: File | undefined) {
+        if (file) {
+            void file.text().then(setImportText);
+        }
+    }
 
     async function saveQuantity(item: DgPallet) {
         const typed = (quantities[item.id] ?? '').trim();
@@ -637,6 +689,81 @@ export default function AdminManifest({
                         {quantityError && (
                             <AlertError errors={[quantityError]} />
                         )}
+
+                        <div className="space-y-2 border-t pt-4">
+                            <p className="text-sm font-medium">
+                                Import from the paperwork
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                                One line per pallet: the pallet barcode (or the
+                                connote, if it has a single DG pallet here),
+                                then the quantity in kg. Paste it or choose a
+                                CSV or text file.
+                            </p>
+                            <Textarea
+                                value={importText}
+                                onChange={(event) =>
+                                    setImportText(event.target.value)
+                                }
+                                rows={4}
+                                placeholder={'PAL0001234, 250\nCN123456, 40 kg'}
+                                aria-label="DG paperwork lines"
+                            />
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Button
+                                    onClick={() => void importQuantities()}
+                                    disabled={
+                                        importing || importText.trim() === ''
+                                    }
+                                >
+                                    {importing
+                                        ? 'Importing…'
+                                        : 'Import quantities'}
+                                </Button>
+                                <input
+                                    type="file"
+                                    accept=".csv,.txt,text/csv,text/plain"
+                                    onChange={(event) =>
+                                        loadFile(event.target.files?.[0])
+                                    }
+                                    aria-label="Choose a paperwork file"
+                                    className="text-sm"
+                                />
+                            </div>
+                            {importError && (
+                                <AlertError errors={[importError]} />
+                            )}
+                            {importResult && (
+                                <div className="space-y-1 rounded-xl bg-muted px-3 py-2 text-sm">
+                                    <p className="font-medium">
+                                        {importResult.updated}{' '}
+                                        {importResult.updated === 1
+                                            ? 'pallet'
+                                            : 'pallets'}{' '}
+                                        updated
+                                    </p>
+                                    {importResult.ambiguous.length > 0 && (
+                                        <p className="text-warning-foreground">
+                                            More than one DG pallet for:{' '}
+                                            {importResult.ambiguous.join(', ')}.
+                                            Use the pallet barcodes for these.
+                                        </p>
+                                    )}
+                                    {importResult.unmatched.length > 0 && (
+                                        <p className="text-warning-foreground">
+                                            Not a DG pallet on this trailer:{' '}
+                                            {importResult.unmatched.join(', ')}
+                                        </p>
+                                    )}
+                                    {importResult.invalid.length > 0 && (
+                                        <p className="text-warning-foreground">
+                                            Could not read a quantity in:{' '}
+                                            {importResult.invalid.join(' | ')}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </CardContent>
                 </Card>
             )}
