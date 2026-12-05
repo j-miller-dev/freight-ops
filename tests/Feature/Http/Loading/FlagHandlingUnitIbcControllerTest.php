@@ -159,3 +159,28 @@ it('reports nothing cleared when the pallet was never flagged', function () {
         ->assertOk()
         ->assertJsonPath('data.cleared', false);
 });
+
+it('gives the scaler the dangerous goods details the EIP sticker needs', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = loadedPalletOn($manifest);
+    $pallet->forceFill(['dg_class' => '8', 'un_number' => 'UN1760', 'proper_shipping_name' => 'Corrosive liquid, n.o.s.'])->save();
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs(User::factory()->create())->postJson(route('loading.manifest.ibc', [$manifest, $pallet]))->assertOk();
+
+    $data = $scaler->notifications()->where('type', IbcNeedsEipSticker::class)->firstOrFail()->data;
+
+    expect($data['dg_class'])->toBe('8')
+        ->and($data['un_number'])->toBe('UN1760')
+        ->and($data['proper_shipping_name'])->toBe('Corrosive liquid, n.o.s.');
+});
+
+it('says there is no dangerous goods on record when an IBC is not a DG pallet', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = loadedPalletOn($manifest);
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs(User::factory()->create())->postJson(route('loading.manifest.ibc', [$manifest, $pallet]))->assertOk();
+
+    expect($scaler->notifications()->where('type', IbcNeedsEipSticker::class)->firstOrFail()->data['dg_class'])->toBeNull();
+});

@@ -38,8 +38,7 @@ it('lists the day\'s trailers with their rego and photo count for the import pag
             ->where('manifests.0.registration', 'ABC123')
             ->where('manifests.0.identifiers', ['ABC123', 'F-Ops 2'])
             ->where('manifests.0.destination', 'SYD')
-            ->where('manifests.0.photo_count', 1)
-            ->has('sections', 7));
+            ->where('manifests.0.photo_count', 1));
 });
 
 it('stores a bulk photo against the chosen trailer with when it was taken and where it came from', function () {

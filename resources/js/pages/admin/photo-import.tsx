@@ -20,14 +20,12 @@ import { bestRegoMatch } from '@/lib/rego-match';
 import type {
     ImportItem,
     ImportManifest,
-    PhotoSection,
     PlateSuggestion,
 } from '@/types/photos';
 
 type Props = {
     date: string;
     manifests: ImportManifest[];
-    sections: PhotoSection[];
 };
 
 type Outcome = { added: number; duplicate: number; failed: number };
@@ -40,7 +38,7 @@ const UPLOADS_AT_ONCE = 3;
 // Drop a whole camera card of photos. They sort into trailers by when they
 // were taken and, if asked, by the plate in the photo; a person checks the
 // result and saves. Nothing is uploaded until Save.
-export default function PhotoImport({ date, manifests, sections }: Props) {
+export default function PhotoImport({ date, manifests }: Props) {
     const [items, setItems] = useState<ImportItem[]>([]);
     const [gap, setGap] = useState(10);
     const [breaks, setBreaks] = useState<ReadonlySet<string>>(new Set());
@@ -535,7 +533,6 @@ export default function PhotoImport({ date, manifests, sections }: Props) {
                                 index={index}
                                 items={group}
                                 manifests={manifests}
-                                sections={sections}
                                 manifestId={manifestFor(group)}
                                 suggestion={suggestionFor(group)}
                                 usedElsewhere={
@@ -548,9 +545,6 @@ export default function PhotoImport({ date, manifests, sections }: Props) {
                                         ...current,
                                         [group[0].id]: manifestId,
                                     }))
-                                }
-                                onSection={(id, section) =>
-                                    patchItem(id, { section })
                                 }
                                 onSplitAt={splitAt}
                                 onMergeUp={
