@@ -597,6 +597,13 @@ that manifest is recent, so people who have left the page don't receive it.
 It arrives as a callout that stays until dismissed, and it is also kept in
 the notification bell for anyone who wasn't on the page at the time.
 
+The message box shows who is on the trailer right now (the same recent-
+heartbeat rule that decides who receives the message, refreshed every 15
+seconds), so a scaler sees the recipients before sending. Four one-tap
+presets - stop loading, driver is here, ETD is close, check DG and food
+placement - fill the box and can be edited first. A "stop loading" message is
+just a message: it asks, it doesn't lock anything.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
