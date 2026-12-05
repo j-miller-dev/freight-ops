@@ -776,3 +776,22 @@ applies one figure to everything.
 - **The figures are illustrative estimates, not measurements.** They are
   flagged on the page (`showIllustrativeNote`) and must be replaced with real
   floor timings before anyone quotes them.
+
+## Importing DG quantities from the paperwork
+
+- **Why:** the DG paperwork is the source of how much dangerous goods a pallet
+  carries, and the over-a-tonne placard flag counts only what has been
+  entered. Typing it pallet by pallet is slow, so the DG card on the admin
+  manifest page now takes pasted lines or a CSV/text file.
+- **Format:** one line per pallet, the pallet barcode (or a connote that has a
+  single DG pallet on that trailer) then the quantity in kg, separated by a
+  comma, semicolon or tab. A header row is ignored, `250` and `250 kg` both
+  work, and a fraction is rounded up (the safe way for a compliance total).
+- **Nothing is guessed.** A connote with more than one DG pallet is reported
+  as ambiguous (name the barcodes instead), a line that matches no DG pallet
+  on this trailer is reported, and a line with no readable quantity is
+  reported. Only matched pallets change, and only on this manifest. If the
+  import takes the trailer over the threshold, scalers are alerted as usual.
+- **This is not yet automatic.** It still needs the paperwork data as text.
+  Pulling it straight from the source system (the open discovery above) needs
+  to know what that system exports; this importer is the landing point for it.
