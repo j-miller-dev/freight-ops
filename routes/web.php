@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
 use App\Http\Controllers\Admin\SearchConnotesController;
@@ -237,6 +238,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/manifests/{manifest}', ShowAdminManifestController::class)->name('admin.manifests.show');
     Route::patch('admin/manifests/{manifest}/driver', UpdateManifestDriverController::class)->name('admin.manifests.driver');
     Route::patch('admin/manifests/{manifest}/pallets/{handlingUnit}/dg-quantity', UpdateHandlingUnitDgQuantityController::class)->name('admin.manifests.dg-quantity');
+    Route::post('admin/manifests/{manifest}/dg-import', ImportManifestDgQuantitiesController::class)->name('admin.manifests.dg-import');
     Route::get('admin/manifests/{manifest}/paperwork', ShowManifestPaperworkController::class)->name('admin.manifests.paperwork');
     Route::post('admin/manifests/{manifest}/paperwork/send', SendManifestPaperworkController::class)->name('admin.manifests.paperwork.send');
     Route::post('admin/manifests/{manifest}/broadcast', SendManifestBroadcastController::class)->name('admin.manifests.broadcast');

@@ -191,8 +191,11 @@ it('lists demo freight as due today, not days late', function () {
 
         expect($board)->not->toBeEmpty()
             // No freight is due on a weekend, so what is listed then is honestly late.
+            // On a working day freight is due today, or sits at a depot whose trailer is
+            // leaving soon (a legitimate, non-late reason that the random demo plan
+            // produces some days and not others). Never "Overdue", never "Due <later day>".
             ->and(collect($board)->pluck('due.label')->unique()->all())->each->toBeIn(
-                CarbonImmutable::parse($local)->isWeekend() ? ['Overdue'] : ['Due today', 'Must leave today'],
+                CarbonImmutable::parse($local)->isWeekend() ? ['Overdue'] : ['Due today', 'Must leave today', 'Trailer leaving soon'],
             );
     }
 });
