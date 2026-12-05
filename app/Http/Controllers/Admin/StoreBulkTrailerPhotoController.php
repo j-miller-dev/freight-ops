@@ -30,7 +30,7 @@ class StoreBulkTrailerPhotoController extends Controller
             'taken_at' => ['nullable', 'date'],
         ]);
 
-        $manifest = Manifest::query()->findOrFail($validated['manifest_id']);
+        $manifest = Manifest::query()->whereKey($validated['manifest_id'])->firstOrFail();
         $file = $request->file('photo');
         $hash = hash_file('sha256', $file->getRealPath());
 

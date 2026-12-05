@@ -26,7 +26,7 @@ class StorePhotoRequestController extends Controller
         ]);
 
         if ($validated['kind'] === PhotoRequest::KIND_TRAILER) {
-            $manifest = Manifest::query()->findOrFail($validated['manifest_id']);
+            $manifest = Manifest::query()->whereKey($validated['manifest_id'])->firstOrFail();
             Gate::authorize('load', $manifest);
 
             $section = isset($validated['section']) ? TrailerPhotoSection::from($validated['section']) : null;

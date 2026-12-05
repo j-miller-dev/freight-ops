@@ -45,7 +45,8 @@ class StoreTrailerPhoto
         $photo->original_filename = $file->getClientOriginalName();
         $photo->taken_at = $takenAt;
         $photo->source = $source;
-        $photo->sha256 = $file->getRealPath() === false ? null : hash_file('sha256', $file->getRealPath());
+        $path = $file->getRealPath();
+        $photo->sha256 = $path === false ? null : (hash_file('sha256', $path) ?: null);
         $photo->save();
 
         return $photo;
