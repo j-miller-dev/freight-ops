@@ -29,7 +29,7 @@ it('records the caller and reports nobody else when alone', function () {
     $this->actingAs($me)
         ->postJson(route('loading.manifest.presence', $manifest))
         ->assertOk()
-        ->assertExactJson(['data' => [], 'unit_notices' => []]);
+        ->assertExactJson(['broadcasts' => [], 'data' => [], 'unit_notices' => []]);
 
     expect(ManifestPresence::query()->where('user_id', $me->getKey())->count())->toBe(1);
 });
@@ -61,7 +61,7 @@ it('drops people whose last heartbeat is stale', function () {
     $this->actingAs($me)
         ->postJson(route('loading.manifest.presence', $manifest))
         ->assertOk()
-        ->assertExactJson(['data' => [], 'unit_notices' => []]);
+        ->assertExactJson(['broadcasts' => [], 'data' => [], 'unit_notices' => []]);
 });
 
 it('only counts people on the same manifest', function () {
@@ -72,7 +72,7 @@ it('only counts people on the same manifest', function () {
     $this->actingAs(User::factory()->create())
         ->postJson(route('loading.manifest.presence', $manifest))
         ->assertOk()
-        ->assertExactJson(['data' => [], 'unit_notices' => []]);
+        ->assertExactJson(['broadcasts' => [], 'data' => [], 'unit_notices' => []]);
 });
 
 it('keeps one row per person however many heartbeats they send', function () {

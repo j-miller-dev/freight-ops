@@ -19,6 +19,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $departs_at
  * @property CarbonInterface|null $loading_finished_at
  * @property CarbonInterface|null $closed_at
+ * @property string|null $driver_name
+ * @property string|null $driver_phone
+ * @property bool $driver_dg_licence
  */
 class Manifest extends Model
 {
@@ -121,6 +124,7 @@ class Manifest extends Model
             'last_synced_at' => 'datetime',
             'closed_at' => 'datetime',
             'close_summary' => 'array',
+            'driver_dg_licence' => 'boolean',
         ];
     }
 }

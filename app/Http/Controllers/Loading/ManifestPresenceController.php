@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\ManifestPresence;
+use App\Notifications\ManifestBroadcast;
 use App\Support\Loading\ManifestSegregation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Gate;
 
 class ManifestPresenceController extends Controller
@@ -52,7 +54,23 @@ class ManifestPresenceController extends Controller
             ->groupBy('loaded_by')
             ->pluck('loaded', 'loaded_by');
 
+        // Messages from the scaler or admin, delivered on the heartbeat so they
+        // land on the trailer screen as a callout, then are marked read.
+        $broadcasts = $me->unreadNotifications()
+            ->where('type', ManifestBroadcast::class)
+            ->where('data->manifest_id', $manifest->getKey())
+            ->oldest()
+            ->get()
+            ->each(fn (DatabaseNotification $notification) => $notification->markAsRead())
+            ->map(fn (DatabaseNotification $notification): array => [
+                'id' => $notification->getKey(),
+                'sender' => $notification->data['sender_name'],
+                'message' => $notification->data['message'],
+            ])
+            ->values();
+
         return response()->json([
+            'broadcasts' => $broadcasts,
             'data' => $others
                 ->map(fn (ManifestPresence $presence): array => [
                     'id' => $presence->user_id,
