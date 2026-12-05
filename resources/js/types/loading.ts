@@ -29,6 +29,13 @@ export type TrailerTypeOption = {
     confirmed: boolean;
 };
 
+export type DgWeight = {
+    kg: number;
+    undeclared: number;
+    threshold_kg: number;
+    over: boolean;
+};
+
 export type ManifestSummary = {
     loaded_count: number;
     consignments_total: number;
@@ -37,6 +44,7 @@ export type ManifestSummary = {
     dg_items: DgItem[];
     dg_total: number;
     dg_verified_count: number;
+    dg_weight: DgWeight;
     food_count: number;
     photos_count: number;
     checklist_submitted: boolean;

@@ -12,6 +12,8 @@ export type OverviewManifest = {
     loading_finished: boolean;
     dg_total: number;
     dg_verified: number;
+    dg_declared_kg: number;
+    dg_over_threshold: boolean;
     ready_to_close: boolean;
 };
 

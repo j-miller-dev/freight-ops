@@ -23,6 +23,7 @@ import ActionRail, { RailButton } from '@/components/loading/action-rail';
 import CloseManifestDialog from '@/components/loading/close-manifest-dialog';
 import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
+import DgPlacardBanner from '@/components/loading/dg-placard-banner';
 import DriverBadge from '@/components/loading/driver-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
@@ -715,6 +716,8 @@ export default function LoadingManifest({
                             </p>
                         )}
                     </div>
+
+                    <DgPlacardBanner dgWeight={summary.dg_weight} />
 
                     <ClashBanner summary={summary} />
 

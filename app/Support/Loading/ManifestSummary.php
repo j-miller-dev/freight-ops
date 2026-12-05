@@ -16,6 +16,7 @@ class ManifestSummary
         private readonly ManifestSegregation $segregation,
         private readonly TrailerPhotoCount $trailerPhotos,
         private readonly LoadingChecklistStatus $checklist,
+        private readonly DgWeight $dgWeight,
     ) {}
 
     /**
@@ -27,6 +28,7 @@ class ManifestSummary
      *     dg_items: list<array<string, mixed>>,
      *     dg_total: int,
      *     dg_verified_count: int,
+     *     dg_weight: array{kg: int, undeclared: int, threshold_kg: int, over: bool},
      *     food_count: int,
      *     photos_count: int,
      *     checklist_submitted: bool,
@@ -77,6 +79,7 @@ class ManifestSummary
                 'handling_units.dg_class',
                 'handling_units.un_number',
                 'handling_units.proper_shipping_name',
+                'handling_units.dg_quantity_kg',
                 'consignments.connote_number',
                 'manifest_items.trailer_unit',
                 'manifest_items.trailer_row',
@@ -101,6 +104,8 @@ class ManifestSummary
 
         $dgItems = [];
         $dgVerifiedCount = 0;
+        $dgQuantityKg = 0;
+        $dgUndeclared = 0;
 
         foreach ($dgRows as $row) {
             $verification = $latestVerification[$row->id] ?? null;
@@ -109,6 +114,12 @@ class ManifestSummary
 
             if ($verified) {
                 $dgVerifiedCount++;
+            }
+
+            if ($row->dg_quantity_kg === null) {
+                $dgUndeclared++;
+            } else {
+                $dgQuantityKg += (int) $row->dg_quantity_kg;
             }
 
             $dgItems[] = [
@@ -142,6 +153,7 @@ class ManifestSummary
             'dg_items' => $dgItems,
             'dg_total' => count($dgItems),
             'dg_verified_count' => $dgVerifiedCount,
+            'dg_weight' => $this->dgWeight->describe($dgQuantityKg, $dgUndeclared),
             'dg' => $dg,
             'food_count' => $foodCount,
             'photos_count' => $this->trailerPhotos->for($manifest),

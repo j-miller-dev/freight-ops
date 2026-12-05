@@ -3,6 +3,7 @@ import {
     Clock,
     OctagonAlert,
     PackageSearch,
+    ShieldAlert,
     ShieldCheck,
     TriangleAlert,
     Truck,
@@ -14,6 +15,7 @@ import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useOperationsOverview } from '@/hooks/use-operations-overview';
+import { formatWeight } from '@/lib/format-weight';
 import { postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import type {
@@ -106,6 +108,12 @@ function ManifestRow({ manifest }: { manifest: OverviewManifest }) {
                     <span className="mt-0.5 flex items-center justify-end gap-1">
                         <ShieldCheck className="size-3" />
                         {manifest.dg_verified}/{manifest.dg_total} DG
+                    </span>
+                )}
+                {manifest.dg_over_threshold && (
+                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 font-bold text-white">
+                        <ShieldAlert className="size-3" />
+                        DG {formatWeight(manifest.dg_declared_kg)} · placards
                     </span>
                 )}
             </span>

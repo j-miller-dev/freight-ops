@@ -619,6 +619,30 @@ carries its suburb, e.g. "Coles - Villawood") but never reached the scan
 screen. The scan result now shows them as a compact "sender → receiver"
 line under the connote, using data the app already had - no new fields.
 
+## Dangerous goods over the placard threshold (v2)
+
+A manifest carrying more than 1 tonne of dangerous goods needs its placards
+displayed, which means someone adds or flips signs on the trailer. Scalers see
+a red "Over 1 t of dangerous goods" banner on the admin manifest page, a
+"DG 1.1 t - placards" chip on that manifest's row in the Operations list, and
+the same banner on the loader's trailer screen, since loaders are the ones
+flipping the signs. The figure is computed fresh each time (`DgWeight`), so it
+rises and falls as pallets are loaded and scanned off. The threshold is
+`FREIGHT_DG_PLACARD_THRESHOLD_KG`, default 1000.
+
+It counts the quantity of dangerous goods the paperwork declares for each
+pallet (`handling_units.dg_quantity_kg`), **not the pallet's weight**: a pallet
+can weigh 900 kg and carry 20 kg of dangerous goods. The manifest import
+carries no DG data today, so nothing fills this in automatically. Until a
+feed does, a scaler enters it from the DG paperwork on the admin manifest page,
+one field per DG pallet. A DG pallet with no quantity entered counts as
+undeclared, not as zero, and the page says so, because a low total that hides
+missing figures is worse than no total.
+
+This is a prompt to check the signs, not a compliance ruling. Real placarding
+rules depend on the class and packing group as well as the quantity, and this
+applies one figure to everything.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism
@@ -640,6 +664,9 @@ line under the connote, using data the app already had - no new fields.
 - Confirm whether moving the same pallet between manifests in the existing
   workflow changes the old manifest automatically; the current product decision
   is that it does.
+- Find where declared dangerous goods quantities can come from automatically
+  (the DG paperwork, or a declaration on the upstream consignment) so scalers
+  stop typing them in, and whether the paperwork gives kilograms or litres.
 - Confirm whether trailer registration and equipment identifiers become stable
   concepts worth modelling separately.
 - Confirm a destination depot's contact/integration point (an email address,

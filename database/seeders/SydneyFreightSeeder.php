@@ -440,6 +440,7 @@ class SydneyFreightSeeder extends Seeder
                 'dg_class' => $dg[0] ?? null,
                 'un_number' => $dg[1] ?? null,
                 'proper_shipping_name' => $dg[2] ?? null,
+                'dg_quantity_kg' => isset($dg[0]) ? mt_rand(20, 250) : null,
                 'is_food' => in_array($sender, self::FOOD_SENDERS, true),
                 'current_status' => match (true) {
                     $manifest !== null => HandlingUnitStatus::Loaded,
