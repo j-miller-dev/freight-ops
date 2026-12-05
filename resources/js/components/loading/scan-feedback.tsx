@@ -9,7 +9,12 @@ type Props = {
     error: string;
     scanning: boolean;
     // Tapped when the pallet is a bulk IBC that needs an EIP sticker.
-    ibc?: { flagged: boolean; busy: boolean; onFlag: () => void };
+    ibc?: {
+        flagged: boolean;
+        busy: boolean;
+        onFlag: () => void;
+        onUnflag: () => void;
+    };
 };
 
 // One big, unmistakable status circle: loaders glance at this from arm's
@@ -105,14 +110,14 @@ export default function ScanFeedback({ result, error, scanning, ibc }: Props) {
                             type="button"
                             variant={ibc.flagged ? 'secondary' : 'outline'}
                             size="sm"
-                            disabled={ibc.flagged || ibc.busy}
-                            onClick={ibc.onFlag}
+                            disabled={ibc.busy}
+                            onClick={ibc.flagged ? ibc.onUnflag : ibc.onFlag}
                         >
                             <Container />
-                            {ibc.flagged
-                                ? 'IBC - scaler told'
-                                : ibc.busy
-                                  ? 'Telling scaler…'
+                            {ibc.busy
+                                ? 'Updating…'
+                                : ibc.flagged
+                                  ? 'IBC - scaler told · tap to undo'
                                   : 'This is an IBC'}
                         </Button>
                     )}
