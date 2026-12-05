@@ -53,6 +53,7 @@ import { Input } from '@/components/ui/input';
 import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { useDgMapAutoOpen } from '@/hooks/use-dg-map-auto-open';
 import { useEquipment } from '@/hooks/use-equipment';
+import { useFlagIbc } from '@/hooks/use-flag-ibc';
 import { useManifestPresence } from '@/hooks/use-manifest-presence';
 import { useManifestScanOff } from '@/hooks/use-manifest-scan-off';
 import { useManifestScanner } from '@/hooks/use-manifest-scanner';
@@ -126,6 +127,7 @@ export default function LoadingManifest({
     const [simpleMode, setSimpleMode] = useSimpleMode(auth.user.role ?? '');
     const [moreOpen, setMoreOpen] = useState(false);
     const scanner = useManifestScanner(manifest.id);
+    const ibcFlag = useFlagIbc(manifest.id);
     const relocateMismatched = useRelocateMismatched(manifest.id);
     const [relocatePrompt, setRelocatePrompt] = useState<RelocatePrompt | null>(
         null,
@@ -930,6 +932,25 @@ export default function LoadingManifest({
                                     result={scanner.result}
                                     error={scanner.error}
                                     scanning={busy}
+                                    ibc={
+                                        scanner.result?.handlingUnitId
+                                            ? {
+                                                  flagged: ibcFlag.flagged.has(
+                                                      scanner.result
+                                                          .handlingUnitId,
+                                                  ),
+                                                  busy:
+                                                      ibcFlag.busyId ===
+                                                      scanner.result
+                                                          .handlingUnitId,
+                                                  onFlag: () =>
+                                                      void ibcFlag.flag(
+                                                          scanner.result!
+                                                              .handlingUnitId!,
+                                                      ),
+                                              }
+                                            : undefined
+                                    }
                                 />
                             )}
 
