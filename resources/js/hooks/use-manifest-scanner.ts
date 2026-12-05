@@ -11,6 +11,8 @@ export type ScanResult = {
     handlingUnitId?: string;
     barcode: string;
     connoteNumber?: string;
+    senderName?: string | null;
+    receiverName?: string | null;
     pieceNumber?: number;
     loader?: string;
     scannedAt?: string;
@@ -58,6 +60,8 @@ type SyncedResponse = {
     data: {
         handling_unit_id?: string;
         connote_number?: string;
+        sender_name?: string | null;
+        receiver_name?: string | null;
         piece_number?: number;
         dg_class?: string | null;
         un_number?: string | null;
@@ -101,6 +105,8 @@ export function useManifestScanner(manifestId: string) {
                 handlingUnitId: data.handling_unit_id,
                 barcode: entry.barcode,
                 connoteNumber: data.connote_number,
+                senderName: data.sender_name,
+                receiverName: data.receiver_name,
                 pieceNumber: data.piece_number,
                 dgClass: data.dg_class,
                 unNumber: data.un_number,

@@ -62,6 +62,13 @@ export default function ScanFeedback({ result, error, scanning }: Props) {
                             </span>
                         )}
                     </p>
+                    {(result.senderName || result.receiverName) && (
+                        <p className="text-base font-semibold text-muted-foreground">
+                            {[result.senderName, result.receiverName]
+                                .filter(Boolean)
+                                .join(' → ')}
+                        </p>
+                    )}
                     {result.dgClass && (
                         <p className="flex items-center justify-center gap-2 rounded-xl bg-muted px-3 py-2 text-left">
                             <DgDiamond cls={result.dgClass} size={44} />

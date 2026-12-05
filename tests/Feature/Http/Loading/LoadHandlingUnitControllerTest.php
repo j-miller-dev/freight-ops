@@ -71,6 +71,40 @@ it('loads a pallet through the HTTP endpoint', function () {
         ->and(OperationalEvent::query()->count())->toBe(1);
 });
 
+it('includes the sender and receiver so a loader can recognise the freight at a glance', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $consignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 1,
+        'sender_name' => 'Ixom',
+        'receiver_name' => 'Coles - Villawood',
+    ]);
+    $pallet = HandlingUnit::factory()->for($consignment)->create(['current_status' => HandlingUnitStatus::Pending]);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    )->assertCreated()
+        ->assertJsonPath('data.sender_name', 'Ixom')
+        ->assertJsonPath('data.receiver_name', 'Coles - Villawood');
+});
+
+it('reports sender and receiver as null when the consignment has none on file', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    )->assertCreated()
+        ->assertJsonPath('data.sender_name', null)
+        ->assertJsonPath('data.receiver_name', null);
+});
+
 it('flags a held-back consignment in the scan response without blocking the load', function () {
     $loader = User::factory()->create();
     $destination = Depot::factory()->create();
