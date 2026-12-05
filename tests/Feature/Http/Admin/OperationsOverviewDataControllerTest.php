@@ -170,3 +170,20 @@ it('omits a resolved trailer fault', function () {
 
     expect(overviewData()['trailer_faults'])->toBeEmpty();
 });
+
+it('flags an open manifest carrying more dangerous goods than the placard threshold', function () {
+    $heavy = Manifest::factory()->create(['status' => 'open', 'manifest_number' => 'MEL-SYD-261205-7', 'departs_at' => now()->addHour()]);
+    $light = Manifest::factory()->create(['status' => 'open', 'manifest_number' => 'MEL-SYD-261205-8', 'departs_at' => now()->addHours(2)]);
+
+    foreach ([[$heavy, 700], [$heavy, 400], [$light, 90]] as [$manifest, $kg]) {
+        $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_quantity_kg' => $kg, 'weight_kg' => 900, 'dg_class' => '8']);
+        ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+    }
+
+    $rows = collect(overviewData()['manifests'])->keyBy('manifest_number');
+
+    expect($rows['MEL-SYD-261205-7']['dg_declared_kg'])->toBe(1100)
+        ->and($rows['MEL-SYD-261205-7']['dg_over_threshold'])->toBeTrue()
+        ->and($rows['MEL-SYD-261205-8']['dg_declared_kg'])->toBe(90)
+        ->and($rows['MEL-SYD-261205-8']['dg_over_threshold'])->toBeFalse();
+});

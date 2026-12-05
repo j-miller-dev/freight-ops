@@ -10,6 +10,7 @@ use App\Models\Manifest;
 use App\Models\OperationalEvent;
 use App\Models\TrailerFault;
 use App\Support\Loading\DgVerificationCount;
+use App\Support\Loading\DgWeight;
 use App\Support\Unload\HoldingLaneBoard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class OperationsOverview
     public function __construct(
         private readonly HoldingLaneBoard $holdingLanes,
         private readonly DgVerificationCount $dgVerification,
+        private readonly DgWeight $dgWeight,
     ) {}
 
     /**
@@ -74,6 +76,7 @@ class OperationsOverview
             ->groupBy('manifest_id');
 
         $dgByManifest = $this->dgVerification->forMany($manifests);
+        $weightByManifest = $this->dgWeight->forMany($manifests);
 
         $rows = [];
 
@@ -97,6 +100,8 @@ class OperationsOverview
                 'loading_finished' => $loadingFinished,
                 'dg_total' => $dg['total'],
                 'dg_verified' => $dg['verified'],
+                'dg_declared_kg' => $weightByManifest[(string) $manifest->getKey()]['kg'],
+                'dg_over_threshold' => $weightByManifest[(string) $manifest->getKey()]['over'],
                 'ready_to_close' => $consignmentsComplete === $consignmentsTotal
                     && $loadingFinished
                     && $dg['verified'] === $dg['total'],

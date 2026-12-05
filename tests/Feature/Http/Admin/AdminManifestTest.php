@@ -2,7 +2,10 @@
 
 use App\Actions\Admin\BroadcastManifestMessage;
 use App\Enums\TrailerType;
+use App\Models\Consignment;
+use App\Models\HandlingUnit;
 use App\Models\Manifest;
+use App\Models\ManifestItem;
 use App\Models\ManifestPresence;
 use App\Models\User;
 use App\Notifications\ManifestBroadcast;
@@ -175,4 +178,109 @@ it('treats a heartbeat inside the active window as present and one outside as go
     presentOn($manifest, User::factory()->create(), ManifestPresence::ACTIVE_FOR_SECONDS + 5);
 
     expect(ManifestPresence::query()->where('manifest_id', $manifest->getKey())->active()->count())->toBe(1);
+});
+
+it('sends the admin manifest page the dangerous goods weight and whether it is over the threshold', function () {
+    $manifest = Manifest::factory()->create();
+
+    foreach ([800, 300] as $kg) {
+        $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_quantity_kg' => $kg, 'weight_kg' => 900, 'dg_class' => '3']);
+        ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+    }
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->get(route('admin.manifests.show', $manifest))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('dg_weight.kg', 1100)
+            ->where('dg_weight.over', true)
+            ->where('dg_weight.threshold_kg', 1000));
+});
+
+it('includes the dangerous goods weight in the loader summary so the banner updates as freight loads', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_quantity_kg' => 1500, 'dg_class' => '8']);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+
+    $this->actingAs(User::factory()->create())
+        ->getJson(route('loading.manifest.summary', $manifest))
+        ->assertOk()
+        ->assertJsonPath('data.dg_weight.kg', 1500)
+        ->assertJsonPath('data.dg_weight.over', true);
+});
+
+it('lets a scaler record the declared DG quantity and returns the new total', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_class' => '8']);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $pallet]), ['dg_quantity_kg' => 1200])
+        ->assertOk()
+        ->assertJsonPath('data.dg_quantity_kg', 1200)
+        ->assertJsonPath('data.dg_weight.kg', 1200)
+        ->assertJsonPath('data.dg_weight.over', true);
+
+    expect($pallet->refresh()->dg_quantity_kg)->toBe(1200);
+});
+
+it('lets a scaler clear a declared quantity back to not entered', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_class' => '8', 'dg_quantity_kg' => 50]);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $pallet]), ['dg_quantity_kg' => null])
+        ->assertOk()
+        ->assertJsonPath('data.dg_weight.undeclared', 1);
+
+    expect($pallet->refresh()->dg_quantity_kg)->toBeNull();
+});
+
+it('will not let an operator change a DG quantity', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_class' => '8']);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+
+    $this->actingAs(User::factory()->create())
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $pallet]), ['dg_quantity_kg' => 50])
+        ->assertForbidden();
+
+    expect($pallet->refresh()->dg_quantity_kg)->toBeNull();
+});
+
+it('refuses a DG quantity for a pallet that is not dangerous goods or not on this trailer', function () {
+    $manifest = Manifest::factory()->create();
+    $other = Manifest::factory()->create();
+    $plain = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_class' => null]);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $plain->getKey()]);
+    $elsewhere = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_class' => '8']);
+    ManifestItem::factory()->create(['manifest_id' => $other->getKey(), 'handling_unit_id' => $elsewhere->getKey()]);
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs($scaler)
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $plain]), ['dg_quantity_kg' => 50])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'handling_unit_not_dg');
+
+    $this->actingAs($scaler)
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $elsewhere]), ['dg_quantity_kg' => 50])
+        ->assertStatus(409)
+        ->assertJsonPath('error.code', 'handling_unit_not_on_manifest');
+});
+
+it('rejects a negative or fractional DG quantity', function () {
+    $manifest = Manifest::factory()->create();
+    $pallet = HandlingUnit::factory()->for(Consignment::factory()->create(['item_count' => 1]))->create(['dg_class' => '8']);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs($scaler)
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $pallet]), ['dg_quantity_kg' => -5])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['dg_quantity_kg']);
+
+    $this->actingAs($scaler)
+        ->patchJson(route('admin.manifests.dg-quantity', [$manifest, $pallet]), ['dg_quantity_kg' => 1.5])
+        ->assertUnprocessable();
 });

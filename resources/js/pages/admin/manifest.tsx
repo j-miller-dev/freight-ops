@@ -12,14 +12,17 @@ import { useState } from 'react';
 import AlertError from '@/components/alert-error';
 import DepartureBadge from '@/components/loading/departure-badge';
 import DgDiamond from '@/components/loading/dg-diamond';
+import DgPlacardBanner from '@/components/loading/dg-placard-banner';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { usePolling } from '@/hooks/use-polling';
+import { formatWeight } from '@/lib/format-weight';
 import { HttpError, patchJson, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
+import type { DgWeight } from '@/types/loading';
 
 type Consignment = {
     id: string;
@@ -35,6 +38,16 @@ type Consignment = {
     state: string;
     dg_classes: string[];
     has_food: boolean;
+};
+
+type DgPallet = {
+    id: string;
+    barcode: string;
+    connote_number: string;
+    dg_class: string;
+    un_number: string | null;
+    proper_shipping_name: string | null;
+    dg_quantity_kg: number | null;
 };
 
 type CrewMember = { id: number; name: string; loaded_count: number };
@@ -75,6 +88,8 @@ type Props = {
         phone: string | null;
         dg_licence: boolean;
     };
+    dg_weight: DgWeight;
+    dg_items: DgPallet[];
     equipment: { key: string; label: string; count: number }[];
     crew: CrewMember[];
     consignments: Consignment[];
@@ -126,6 +141,8 @@ export default function AdminManifest({
     manifest,
     trailer,
     driver,
+    dg_weight: dgWeight,
+    dg_items: dgItems,
     equipment,
     crew,
     consignments,
@@ -138,6 +155,53 @@ export default function AdminManifest({
     const [dgLicence, setDgLicence] = useState(driver.dg_licence);
     const [savingDriver, setSavingDriver] = useState(false);
     const [driverError, setDriverError] = useState('');
+
+    // What has been typed for each dangerous goods pallet, keyed by pallet.
+    const [quantities, setQuantities] = useState<Record<string, string>>(() =>
+        Object.fromEntries(
+            dgItems.map((item) => [
+                item.id,
+                item.dg_quantity_kg?.toString() ?? '',
+            ]),
+        ),
+    );
+    const [savingQuantity, setSavingQuantity] = useState<string | null>(null);
+    const [quantityError, setQuantityError] = useState('');
+
+    async function saveQuantity(item: DgPallet) {
+        const typed = (quantities[item.id] ?? '').trim();
+        const next = typed === '' ? null : Number(typed);
+
+        if (next !== null && (!Number.isInteger(next) || next < 0)) {
+            setQuantityError('Enter the quantity in whole kilograms.');
+
+            return;
+        }
+
+        if (next === item.dg_quantity_kg) {
+            return;
+        }
+
+        setSavingQuantity(item.id);
+        setQuantityError('');
+
+        try {
+            await patchJson(
+                `/admin/manifests/${manifest.id}/pallets/${item.id}/dg-quantity`,
+                { dg_quantity_kg: next },
+            );
+            // The banner and totals are computed on the server, so ask again.
+            router.reload({ only: ['dg_weight', 'dg_items'] });
+        } catch (error) {
+            setQuantityError(
+                error instanceof HttpError
+                    ? error.message
+                    : 'Could not save the quantity.',
+            );
+        } finally {
+            setSavingQuantity(null);
+        }
+    }
 
     const [message, setMessage] = useState('');
     const [sending, setSending] = useState(false);
@@ -240,6 +304,8 @@ export default function AdminManifest({
                     </div>
                 }
             />
+
+            <DgPlacardBanner dgWeight={dgWeight} showMissing />
 
             <div className="grid gap-4 md:grid-cols-3">
                 <Section title="Trailer" icon={Truck}>
@@ -349,6 +415,10 @@ export default function AdminManifest({
                 <Section title="Progress" icon={Clock}>
                     <dl className="space-y-2">
                         <Field
+                            label="Dangerous goods weight"
+                            value={`${formatWeight(dgWeight.kg)} of ${formatWeight(dgWeight.threshold_kg)}`}
+                        />
+                        <Field
                             label="Consignments complete"
                             value={`${complete} of ${consignments.length}`}
                         />
@@ -391,6 +461,78 @@ export default function AdminManifest({
                     )}
                 </Section>
             </div>
+
+            {dgItems.length > 0 && (
+                <Card className="rounded-3xl shadow-xs">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-base">
+                            <ShieldAlert className="size-5 text-muted-foreground" />
+                            Dangerous goods quantity
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                        <p className="text-sm text-muted-foreground">
+                            Enter how much dangerous goods each pallet carries,
+                            from the DG paperwork. This is not the pallet's
+                            weight. The over{' '}
+                            {formatWeight(dgWeight.threshold_kg)} prompt only
+                            counts what has been entered here.
+                        </p>
+                        <ul className="divide-y">
+                            {dgItems.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="flex flex-wrap items-center gap-3 py-2 text-sm"
+                                >
+                                    <DgDiamond cls={item.dg_class} size={26} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block font-semibold">
+                                            {item.connote_number}
+                                        </span>
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {[
+                                                item.un_number,
+                                                item.proper_shipping_name,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ') ||
+                                                `Class ${item.dg_class}`}
+                                        </span>
+                                    </span>
+                                    <span className="flex items-center gap-2">
+                                        <Input
+                                            inputMode="numeric"
+                                            value={quantities[item.id] ?? ''}
+                                            onChange={(event) =>
+                                                setQuantities((current) => ({
+                                                    ...current,
+                                                    [item.id]:
+                                                        event.target.value,
+                                                }))
+                                            }
+                                            onBlur={() =>
+                                                void saveQuantity(item)
+                                            }
+                                            placeholder="Not entered"
+                                            disabled={
+                                                savingQuantity === item.id
+                                            }
+                                            aria-label={`DG quantity in kg for ${item.connote_number}`}
+                                            className="h-9 w-32 rounded-xl text-right"
+                                        />
+                                        <span className="text-muted-foreground">
+                                            kg
+                                        </span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                        {quantityError && (
+                            <AlertError errors={[quantityError]} />
+                        )}
+                    </CardContent>
+                </Card>
+            )}
 
             <Card className="rounded-3xl shadow-xs">
                 <CardHeader>

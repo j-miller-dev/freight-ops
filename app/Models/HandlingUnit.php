@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
  * @property HandlingUnitStatus $current_status
  * @property bool $is_food
  * @property CarbonInterface|null $ibc_flagged_at
+ * @property int|null $dg_quantity_kg
  */
 class HandlingUnit extends Model
 {
@@ -96,6 +97,7 @@ class HandlingUnit extends Model
             'current_status' => HandlingUnitStatus::class,
             'piece_number' => 'integer',
             'is_food' => 'boolean',
+            'dg_quantity_kg' => 'integer',
             'released_from_hold_at' => 'datetime',
             'ibc_flagged_at' => 'datetime',
         ];

@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\TrailerOwner;
 use App\Http\Controllers\Controller;
+use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\ManifestPresence;
+use App\Support\Loading\DgWeight;
 use App\Support\Loading\ManifestConsignmentBoard;
 use App\Support\Loading\ManifestEquipmentCounts;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,6 +22,7 @@ class ShowAdminManifestController extends Controller
         Manifest $manifest,
         ManifestConsignmentBoard $board,
         ManifestEquipmentCounts $equipment,
+        DgWeight $dgWeight,
     ): Response {
         Gate::authorize('viewOperationsBoard');
 
@@ -54,6 +58,27 @@ class ShowAdminManifestController extends Controller
             ];
         }
 
+        // The dangerous goods on board, with the quantity read off the paperwork.
+        $dgItems = [];
+
+        foreach (HandlingUnit::query()
+            ->whereHas('manifestItem', fn (Builder $item) => $item->where('manifest_id', $manifest->getKey()))
+            ->whereNotNull('dg_class')
+            ->with('consignment:id,connote_number')
+            ->orderBy('dg_class')
+            ->orderBy('barcode')
+            ->get() as $pallet) {
+            $dgItems[] = [
+                'id' => $pallet->getKey(),
+                'barcode' => $pallet->barcode,
+                'connote_number' => $pallet->consignment->connote_number,
+                'dg_class' => (string) $pallet->dg_class,
+                'un_number' => $pallet->un_number,
+                'proper_shipping_name' => $pallet->proper_shipping_name,
+                'dg_quantity_kg' => $pallet->dg_quantity_kg,
+            ];
+        }
+
         return Inertia::render('admin/manifest', [
             'manifest' => [
                 'id' => $manifest->getKey(),
@@ -75,6 +100,8 @@ class ShowAdminManifestController extends Controller
                     'by' => $manifest->closedBy?->name,
                 ],
             ],
+            'dg_weight' => $dgWeight->for($manifest),
+            'dg_items' => $dgItems,
             'trailer' => [
                 'name' => $manifest->trailer?->name,
                 'registration' => $manifest->trailer_registration ?? $manifest->trailer?->registration,
