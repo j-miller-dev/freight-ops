@@ -3,6 +3,7 @@ import {
     AlertTriangle,
     Bell,
     Clock,
+    FileText,
     MessageSquare,
     OctagonAlert,
     Truck,
@@ -157,7 +158,22 @@ type IbcNeedsEipStickerItem = {
     };
 };
 
+type ManifestPaperworkSentItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\ManifestPaperworkSent';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        trailer_name: string | null;
+        sent_by: string;
+        complete: boolean;
+    };
+};
+
 type Item =
+    | ManifestPaperworkSentItem
     | IbcNeedsEipStickerItem
     | ManifestBroadcastItem
     | ReleaseRunLateItem
@@ -174,6 +190,10 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
+        return `Paperwork for ${item.data.trailer_name ?? item.data.manifest_number} is ready`;
+    }
+
     if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
         return 'IBC needs an EIP sticker';
     }
@@ -214,6 +234,10 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
+        return `${item.data.manifest_number} · sent by ${item.data.sent_by}${item.data.complete ? '' : ' · something was still outstanding'}`;
+    }
+
     if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
         return [
             item.data.connote_number,
@@ -354,7 +378,9 @@ export default function NotificationBell() {
             );
         }
 
-        if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
+        if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
+            router.visit(`/admin/manifests/${item.data.manifest_id}/paperwork`);
+        } else if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
             router.visit(`/admin/manifests/${item.data.manifest_id}`);
         } else if (
             item.type === 'App\\Notifications\\ManifestLoadingFinished' ||
@@ -444,6 +470,9 @@ export default function NotificationBell() {
                                     ) : item.type ===
                                       'App\\Notifications\\ManifestDepartureAtRisk' ? (
                                         <Clock className="mt-0.5 size-5 shrink-0 text-warning" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\ManifestPaperworkSent' ? (
+                                        <FileText className="mt-0.5 size-5 shrink-0 text-primary" />
                                     ) : (
                                         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     )}

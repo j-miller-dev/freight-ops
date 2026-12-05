@@ -1,14 +1,18 @@
 import { Head, router } from '@inertiajs/react';
 import {
     Apple,
+    CheckCircle2,
     Clock,
+    FileText,
     IdCard,
     MessageSquare,
+    Printer,
     Send,
     ShieldAlert,
     Truck,
 } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
 import DepartureBadge from '@/components/loading/departure-badge';
 import DgDiamond from '@/components/loading/dg-diamond';
@@ -62,6 +66,13 @@ const QUICK_MESSAGES = [
 
 const CREW_POLL_MS = 15_000;
 
+type Paperwork = {
+    closed: boolean;
+    ready: boolean;
+    documents: { key: string; label: string; ready: boolean; detail: string }[];
+    sent: { at: string; by: string | null } | null;
+};
+
 type Props = {
     manifest: {
         id: string;
@@ -89,6 +100,7 @@ type Props = {
         dg_licence: boolean;
     };
     dg_weight: DgWeight;
+    paperwork: Paperwork;
     dg_items: DgPallet[];
     equipment: { key: string; label: string; count: number }[];
     crew: CrewMember[];
@@ -142,6 +154,7 @@ export default function AdminManifest({
     trailer,
     driver,
     dg_weight: dgWeight,
+    paperwork,
     dg_items: dgItems,
     equipment,
     crew,
@@ -200,6 +213,28 @@ export default function AdminManifest({
             );
         } finally {
             setSavingQuantity(null);
+        }
+    }
+
+    const [sendingPaperwork, setSendingPaperwork] = useState(false);
+    const [paperworkError, setPaperworkError] = useState('');
+
+    async function sendPaperwork() {
+        setSendingPaperwork(true);
+        setPaperworkError('');
+
+        try {
+            await postJson(`/admin/manifests/${manifest.id}/paperwork/send`);
+            router.reload({ only: ['paperwork'] });
+            toast.success('Paperwork sent to the office.');
+        } catch (error) {
+            setPaperworkError(
+                error instanceof HttpError
+                    ? error.message
+                    : 'Could not send the paperwork.',
+            );
+        } finally {
+            setSendingPaperwork(false);
         }
     }
 
@@ -410,6 +445,75 @@ export default function AdminManifest({
                         whether bulk dangerous goods can go on this trailer.
                     </p>
                     {driverError && <AlertError errors={[driverError]} />}
+                </Section>
+
+                <Section title="Paperwork for the office" icon={FileText}>
+                    <ul className="space-y-2">
+                        {paperwork.documents.map((document) => (
+                            <li
+                                key={document.key}
+                                className="flex items-start gap-2"
+                            >
+                                <CheckCircle2
+                                    className={cn(
+                                        'mt-0.5 size-4 shrink-0',
+                                        document.ready
+                                            ? 'text-success'
+                                            : 'text-warning',
+                                    )}
+                                />
+                                <span>
+                                    <span className="block font-medium">
+                                        {document.label}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {document.detail}
+                                    </span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    {paperwork.sent && (
+                        <p className="rounded-xl bg-success/10 px-3 py-2 text-success">
+                            Sent{' '}
+                            {new Date(paperwork.sent.at).toLocaleTimeString(
+                                [],
+                                { hour: 'numeric', minute: '2-digit' },
+                            )}
+                            {paperwork.sent.by
+                                ? ` by ${paperwork.sent.by}`
+                                : ''}
+                        </p>
+                    )}
+                    {!paperwork.closed && (
+                        <p className="text-xs text-muted-foreground">
+                            Close the manifest on the loading screen, then send
+                            the paperwork.
+                        </p>
+                    )}
+                    {paperworkError && <AlertError errors={[paperworkError]} />}
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <a
+                                href={`/admin/manifests/${manifest.id}/paperwork`}
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                <Printer /> Preview packet
+                            </a>
+                        </Button>
+                        <Button
+                            disabled={!paperwork.closed || sendingPaperwork}
+                            onClick={() => void sendPaperwork()}
+                        >
+                            <Send />
+                            {sendingPaperwork
+                                ? 'Sending…'
+                                : paperwork.sent
+                                  ? 'Send again'
+                                  : 'Send to office'}
+                        </Button>
+                    </div>
                 </Section>
 
                 <Section title="Progress" icon={Clock}>
