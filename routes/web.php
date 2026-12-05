@@ -7,11 +7,15 @@ use App\Http\Controllers\Admin\SearchConnotesController;
 use App\Http\Controllers\Admin\SendManifestBroadcastController;
 use App\Http\Controllers\Admin\SendManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowAdminManifestController;
+use App\Http\Controllers\Admin\ShowAdminTrailerPhotoController;
 use App\Http\Controllers\Admin\ShowAdminYardMapController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
+use App\Http\Controllers\Admin\ShowHandlingUnitPhotoController;
 use App\Http\Controllers\Admin\ShowManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
+use App\Http\Controllers\Admin\ShowPhotoImportController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
+use App\Http\Controllers\Admin\StoreBulkTrailerPhotoController;
 use App\Http\Controllers\Admin\StoreYardLocationController;
 use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
 use App\Http\Controllers\Admin\UpdateManifestDriverController;
@@ -55,6 +59,10 @@ use App\Http\Controllers\Loading\UpdateManifestTrailerController;
 use App\Http\Controllers\Loading\UpdateManifestUnitLabelsController;
 use App\Http\Controllers\Loading\VerifyManifestDgController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Photos\ShowPhotoLinkController;
+use App\Http\Controllers\Photos\ShowPhotoRequestController;
+use App\Http\Controllers\Photos\StorePhotoLinkUploadController;
+use App\Http\Controllers\Photos\StorePhotoRequestController;
 use App\Http\Controllers\Unload\CancelReleaseRunController;
 use App\Http\Controllers\Unload\ConfirmHandlingUnitDropController;
 use App\Http\Controllers\Unload\DirectHandlingUnitController;
@@ -79,6 +87,11 @@ Route::get('/', HomeController::class)->name('home');
 // A public, send-it-as-a-link overview of the app. No sign-in, no data.
 Route::inertia('overview', 'overview')->name('overview');
 
+// A phone opens this from a QR code to add photos to one trailer or pallet.
+// Looking is open (it only says whether the link is good); uploading needs sign-in.
+Route::get('p/{token}', ShowPhotoLinkController::class)->middleware('throttle:60,1')->name('photo-link.show');
+Route::post('p/{token}/photo', StorePhotoLinkUploadController::class)->middleware(['auth', 'throttle:30,1'])->name('photo-link.upload');
+
 // Touched before a silent re-login so a fresh session and CSRF cookie exist.
 Route::get('session/ping', fn () => response()->noContent())->name('session.ping');
 
@@ -94,6 +107,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', fn () => Inertia::render('dashboard'))
         ->name('dashboard');
+
+    Route::post('photo-requests', StorePhotoRequestController::class)->name('photo-requests.store');
+    Route::get('photo-requests/{photoRequest}', ShowPhotoRequestController::class)->name('photo-requests.show');
 
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
@@ -227,6 +243,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/connotes', ShowConnoteReconciliationController::class)->name('admin.connotes');
     Route::post('admin/connotes/search', SearchConnotesController::class)->name('admin.connotes.search');
+
+    Route::get('admin/photos', ShowPhotoImportController::class)->name('admin.photos');
+    Route::post('admin/photos', StoreBulkTrailerPhotoController::class)->name('admin.photos.store');
+    Route::get('admin/manifests/{manifest}/photos/{trailerPhoto}', ShowAdminTrailerPhotoController::class)->name('admin.manifests.photos.show');
+    Route::get('admin/handling-unit-photos/{handlingUnitPhoto}', ShowHandlingUnitPhotoController::class)->name('admin.handling-unit-photos.show');
 
     Route::get('admin/yard-map', ShowAdminYardMapController::class)->name('admin.yard-map');
     Route::post('admin/yard-map', StoreYardLocationController::class)->name('admin.yard-map.store');

@@ -7,6 +7,7 @@ use App\Models\Manifest;
 use App\Models\TrailerPhoto;
 use App\Models\User;
 use App\Support\Loading\TrailerPhotoPath;
+use Carbon\CarbonInterface;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -25,6 +26,8 @@ class StoreTrailerPhoto
         User $uploadedBy,
         UploadedFile $file,
         ?TrailerPhotoSection $section,
+        ?CarbonInterface $takenAt = null,
+        string $source = 'loader',
     ): TrailerPhoto {
         $folder = $this->paths->folderFor($manifest);
         $filename = Str::uuid().'.'.($file->extension() ?: 'jpg');
@@ -40,6 +43,10 @@ class StoreTrailerPhoto
         $photo->section = $section;
         $photo->disk_path = $diskPath;
         $photo->original_filename = $file->getClientOriginalName();
+        $photo->taken_at = $takenAt;
+        $photo->source = $source;
+        $path = $file->getRealPath();
+        $photo->sha256 = $path === false ? null : (hash_file('sha256', $path) ?: null);
         $photo->save();
 
         return $photo;

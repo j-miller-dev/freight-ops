@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
+    Camera,
     LayoutDashboard,
     Map as MapIcon,
     PackageOpen,
@@ -104,6 +105,25 @@ export default function Dashboard() {
                                     <p className="text-muted-foreground">
                                         Manifests, holding lanes and exceptions
                                         at a glance
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
+
+                        <Link
+                            href="/admin/photos"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                        >
+                            <Camera className="size-14" strokeWidth={1.5} />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">
+                                        Trailer photos
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        Drop a camera card and file it by
+                                        trailer
                                     </p>
                                 </div>
                                 <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />

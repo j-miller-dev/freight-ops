@@ -2,6 +2,7 @@ import { Camera, CameraOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
+import PhotoLinkPanel from '@/components/photos/photo-link-panel';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -36,7 +37,7 @@ export default function ReportDamageDialog({
 }: Props) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [barcode, setBarcode] = useState('');
-    const [step, setStep] = useState<'scan' | 'reason'>('scan');
+    const [step, setStep] = useState<'scan' | 'reason' | 'photos'>('scan');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -64,8 +65,8 @@ export default function ReportDamageDialog({
             });
 
             toast.success('Reported. Place it behind the scaler hut.');
-            reset();
-            onOpenChange(false);
+            // Offer to photograph it before closing, while the barcode is still known.
+            setStep('photos');
         } catch (submitError) {
             if (
                 submitError instanceof HttpError &&
@@ -103,7 +104,9 @@ export default function ReportDamageDialog({
                     <DialogDescription>
                         {step === 'scan'
                             ? 'Scan the damaged pallet to flag it for the scaler.'
-                            : `${barcode} — what happened?`}
+                            : step === 'photos'
+                              ? `${barcode} is reported. A photo of the damage helps the scaler.`
+                              : `${barcode} — what happened?`}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -182,6 +185,22 @@ export default function ReportDamageDialog({
                                 disabled={!barcode.trim()}
                             >
                                 Next
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                ) : step === 'photos' ? (
+                    <div className="space-y-3">
+                        <PhotoLinkPanel
+                            target={{ kind: 'handling_unit', barcode }}
+                        />
+                        <DialogFooter>
+                            <Button
+                                onClick={() => {
+                                    reset();
+                                    onOpenChange(false);
+                                }}
+                            >
+                                Done
                             </Button>
                         </DialogFooter>
                     </div>

@@ -26,7 +26,7 @@ class ConnoteReconciliationBoard
 
         $consignments = Consignment::query()
             ->whereIn('connote_number', $normalized)
-            ->with(['destinationDepot', 'handlingUnits.currentLocation', 'handlingUnits.currentManifest', 'handlingUnits.manifestItem'])
+            ->with(['destinationDepot', 'handlingUnits.currentLocation', 'handlingUnits.currentManifest', 'handlingUnits.manifestItem', 'handlingUnits.photos'])
             ->get()
             ->keyBy('connote_number');
 
@@ -55,8 +55,15 @@ class ConnoteReconciliationBoard
             $status = $unit->current_status->value;
             $loadedAt = $unit->manifestItem?->loaded_at;
 
+            $photoUrls = [];
+
+            foreach ($unit->photos as $photo) {
+                $photoUrls[] = route('admin.handling-unit-photos.show', $photo);
+            }
+
             $pieces[] = [
                 'id' => $unit->getKey(),
+                'photos' => $photoUrls,
                 'barcode' => $unit->barcode,
                 'piece_number' => $unit->piece_number,
                 'status' => $status,

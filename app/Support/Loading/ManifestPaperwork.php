@@ -23,7 +23,7 @@ class ManifestPaperwork
      * @return array{
      *     closed: bool,
      *     ready: bool,
-     *     documents: list<array{key: string, label: string, ready: bool, detail: string}>,
+     *     documents: list<array{key: string, label: string, ready: bool, optional: bool, detail: string}>,
      *     sent: array{at: string, by: string|null}|null
      * }
      */
@@ -41,12 +41,14 @@ class ManifestPaperwork
                 'key' => 'movement_summary',
                 'label' => 'Linehaul movement summary',
                 'ready' => true,
+                'optional' => false,
                 'detail' => 'Equipment, rego, times and pallet count',
             ],
             [
                 'key' => 'load_restraint',
                 'label' => 'Load restraint checklist',
                 'ready' => $checklist['submitted'],
+                'optional' => false,
                 'detail' => $checklist['submitted']
                     ? ($checklist['exceptions_count'] > 0 ? "Signed off with {$checklist['exceptions_count']} flagged" : 'Signed off, all clear')
                     : 'Not signed off yet',
@@ -61,22 +63,28 @@ class ManifestPaperwork
                 'key' => 'dg_paperwork',
                 'label' => 'Dangerous goods schedule',
                 'ready' => $verified && ! $quantityMissing,
+                'optional' => false,
                 'detail' => "{$dg['verified']} of {$dg['total']} pallets verified"
                     .($quantityMissing ? ", {$dgWeight['undeclared']} without a quantity" : ''),
             ];
         }
 
+        // Photos are never required to send. They show a green tick once added
+        // to the pack, and a quiet "none yet" until then.
         $documents[] = [
             'key' => 'trailer_photos',
             'label' => 'Trailer photos',
             'ready' => $photoCount > 0,
-            'detail' => $photoCount > 0 ? "{$photoCount} on file" : 'None taken',
+            'optional' => true,
+            'detail' => $photoCount > 0
+                ? "{$photoCount} ".($photoCount === 1 ? 'photo' : 'photos').' added to the pack'
+                : 'None added yet',
         ];
 
         $ready = true;
 
         foreach ($documents as $document) {
-            $ready = $ready && $document['ready'];
+            $ready = $ready && ($document['ready'] || $document['optional']);
         }
 
         return [

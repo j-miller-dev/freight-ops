@@ -53,6 +53,14 @@ class HandlingUnit extends Model
     }
 
     /**
+     * @return HasMany<HandlingUnitPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(HandlingUnitPhoto::class);
+    }
+
+    /**
      * @return HasMany<ReleaseRunItem, $this>
      */
     public function releaseRunItems(): HasMany
