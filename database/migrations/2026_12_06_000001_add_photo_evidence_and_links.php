@@ -15,7 +15,6 @@ return new class extends Migration
             $table->string('source')->default('loader')->after('taken_at');
             // A fingerprint of the file, so a changed photo or a double upload shows.
             $table->string('sha256', 64)->nullable()->after('source');
-            $table->index(['manifest_id', 'sha256']);
         });
 
         // Damage photos hang off the pallet, which may not be on a manifest yet.
@@ -54,7 +53,6 @@ return new class extends Migration
         Schema::dropIfExists('handling_unit_photos');
 
         Schema::table('trailer_photos', function (Blueprint $table) {
-            $table->dropIndex(['manifest_id', 'sha256']);
             $table->dropColumn(['taken_at', 'source', 'sha256']);
         });
     }

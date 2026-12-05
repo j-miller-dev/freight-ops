@@ -46,7 +46,8 @@ class StoreBulkTrailerPhotoController extends Controller
             $request->user(),
             $file,
             isset($validated['section']) ? TrailerPhotoSection::from($validated['section']) : null,
-            isset($validated['taken_at']) ? CarbonImmutable::parse($validated['taken_at']) : null,
+            // Stored in the app's timezone, so a time sent with any offset reads back as the same moment.
+            isset($validated['taken_at']) ? CarbonImmutable::parse($validated['taken_at'])->setTimezone((string) config('app.timezone')) : null,
             'bulk',
         );
 
