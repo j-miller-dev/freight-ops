@@ -837,11 +837,26 @@ applies one figure to everything.
   The paperwork pack shows a green tick and "N photos added to the pack" once
   there are some, a quiet "None added yet" otherwise, and the packet page
   shows the photos.
-- **Plate reading is a suggestion.** It runs in the browser, so photos do not
-  leave the device for that step, and it fetches its recogniser the first
-  time it is used. It has not been tried on real plate photos yet: accuracy
-  on dirty, angled plates is unknown until it is. The matching and grouping
-  logic is unit tested; the reading itself needs real photos.
+- **Number reading is a suggestion.** It runs in the browser, so photos do
+  not leave the device for that step. A trailer is identified by its painted
+  fleet number (for example `LH43062`) or, for others, a standard plate, and
+  every number held for a trailer (manifest rego, trailer rego, trailer name)
+  is a candidate.
+- **What was learned from real photos.** Reading a whole 4096 pixel photo at
+  once finds the big signs ("DANGEROUS GOODS") and misses the fleet number
+  entirely. Reading it in nine overlapping full-size tiles, centre first and
+  stopping at the first match, found `LH43062` on the first tile in under a
+  second, picked it over a near-identical `LH43063`, and found nothing (no
+  false match) in four side photos. A photo with no number costs about 9 to 14
+  seconds to scan, so the rego photo should be shot first for each trailer.
+  Tested on one real rego photo and four side photos only, with the reader
+  run in Node; the plate on that photo was not read (only the fleet number),
+  and more photos (dirty, wet, bad light) are still needed.
+- **Recogniser download.** The first time number reading is used, the browser
+  downloads the recogniser's English language data from a public CDN
+  (jsdelivr). If the site is used where that is blocked, reading fails
+  gracefully and trailers are picked by hand; the data can be hosted on the
+  app's own server instead.
 - **Phone links (QR).** On the trailer photos screen and after reporting
   damage, "Take photos on your phone" shows a QR code. It opens a bare page
   on the phone that signs in with the usual username and PIN (so every photo

@@ -217,12 +217,12 @@ export default function PhotoImport({ date, manifests, sections }: Props) {
     async function readPlates() {
         const candidates = manifests.map((manifest) => ({
             id: manifest.id,
-            registration: manifest.registration,
+            identifiers: manifest.identifiers,
         }));
 
-        if (!candidates.some((candidate) => candidate.registration)) {
+        if (!candidates.some((candidate) => candidate.identifiers.length > 0)) {
             toast.error(
-                'None of today’s trailers have a rego recorded to match against.',
+                'None of this day\u2019s trailers have a number recorded to match against.',
             );
 
             return;
@@ -234,28 +234,31 @@ export default function PhotoImport({ date, manifests, sections }: Props) {
             const reader = await createPlateReader();
 
             for (const [index, group] of groups.entries()) {
-                for (const item of group.slice(0, PLATE_LOOKS_PER_GROUP)) {
-                    const match = bestRegoMatch(
-                        await reader.read(item.file),
-                        candidates,
-                    );
+                look: for (const item of group.slice(
+                    0,
+                    PLATE_LOOKS_PER_GROUP,
+                )) {
+                    // Read the photo a piece at a time and stop at the first clear match.
+                    for await (const text of reader.tiles(item.file)) {
+                        const match = bestRegoMatch(text, candidates);
 
-                    if (match) {
-                        setSuggestions((current) => ({
-                            ...current,
-                            [item.id]: {
-                                manifestId: match.id,
-                                registration: match.registration,
-                                score: match.score,
-                                itemId: item.id,
-                            },
-                        }));
+                        if (match) {
+                            setSuggestions((current) => ({
+                                ...current,
+                                [item.id]: {
+                                    manifestId: match.id,
+                                    matched: match.matched,
+                                    score: match.score,
+                                    itemId: item.id,
+                                },
+                            }));
 
-                        if (item.section === '') {
-                            patchItem(item.id, { section: 'rego' });
+                            if (item.section === '') {
+                                patchItem(item.id, { section: 'rego' });
+                            }
+
+                            break look;
                         }
-
-                        break;
                     }
                 }
 
@@ -505,7 +508,7 @@ export default function PhotoImport({ date, manifests, sections }: Props) {
                             <ScanText />
                             {reading
                                 ? `Reading plates… ${reading.done} of ${reading.total}`
-                                : 'Find trailers by plate'}
+                                : 'Find trailers by number'}
                         </Button>
                         <Button
                             variant="ghost"

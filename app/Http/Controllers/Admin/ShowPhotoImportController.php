@@ -45,8 +45,17 @@ class ShowPhotoImportController extends Controller
                 ->orderByDesc('manifest_destinations.is_primary')
                 ->first(['depots.code']);
 
+            $identifiers = [];
+
+            foreach ([$manifest->trailer_registration, $manifest->trailer?->registration, $manifest->trailer?->name] as $identifier) {
+                if (is_string($identifier) && trim($identifier) !== '' && ! in_array($identifier, $identifiers, true)) {
+                    $identifiers[] = $identifier;
+                }
+            }
+
             $rows[] = [
                 'id' => $manifest->getKey(),
+                'identifiers' => $identifiers,
                 'manifest_number' => $manifest->manifest_number,
                 'label' => $paths->labelFor($manifest),
                 'registration' => $manifest->trailer_registration ?? $manifest->trailer?->registration,

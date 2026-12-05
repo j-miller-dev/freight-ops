@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { bestRegoMatch, normalisePlate, similarity } from './rego-match';
 
 const trailers = [
-    { id: 'a', registration: 'XYZ 123' },
-    { id: 'b', registration: 'TRK 456' },
-    { id: 'c', registration: null },
+    { id: 'a', identifiers: ['XYZ 123'] },
+    { id: 'b', identifiers: ['TRK 456', 'LH43062'] },
+    { id: 'c', identifiers: [null] },
 ];
 
 describe('normalisePlate', () => {
@@ -37,6 +37,16 @@ describe('bestRegoMatch', () => {
         expect(bestRegoMatch('TRK 4S6', trailers)?.id).toBe('b');
     });
 
+    it('finds a trailer by its painted fleet number as well as its plate', () => {
+        // What a real photo's centre tile read: the number amid sign and shadow noise.
+        const noise = 'ANY DS v ry 7 bh) NL = | A | LH43062 anor i Avi \\It';
+
+        expect(bestRegoMatch(noise, trailers)).toMatchObject({
+            id: 'b',
+            matched: 'LH43062',
+        });
+    });
+
     it('returns null for nothing close', () => {
         expect(bestRegoMatch('QQQ 999', trailers)).toBeNull();
         expect(bestRegoMatch('', trailers)).toBeNull();
@@ -44,8 +54,8 @@ describe('bestRegoMatch', () => {
 
     it('refuses to pick between two near-identical plates', () => {
         const twins = [
-            { id: 'a', registration: 'ABC 123' },
-            { id: 'b', registration: 'ABC 124' },
+            { id: 'a', identifiers: ['ABC 123'] },
+            { id: 'b', identifiers: ['ABC 124'] },
         ];
 
         expect(bestRegoMatch('ABC 12', twins, 0.7)).toBeNull();
@@ -53,7 +63,7 @@ describe('bestRegoMatch', () => {
 
     it('ignores trailers with no rego', () => {
         expect(
-            bestRegoMatch('XYZ 123', [{ id: 'c', registration: null }]),
+            bestRegoMatch('XYZ 123', [{ id: 'c', identifiers: [null] }]),
         ).toBeNull();
     });
 });

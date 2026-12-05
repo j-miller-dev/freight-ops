@@ -124,9 +124,9 @@ export default function PhotoGroupCard({
 
             {suggested && suggestion && (
                 <p className="text-sm text-muted-foreground">
-                    Plate read as{' '}
+                    Number read as{' '}
                     <span className="font-semibold text-foreground">
-                        {suggestion.registration}
+                        {suggestion.matched}
                     </span>
                     {manifestId === suggested.id
                         ? ' and matched to this trailer.'
