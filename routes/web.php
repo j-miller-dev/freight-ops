@@ -44,6 +44,7 @@ use App\Http\Controllers\Loading\SimulateScanOffController;
 use App\Http\Controllers\Loading\StoreLoadingChecklistController;
 use App\Http\Controllers\Loading\StoreTrailerFaultController;
 use App\Http\Controllers\Loading\StoreTrailerPhotoController;
+use App\Http\Controllers\Loading\UnflagHandlingUnitIbcController;
 use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
 use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
 use App\Http\Controllers\Loading\UpdateManifestTrailerController;
@@ -119,6 +120,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('loading/manifests/{manifest}/pallets/{handlingUnit}/ibc', FlagHandlingUnitIbcController::class)
         ->name('loading.manifest.ibc');
+    Route::delete('loading/manifests/{manifest}/pallets/{handlingUnit}/ibc', UnflagHandlingUnitIbcController::class)
+        ->name('loading.manifest.ibc.clear');
 
     Route::patch('loading/manifests/{manifest}/pallets/{handlingUnit}/position', UpdateManifestItemPositionController::class)
         ->name('loading.manifest.position');

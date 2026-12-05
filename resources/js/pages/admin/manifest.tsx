@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useDgOverCallout } from '@/hooks/use-dg-over-callout';
 import { usePolling } from '@/hooks/use-polling';
 import { formatWeight } from '@/lib/format-weight';
 import { HttpError, patchJson, postJson } from '@/lib/http';
@@ -160,6 +161,8 @@ export default function AdminManifest({
     crew,
     consignments,
 }: Props) {
+    useDgOverCallout(dgWeight);
+
     // Only the crew list changes under the page, so only refetch that.
     usePolling(() => router.reload({ only: ['crew'] }), CREW_POLL_MS);
 

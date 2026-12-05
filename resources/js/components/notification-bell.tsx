@@ -6,6 +6,7 @@ import {
     FileText,
     MessageSquare,
     OctagonAlert,
+    ShieldAlert,
     Truck,
     Wrench,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { usePolling } from '@/hooks/use-polling';
+import { formatWeight } from '@/lib/format-weight';
 import { getJson, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 
@@ -158,6 +160,20 @@ type IbcNeedsEipStickerItem = {
     };
 };
 
+type ManifestOverDgThresholdItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\ManifestOverDgThreshold';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        trailer_name: string | null;
+        dg_kg: number;
+        threshold_kg: number;
+    };
+};
+
 type ManifestPaperworkSentItem = {
     id: string;
     read: boolean;
@@ -174,6 +190,7 @@ type ManifestPaperworkSentItem = {
 
 type Item =
     | ManifestPaperworkSentItem
+    | ManifestOverDgThresholdItem
     | IbcNeedsEipStickerItem
     | ManifestBroadcastItem
     | ReleaseRunLateItem
@@ -192,6 +209,10 @@ const POLL_MS = 20_000;
 function title(item: Item): string {
     if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
         return `Paperwork for ${item.data.trailer_name ?? item.data.manifest_number} is ready`;
+    }
+
+    if (item.type === 'App\\Notifications\\ManifestOverDgThreshold') {
+        return `${item.data.trailer_name ?? item.data.manifest_number} is over ${formatWeight(item.data.threshold_kg)} of dangerous goods`;
     }
 
     if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
@@ -236,6 +257,10 @@ function title(item: Item): string {
 function description(item: Item): string {
     if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
         return `${item.data.manifest_number} · sent by ${item.data.sent_by}${item.data.complete ? '' : ' · something was still outstanding'}`;
+    }
+
+    if (item.type === 'App\\Notifications\\ManifestOverDgThreshold') {
+        return `${formatWeight(item.data.dg_kg)} declared · add or flip the placards before it leaves`;
     }
 
     if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
@@ -380,7 +405,10 @@ export default function NotificationBell() {
 
         if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
             router.visit(`/admin/manifests/${item.data.manifest_id}/paperwork`);
-        } else if (item.type === 'App\\Notifications\\IbcNeedsEipSticker') {
+        } else if (
+            item.type === 'App\\Notifications\\IbcNeedsEipSticker' ||
+            item.type === 'App\\Notifications\\ManifestOverDgThreshold'
+        ) {
             router.visit(`/admin/manifests/${item.data.manifest_id}`);
         } else if (
             item.type === 'App\\Notifications\\ManifestLoadingFinished' ||
@@ -473,6 +501,9 @@ export default function NotificationBell() {
                                     ) : item.type ===
                                       'App\\Notifications\\ManifestPaperworkSent' ? (
                                         <FileText className="mt-0.5 size-5 shrink-0 text-primary" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\ManifestOverDgThreshold' ? (
+                                        <ShieldAlert className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     ) : (
                                         <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     )}
