@@ -731,6 +731,20 @@ applies one figure to everything.
   an upstream system endpoint) so the movement summary and DG paperwork can
   be sent automatically on dispatch rather than only viewed/printed on demand.
 
+## DG threshold alert and taking back an IBC flag
+
+- **Crossing the placard threshold tells scalers straight away.**
+  `AlertManifestOverDgThreshold` runs after a scaler enters a DG quantity and
+  after a DG pallet is scanned on. It re-reads the current total, sends one
+  bell notification (scaler, supervisor, admin, not the person who tipped it)
+  and dedupes per manifest over seven days. Anyone looking at the trailer at
+  that moment also gets a callout toast once, at the crossing only.
+- **An IBC flag can be taken back.** A mistaken tap used to leave a scaler
+  writing up an EIP sticker for nothing. The button now toggles, and the
+  confirmation toast has an Undo. Clearing the flag deletes the scalers'
+  still-unread alert for that pallet; an alert someone already opened stays,
+  because it was true when sent.
+
 ## Public overview page
 
 - **A link instead of a PDF.** `/overview` is a public, scroll-down page (no
