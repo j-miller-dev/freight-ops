@@ -2,6 +2,7 @@ import { Camera, Trash2 } from 'lucide-react';
 import type { ChangeEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import PhotoLinkPanel from '@/components/photos/photo-link-panel';
 import {
     Dialog,
     DialogContent,
@@ -55,6 +56,7 @@ export default function TrailerPhotosDialog({
         null,
     );
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
     const pendingSection = useRef<string | null>(null);
     const listUrl = `/loading/manifests/${manifestId}/photos`;
 
@@ -88,7 +90,7 @@ export default function TrailerPhotosDialog({
         void load();
 
         return () => controller.abort();
-    }, [open, listUrl]);
+    }, [open, listUrl, reloadKey]);
 
     function takePhoto(section: string) {
         pendingSection.current = section;
@@ -188,6 +190,14 @@ export default function TrailerPhotosDialog({
                         </button>
                     ))}
                 </div>
+
+                <PhotoLinkPanel
+                    target={{ kind: 'trailer', manifestId }}
+                    onReceived={() => {
+                        setReloadKey((key) => key + 1);
+                        onPhotosChanged?.();
+                    }}
+                />
 
                 <div className="space-y-2">
                     <p className="text-sm font-semibold text-muted-foreground">

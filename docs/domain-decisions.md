@@ -815,3 +815,50 @@ applies one figure to everything.
   row and column. Each is refused with a plain reason rather than overwritten.
 - **Not drawn to scale.** It is a labelled grid, not a surveyed floor plan.
   Walls, aisles and walking routes would need the real plan first.
+
+## Trailer photos: bulk import and phone links
+
+- **The problem.** Today the trailer photos (rego, rear, each side, load
+  secured; about a dozen per trailer) come off a Kodak camera onto a PC, then
+  get dragged by hand into a date, destination and trailer folder on the
+  shared drive. The app already stored loader photos in that same folder
+  layout, but nothing helped with the camera card.
+- **Bulk import (`/admin/photos`).** A scaler drops a whole card of photos.
+  They are sorted by when they were taken (the camera's own time, else the
+  file date, which is flagged), split into trailers wherever there was a
+  pause (default 10 minutes, adjustable; a person can split or join), and
+  matched to the day's trailers. "Find trailers by plate" reads the text in
+  the first few photos of each group and matches it against the regos of
+  that day's manifests only, tolerating misreads (O/0, S/5, one wrong
+  character) and refusing to choose between near-identical plates. A person
+  checks the groups and presses Save. Re-dropping a card is harmless: a
+  photo with the same contents already on that trailer is skipped.
+- **Photos are never required.** Sending paperwork does not wait for photos.
+  The paperwork pack shows a green tick and "N photos added to the pack" once
+  there are some, a quiet "None added yet" otherwise, and the packet page
+  shows the photos.
+- **Plate reading is a suggestion.** It runs in the browser, so photos do not
+  leave the device for that step, and it fetches its recogniser the first
+  time it is used. It has not been tried on real plate photos yet: accuracy
+  on dirty, angled plates is unknown until it is. The matching and grouping
+  logic is unit tested; the reading itself needs real photos.
+- **Phone links (QR).** On the trailer photos screen and after reporting
+  damage, "Take photos on your phone" shows a QR code. It opens a bare page
+  on the phone that signs in with the usual username and PIN (so every photo
+  is somebody's), then offers one big camera button. A link works for 15
+  minutes, for one trailer or one pallet only, for a fixed number of photos
+  (12 per trailer, 6 per pallet), and can only add photos: it cannot view
+  anything. A link made for one section can only add that section. Only a
+  hash of the token is stored. The screen showing the code updates as photos
+  arrive.
+- **Evidence trail.** Each photo records who added it, when it was taken,
+  where it came from (loader, bulk import or phone link) and a fingerprint
+  of the file. Damage photos hang off the pallet and show as thumbnails on
+  the connote lookup.
+- **Open.** (1) Photos are stored on the app's own server, not in the
+  company's shared drive; copying them across needs to know which drive.
+  (2) Whether the Kodak can push photos over Wi-Fi to the app is unknown
+  until the model is checked. (3) A B-double has two trailer units; photo
+  sections are per trailer today, and per-unit sections are a possible
+  change. (4) Photos can still be deleted after a trailer is closed; locking
+  them once the pack is sent is a decision to make.

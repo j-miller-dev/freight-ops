@@ -78,7 +78,13 @@ type ImportResult = {
 type Paperwork = {
     closed: boolean;
     ready: boolean;
-    documents: { key: string; label: string; ready: boolean; detail: string }[];
+    documents: {
+        key: string;
+        label: string;
+        ready: boolean;
+        optional: boolean;
+        detail: string;
+    }[];
     sent: { at: string; by: string | null } | null;
 };
 
@@ -514,7 +520,9 @@ export default function AdminManifest({
                                         'mt-0.5 size-4 shrink-0',
                                         document.ready
                                             ? 'text-success'
-                                            : 'text-warning',
+                                            : document.optional
+                                              ? 'text-muted-foreground'
+                                              : 'text-warning',
                                     )}
                                 />
                                 <span>

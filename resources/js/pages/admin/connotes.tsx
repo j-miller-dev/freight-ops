@@ -16,6 +16,7 @@ type Piece = {
     location_code: string | null;
     manifest_number: string | null;
     loaded_at: string | null;
+    photos: string[];
 };
 
 type FoundRow = {
@@ -84,6 +85,26 @@ function PieceRow({ piece }: { piece: Piece }) {
             >
                 {status.label}
             </span>
+            {piece.photos.length > 0 && (
+                <span className="flex shrink-0 gap-1">
+                    {piece.photos.map((url) => (
+                        <a
+                            key={url}
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Photo of ${piece.barcode}`}
+                        >
+                            <img
+                                src={url}
+                                alt=""
+                                loading="lazy"
+                                className="size-9 rounded-md object-cover"
+                            />
+                        </a>
+                    ))}
+                </span>
+            )}
         </li>
     );
 }

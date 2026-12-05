@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\TrailerPhotoSection;
+use Carbon\CarbonInterface;
 use Database\Factories\TrailerPhotoFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property TrailerPhotoSection|null $section
+ * @property CarbonInterface|null $taken_at
+ * @property string $source
+ * @property string|null $sha256
  */
 class TrailerPhoto extends Model
 {
@@ -39,6 +43,7 @@ class TrailerPhoto extends Model
     {
         return [
             'section' => TrailerPhotoSection::class,
+            'taken_at' => 'datetime',
         ];
     }
 }

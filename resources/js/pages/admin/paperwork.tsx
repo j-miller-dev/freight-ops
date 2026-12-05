@@ -39,6 +39,15 @@ type Summary = {
     dispatched_by: string | null;
 };
 
+type PackPhoto = {
+    id: string;
+    section_label: string | null;
+    taken_at: string | null;
+    uploaded_by: string | null;
+    source: string;
+    url: string;
+};
+
 type Props = {
     summary: Summary;
     paperwork: {
@@ -46,11 +55,13 @@ type Props = {
             key: string;
             label: string;
             ready: boolean;
+            optional: boolean;
             detail: string;
         }[];
         sent: { at: string; by: string | null } | null;
     };
     dg_weight: DgWeight;
+    photos: PackPhoto[];
     driver: { name: string | null; phone: string | null; dg_licence: boolean };
 };
 
@@ -80,6 +91,7 @@ export default function ManifestPaperworkPacket({
     summary,
     paperwork,
     dg_weight: dgWeight,
+    photos,
     driver,
 }: Props) {
     const usedEquipment = summary.equipment.filter((item) => item.count > 0);
@@ -212,6 +224,42 @@ export default function ManifestPaperworkPacket({
                     </div>
                 )}
 
+                {photos.length > 0 && (
+                    <div>
+                        <p className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                            Trailer photos
+                            <span className="flex items-center gap-1 text-success normal-case">
+                                <CheckCircle2 className="size-4" />
+                                {photos.length}{' '}
+                                {photos.length === 1 ? 'photo' : 'photos'} added
+                                to the pack
+                            </span>
+                        </p>
+                        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {photos.map((photo) => (
+                                <li
+                                    key={photo.id}
+                                    className="break-inside-avoid space-y-0.5"
+                                >
+                                    <img
+                                        src={photo.url}
+                                        alt={
+                                            photo.section_label ??
+                                            'Trailer photo'
+                                        }
+                                        loading="lazy"
+                                        className="aspect-[4/3] w-full rounded-lg object-cover"
+                                    />
+                                    <p className="text-[11px] leading-tight">
+                                        {photo.section_label ?? 'Photo'}
+                                        {photo.source === 'qr' && ' · phone'}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
                 <div className="break-inside-avoid">
                     <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                         Checked before sending
@@ -227,7 +275,9 @@ export default function ManifestPaperworkPacket({
                                         'size-4',
                                         document.ready
                                             ? 'text-success'
-                                            : 'text-warning',
+                                            : document.optional
+                                              ? 'text-muted-foreground'
+                                              : 'text-warning',
                                     )}
                                 />
                                 <span className="font-medium">

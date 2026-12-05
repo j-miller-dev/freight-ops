@@ -96,3 +96,23 @@ export const postJson = <T>(url: string, body?: unknown) =>
     sendJson<T>('POST', url, body);
 
 export const deleteJson = <T>(url: string) => sendJson<T>('DELETE', url);
+
+/** A multipart POST (a file upload). The browser sets the boundary, so no Content-Type here. */
+export async function postForm<T>(url: string, body: FormData): Promise<T> {
+    const token = xsrfToken();
+    const response = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            ...JSON_HEADERS,
+            ...(token ? { 'X-XSRF-TOKEN': token } : {}),
+        },
+        body,
+    });
+
+    if (!response.ok || response.redirected) {
+        return fail(response);
+    }
+
+    return (await response.json()) as T;
+}
