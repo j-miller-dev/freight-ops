@@ -21,7 +21,7 @@ class BroadcastManifestMessage
             ->whereIn('id', ManifestPresence::query()
                 ->where('manifest_id', $manifest->getKey())
                 ->where('user_id', '!=', $sender->getKey())
-                ->where('last_seen_at', '>=', now()->subSeconds(ManifestPresence::ACTIVE_FOR_SECONDS))
+                ->active()
                 ->select('user_id'))
             ->get();
 

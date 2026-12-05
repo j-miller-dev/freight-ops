@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Notifications\ManifestBroadcast;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -149,4 +150,29 @@ it('shows the driver DG licence status on the loader manifest page', function ()
     $this->actingAs(User::factory()->create())
         ->get(route('loading.manifest', $manifest))
         ->assertOk();
+});
+
+it('lists only the loaders on the trailer right now, with what each has loaded', function () {
+    $manifest = Manifest::factory()->create();
+    $here = User::factory()->create(['name' => 'Priya Loader']);
+    $gone = User::factory()->create(['name' => 'Left Earlier']);
+    presentOn($manifest, $here, 5);
+    presentOn($manifest, $gone, 300);
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->get(route('admin.manifests.show', $manifest))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('admin/manifest')
+            ->has('crew', 1)
+            ->where('crew.0.name', 'Priya Loader')
+            ->where('crew.0.loaded_count', 0));
+});
+
+it('treats a heartbeat inside the active window as present and one outside as gone', function () {
+    $manifest = Manifest::factory()->create();
+    presentOn($manifest, User::factory()->create(), ManifestPresence::ACTIVE_FOR_SECONDS - 5);
+    presentOn($manifest, User::factory()->create(), ManifestPresence::ACTIVE_FOR_SECONDS + 5);
+
+    expect(ManifestPresence::query()->where('manifest_id', $manifest->getKey())->active()->count())->toBe(1);
 });

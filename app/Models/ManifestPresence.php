@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,6 +29,14 @@ class ManifestPresence extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @param  Builder<ManifestPresence>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('last_seen_at', '>=', now()->subSeconds(self::ACTIVE_FOR_SECONDS));
     }
 
     protected function casts(): array
