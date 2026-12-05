@@ -165,7 +165,7 @@ it('sends the admin manifest page the dangerous goods weight and whether it is o
     $this->actingAs(User::factory()->scaler()->create())
         ->get(route('admin.manifests.show', $manifest))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
+        ->assertInertia(fn ($page) => $page
             ->where('dg_weight.kg', 1100)
             ->where('dg_weight.over', true)
             ->where('dg_weight.threshold_kg', 1000));
