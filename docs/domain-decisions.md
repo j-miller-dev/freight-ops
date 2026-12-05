@@ -597,6 +597,57 @@ that manifest is recent, so people who have left the page don't receive it.
 It arrives as a callout that stays until dismissed, and it is also kept in
 the notification bell for anyone who wasn't on the page at the time.
 
+## IBC alert for EIP stickers (v2)
+
+The app does not know which pallets are bulk IBCs; nothing in the data says
+so, and asking a loader to classify every scan would slow the one thing the
+screen is built for. Instead a loader taps "IBC" on the scan result only when
+it is one. That records who flagged it and when on the pallet, and tells
+scalers, supervisors and admins that a large EIP sticker needs writing up,
+with the connote, sender and manifest. Flagging twice changes nothing and
+notifies nobody twice, and a pallet can only be flagged from the trailer it is
+loaded on. There is no un-flag yet: a mistaken tap costs a scaler a glance.
+
+## Note for the manager PDF: notifications and communication
+
+A selling point to give its own section: who finds out what, and how fast,
+used to depend on someone walking over or shouting. Now the right person
+hears the moment it matters, on the screen they are already looking at.
+
+**What a scaler, supervisor or admin is told, automatically** (a bell with an
+unread count, plus a popup the moment a new one arrives; the bell checks every
+20 seconds and pauses while the screen is off):
+
+- a trailer has finished loading;
+- a trailer is within 30 minutes of departure and not finished;
+- freight was reported damaged, missing, mis-sorted or unreadable;
+- a trailer fault was reported, such as a gate, lights, tyres or structure;
+- the load restraint checklist had something flagged;
+- food has been loaded with a dangerous goods class that must travel apart
+  from it;
+- a loader marked a bulk IBC that needs a large EIP sticker written up;
+- a holding lane is full or has a pallet past its limit, or released freight
+  was not run by its deadline.
+
+**What a loader sees, without leaving the scan screen:**
+
+- a message from the scaler or admin, sent to everyone on that trailer, shown
+  as a callout until dismissed (and kept in their notifications);
+- whether the driver holds a dangerous goods licence, in the trailer header,
+  so they know whether bulk DG can go on that trailer;
+- who else is on the same trailer right now and how much each has loaded;
+- a heads-up when dangerous goods or food land on a part of the trailer;
+- a quiet "held back" reminder when they scan freight flagged as lower
+  priority, and an immediate warning for a wrong destination, a food and DG
+  clash or a split consignment.
+
+**What a scaler can send:** a short message to the loaders on one trailer,
+with four one-tap presets (stop loading, driver is here, ETD is close, check
+DG and food placement). They see who is on the trailer before sending.
+
+The point to land with a manager: nothing here needs a phone call, a radio, or
+a walk across the floor, and nothing depends on remembering to pass it on.
+
 ## Deferred capabilities
 
 - Real upstream DepotApp connector, pending an approved integration mechanism

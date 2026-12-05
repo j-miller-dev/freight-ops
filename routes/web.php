@@ -15,6 +15,7 @@ use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
 use App\Http\Controllers\Loading\CloseManifestController;
 use App\Http\Controllers\Loading\DestroyTrailerPhotoController;
 use App\Http\Controllers\Loading\FinishManifestLoadingController;
+use App\Http\Controllers\Loading\FlagHandlingUnitIbcController;
 use App\Http\Controllers\Loading\ListAvailableManifestsController;
 use App\Http\Controllers\Loading\ListManifestConsignmentsController;
 use App\Http\Controllers\Loading\ListNextUpController;
@@ -112,6 +113,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::patch('loading/manifests/{manifest}/trailer', UpdateManifestTrailerController::class)
         ->name('loading.manifest.trailer');
+
+    Route::post('loading/manifests/{manifest}/pallets/{handlingUnit}/ibc', FlagHandlingUnitIbcController::class)
+        ->name('loading.manifest.ibc');
 
     Route::patch('loading/manifests/{manifest}/pallets/{handlingUnit}/position', UpdateManifestItemPositionController::class)
         ->name('loading.manifest.position');
