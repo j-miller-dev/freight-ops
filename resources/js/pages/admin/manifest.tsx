@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { usePolling } from '@/hooks/use-polling';
 import { formatWeight } from '@/lib/format-weight';
 import { HttpError, patchJson, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
@@ -49,6 +50,18 @@ type DgPallet = {
     dg_quantity_kg: number | null;
 };
 
+type CrewMember = { id: number; name: string; loaded_count: number };
+
+// One tap to fill the box with the messages a scaler sends most; they can still edit it.
+const QUICK_MESSAGES = [
+    'Stop loading - hold where you are',
+    'Driver is here, finish up',
+    'ETD is close, prioritise what is ready',
+    'Check your DG and food placement before closing',
+];
+
+const CREW_POLL_MS = 15_000;
+
 type Props = {
     manifest: {
         id: string;
@@ -78,6 +91,7 @@ type Props = {
     dg_weight: DgWeight;
     dg_items: DgPallet[];
     equipment: { key: string; label: string; count: number }[];
+    crew: CrewMember[];
     consignments: Consignment[];
 };
 
@@ -130,8 +144,12 @@ export default function AdminManifest({
     dg_weight: dgWeight,
     dg_items: dgItems,
     equipment,
+    crew,
     consignments,
 }: Props) {
+    // Only the crew list changes under the page, so only refetch that.
+    usePolling(() => router.reload({ only: ['crew'] }), CREW_POLL_MS);
+
     const [driverName, setDriverName] = useState(driver.name ?? '');
     const [driverPhone, setDriverPhone] = useState(driver.phone ?? '');
     const [dgLicence, setDgLicence] = useState(driver.dg_licence);
@@ -524,6 +542,42 @@ export default function AdminManifest({
                     </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                    <div className="text-sm">
+                        {crew.length === 0 ? (
+                            <p className="text-muted-foreground">
+                                Nobody has this trailer open right now.
+                            </p>
+                        ) : (
+                            <ul className="flex flex-wrap gap-2">
+                                {crew.map((member) => (
+                                    <li
+                                        key={member.id}
+                                        className="rounded-full bg-muted px-3 py-1 font-medium"
+                                    >
+                                        {member.name}
+                                        <span className="font-normal text-muted-foreground">
+                                            {' '}
+                                            · {member.loaded_count} loaded
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {QUICK_MESSAGES.map((text) => (
+                            <Button
+                                key={text}
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={sending}
+                                onClick={() => setMessage(text)}
+                            >
+                                {text}
+                            </Button>
+                        ))}
+                    </div>
                     <div className="flex flex-col gap-2 sm:flex-row">
                         <Textarea
                             value={message}

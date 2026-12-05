@@ -6,6 +6,8 @@ use App\Enums\TrailerOwner;
 use App\Http\Controllers\Controller;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
+use App\Models\ManifestItem;
+use App\Models\ManifestPresence;
 use App\Support\Loading\DgWeight;
 use App\Support\Loading\ManifestConsignmentBoard;
 use App\Support\Loading\ManifestEquipmentCounts;
@@ -32,6 +34,29 @@ class ShowAdminManifestController extends Controller
             ->first(['depots.code', 'depots.name']);
 
         $counts = $equipment->for($manifest);
+
+        // Who has this trailer open right now: the people a message would reach.
+        $present = ManifestPresence::query()
+            ->where('manifest_id', $manifest->getKey())
+            ->active()
+            ->with('user:id,name')
+            ->orderBy('created_at')
+            ->get();
+        $loadedBy = ManifestItem::query()
+            ->where('manifest_id', $manifest->getKey())
+            ->whereIn('loaded_by', $present->pluck('user_id'))
+            ->selectRaw('loaded_by, count(*) as loaded')
+            ->groupBy('loaded_by')
+            ->pluck('loaded', 'loaded_by');
+        $crew = [];
+
+        foreach ($present as $presence) {
+            $crew[] = [
+                'id' => $presence->user_id,
+                'name' => $presence->user->name,
+                'loaded_count' => (int) ($loadedBy[$presence->user_id] ?? 0),
+            ];
+        }
 
         // The dangerous goods on board, with the quantity read off the paperwork.
         $dgItems = [];
@@ -88,6 +113,7 @@ class ShowAdminManifestController extends Controller
                 'phone' => $manifest->driver_phone,
                 'dg_licence' => $manifest->driver_dg_licence,
             ],
+            'crew' => $crew,
             'equipment' => array_map(fn (array $item): array => [
                 'key' => $item['key'],
                 'label' => $item['label'],
