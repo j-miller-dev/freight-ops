@@ -129,11 +129,32 @@ not reliably standard registration plates; a stronger reader (cloud OCR, which
 sends photos off the device, or a heavier in-browser model) is an open
 decision. Filing to the company cloud drive is not built.
 
+## 6a. Photo helper and depot inbox
+
+Camera to freightOps without a person re-uploading. The Kodak WPZ2's Wi-Fi only
+pairs with a phone app, so it cannot send to a server itself. Instead:
+
+- `tools/photo-drop/` is a PowerShell helper for a depot Windows PC. Photos
+  copied into its `Drop` folder are sent to `POST /api/photo-drop` and moved to
+  `Sent`. Each PC has its own key (`php artisan photo-drop:key "<name>"`,
+  `--revoke` to stop one). Only the key's hash is stored.
+- The server keeps those photos in an **inbox** (`photo_inbox_items`, files under
+  `photo-inbox/`). A photo whose contents are already in the inbox or on a trailer
+  is not stored again.
+- The Trailer photos page shows "Load N from the depot folder". Those photos go
+  through the same organiser as dropped ones (number photos split trailers, the
+  scaler checks), and are cleared from the inbox once filed or removed.
+- The page also has "Choose the card or folder", which reads an SD card or folder
+  straight in the browser.
+- Not built yet: inbox clean-up of old unfiled photos, an admin screen for keys,
+  and a check that the helper script runs on a real Windows PC.
+
 ## 7. Open items
 
 - Photos filed to the company cloud drive.
 - Stronger plate reading.
-- Kodak camera Wi-Fi upload.
+- Clean-up of old unfiled inbox photos; admin screen for photo helper keys.
+- Test the Windows photo helper on a real depot PC.
 - Lock photos once a pack is sent.
 - A "hold this trailer" lock and a trailer-ready checklist.
 - Automatic dangerous-goods quantity source.

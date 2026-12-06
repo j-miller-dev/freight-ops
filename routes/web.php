@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
 use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
+use App\Http\Controllers\Admin\ListPhotoInboxController;
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
 use App\Http\Controllers\Admin\SearchConnotesController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Admin\ShowHandlingUnitPhotoController;
 use App\Http\Controllers\Admin\ShowManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
 use App\Http\Controllers\Admin\ShowPhotoImportController;
+use App\Http\Controllers\Admin\ShowPhotoInboxFileController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
 use App\Http\Controllers\Admin\StoreBulkTrailerPhotoController;
 use App\Http\Controllers\Admin\StoreYardLocationController;
@@ -247,6 +250,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/photos', ShowPhotoImportController::class)->name('admin.photos');
     Route::post('admin/photos', StoreBulkTrailerPhotoController::class)->name('admin.photos.store');
+    Route::get('admin/photos/inbox', ListPhotoInboxController::class)->name('admin.photos.inbox');
+    Route::get('admin/photos/inbox/{item}/file', ShowPhotoInboxFileController::class)->name('admin.photos.inbox.file');
+    Route::delete('admin/photos/inbox/{item}', DestroyPhotoInboxItemController::class)->name('admin.photos.inbox.destroy');
     Route::get('admin/manifests/{manifest}/photos/{trailerPhoto}', ShowAdminTrailerPhotoController::class)->name('admin.manifests.photos.show');
     Route::get('admin/handling-unit-photos/{handlingUnitPhoto}', ShowHandlingUnitPhotoController::class)->name('admin.handling-unit-photos.show');
 

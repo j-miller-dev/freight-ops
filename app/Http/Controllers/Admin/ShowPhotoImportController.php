@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
+use App\Models\PhotoInboxItem;
 use App\Models\TrailerPhoto;
 use App\Support\Loading\TrailerPhotoPath;
 use Carbon\CarbonImmutable;
@@ -67,6 +68,7 @@ class ShowPhotoImportController extends Controller
         return Inertia::render('admin/photo-import', [
             'date' => $date,
             'manifests' => $rows,
+            'inboxCount' => PhotoInboxItem::query()->count(),
         ]);
     }
 }

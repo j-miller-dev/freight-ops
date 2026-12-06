@@ -1,7 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2,
+    FolderOpen,
     ImagePlus,
+    Inbox,
     ScanText,
     Trash2,
     Upload,
@@ -12,7 +14,7 @@ import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
 import PhotoGroupCard from '@/components/photos/photo-group-card';
 import { Button } from '@/components/ui/button';
-import { HttpError, postForm } from '@/lib/http';
+import { HttpError, deleteJson, getJson, postForm } from '@/lib/http';
 import {
     breaksFromNumberPhotos,
     groupShots,
@@ -31,6 +33,15 @@ import type {
 type Props = {
     date: string;
     manifests: ImportManifest[];
+    // Photos the depot's photo helper has sent that wait for a trailer.
+    inboxCount: number;
+};
+
+type InboxEntry = {
+    id: string;
+    name: string;
+    taken_at: string | null;
+    url: string;
 };
 
 /** The strongest number read among a group's photos. */
@@ -89,7 +100,7 @@ const UPLOADS_AT_ONCE = 3;
 // Drop a whole camera card of photos. They sort into trailers by when they
 // were taken and, if asked, by the plate in the photo; a person checks the
 // result and saves. Nothing is uploaded until Save.
-export default function PhotoImport({ date, manifests }: Props) {
+export default function PhotoImport({ date, manifests, inboxCount }: Props) {
     const [items, setItems] = useState<ImportItem[]>([]);
     const [gap, setGap] = useState(10);
     const [breaks, setBreaks] = useState<ReadonlySet<string>>(new Set());
@@ -113,6 +124,8 @@ export default function PhotoImport({ date, manifests }: Props) {
     const [dragging, setDragging] = useState(false);
     const urlList = useRef<string[]>([]);
     const fileInput = useRef<HTMLInputElement>(null);
+    const folderInput = useRef<HTMLInputElement>(null);
+    const [loadingInbox, setLoadingInbox] = useState(false);
 
     useEffect(() => {
         const urls = urlList.current;
@@ -180,7 +193,7 @@ export default function PhotoImport({ date, manifests }: Props) {
             manifest.photo_count === 0 && !trailersUsed.has(manifest.id),
     );
 
-    async function addFiles(files: File[]) {
+    async function addFiles(files: File[], inboxIds = new Map<File, string>()) {
         const images = files.filter((file) => file.type.startsWith('image/'));
         const known = new Set(
             items.map(
@@ -212,6 +225,7 @@ export default function PhotoImport({ date, manifests }: Props) {
                     takenAt: time.takenAt,
                     timeFromCamera: time.fromCamera,
                     section: '',
+                    inboxId: inboxIds.get(file),
                     status: 'ready',
                 };
             }),
@@ -227,6 +241,55 @@ export default function PhotoImport({ date, manifests }: Props) {
     function onPick(event: ChangeEvent<HTMLInputElement>) {
         void addFiles(Array.from(event.target.files ?? []));
         event.target.value = '';
+    }
+
+    // Everything the depot helper has sent: fetched as ordinary files, so they
+    // are read and sorted exactly like photos dropped here.
+    async function loadInbox() {
+        setLoadingInbox(true);
+
+        try {
+            const { data } = await getJson<{ data: InboxEntry[] }>(
+                '/admin/photos/inbox',
+            );
+            const inboxIds = new Map<File, string>();
+            const files: File[] = [];
+            let next = 0;
+
+            const worker = async () => {
+                while (next < data.length) {
+                    const entry = data[next++];
+                    const response = await fetch(entry.url, {
+                        credentials: 'same-origin',
+                    });
+                    const blob = await response.blob();
+                    const file = new File([blob], entry.name, {
+                        type: blob.type || 'image/jpeg',
+                        lastModified: entry.taken_at
+                            ? Date.parse(entry.taken_at)
+                            : Date.now(),
+                    });
+
+                    inboxIds.set(file, entry.id);
+                    files.push(file);
+                }
+            };
+
+            await Promise.all(Array.from({ length: 4 }, () => worker()));
+            await addFiles(files, inboxIds);
+        } catch {
+            toast.error('Could not load the depot photos. Try again.');
+        } finally {
+            setLoadingInbox(false);
+        }
+    }
+
+    function clearFromInbox(item: ImportItem) {
+        if (item.inboxId) {
+            void deleteJson(`/admin/photos/inbox/${item.inboxId}`).catch(
+                () => undefined,
+            );
+        }
     }
 
     function onDrop(event: DragEvent<HTMLElement>) {
@@ -273,6 +336,12 @@ export default function PhotoImport({ date, manifests }: Props) {
     }
 
     function removeItem(id: string) {
+        const item = items.find((candidate) => candidate.id === id);
+
+        if (item) {
+            clearFromInbox(item);
+        }
+
         setItems((current) => current.filter((item) => item.id !== id));
     }
 
@@ -383,6 +452,7 @@ export default function PhotoImport({ date, manifests }: Props) {
             const duplicate = response.data.duplicate;
 
             patchItem(item.id, { status: duplicate ? 'duplicate' : 'done' });
+            clearFromInbox(item);
 
             return duplicate ? 'duplicate' : 'added';
         } catch (error) {
@@ -435,7 +505,7 @@ export default function PhotoImport({ date, manifests }: Props) {
 
         setOutcomes(results);
         setSaving(false);
-        router.reload({ only: ['manifests'] });
+        router.reload({ only: ['manifests', 'inboxCount'] });
     }
 
     function changeDate(next: string) {
@@ -554,13 +624,45 @@ export default function PhotoImport({ date, manifests }: Props) {
                     className="hidden"
                     onChange={onPick}
                 />
-                <Button
-                    type="button"
-                    onClick={() => fileInput.current?.click()}
-                    disabled={locked}
-                >
-                    <ImagePlus /> Choose photos
-                </Button>
+                <input
+                    ref={folderInput}
+                    type="file"
+                    multiple
+                    className="hidden"
+                    onChange={onPick}
+                    // Not in React's types: lets the whole card or folder be chosen at once.
+                    {...{ webkitdirectory: '', directory: '' }}
+                />
+                <div className="flex flex-wrap justify-center gap-2">
+                    <Button
+                        type="button"
+                        onClick={() => folderInput.current?.click()}
+                        disabled={locked}
+                    >
+                        <FolderOpen /> Choose the card or folder
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => fileInput.current?.click()}
+                        disabled={locked}
+                    >
+                        <ImagePlus /> Choose photos
+                    </Button>
+                    {inboxCount > 0 && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => void loadInbox()}
+                            disabled={locked || loadingInbox}
+                        >
+                            <Inbox />
+                            {loadingInbox
+                                ? 'Loading…'
+                                : `Load ${inboxCount} from the depot folder`}
+                        </Button>
+                    )}
+                </div>
             </div>
 
             {outcomes && (
