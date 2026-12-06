@@ -66,6 +66,7 @@ import type { WarningPrompt } from '@/hooks/use-manifest-scanner';
 import { useManifestSummary } from '@/hooks/use-manifest-summary';
 import { useRelocateMismatched } from '@/hooks/use-relocate-mismatched';
 import { useSimpleMode } from '@/hooks/use-simple-mode';
+import { useUnitLabels } from '@/hooks/use-unit-labels';
 import { useUnitNoticeToasts } from '@/hooks/use-unit-notice-toasts';
 import {
     deleteJson,
@@ -130,6 +131,7 @@ export default function LoadingManifest({
 }: Props) {
     const { auth } = usePage().props;
     const [simpleMode, setSimpleMode] = useSimpleMode(auth.user.role ?? '');
+    const [unitLabels, setUnitLabels] = useUnitLabels();
     const [moreOpen, setMoreOpen] = useState(false);
     const scanner = useManifestScanner(manifest.id);
     const ibcFlag = useFlagIbc(manifest.id);
@@ -738,13 +740,19 @@ export default function LoadingManifest({
 
                     <DgPlacardBanner dgWeight={summary.dg_weight} />
 
-                    <ClashBanner summary={summary} />
-
-                    <UnitStrip
-                        segregation={summary.segregation}
-                        disabled={closed}
-                        onSelect={setLabelUnit}
+                    <ClashBanner
+                        summary={summary}
+                        labelsShown={unitLabels}
+                        onShowLabels={() => setUnitLabels(true)}
                     />
+
+                    {unitLabels && (
+                        <UnitStrip
+                            segregation={summary.segregation}
+                            disabled={closed}
+                            onSelect={setLabelUnit}
+                        />
+                    )}
 
                     <button
                         type="button"
@@ -1115,6 +1123,8 @@ export default function LoadingManifest({
                 movementSummaryHref={`/loading/manifests/${manifest.id}/movement-summary`}
                 simple={simpleMode}
                 onSimpleChange={setSimpleMode}
+                unitLabels={unitLabels}
+                onUnitLabelsChange={setUnitLabels}
             />
 
             <UnitLabelDialog

@@ -20,7 +20,7 @@ export default function UnitStrip({ segregation, disabled, onSelect }: Props) {
     return (
         <section
             aria-label="What is on each part of the trailer"
-            className="mb-4 grid gap-2"
+            className="mb-3 grid gap-2"
             style={{
                 gridTemplateColumns: `repeat(${segregation.units.length}, minmax(0, 1fr))`,
             }}
@@ -44,13 +44,13 @@ export default function UnitStrip({ segregation, disabled, onSelect }: Props) {
                                 : unit.categories.map((c) => c.label).join(', ')
                         }. Tap to change.`}
                         className={cn(
-                            'flex min-h-20 flex-col gap-2 rounded-2xl border bg-card p-3 text-left transition active:scale-[0.98] disabled:opacity-60',
+                            'flex min-h-14 items-center gap-3 rounded-xl border bg-card px-3 py-2 text-left transition active:scale-[0.98] disabled:opacity-60',
                             clashing
                                 ? 'border-destructive bg-destructive/10 ring-2 ring-destructive'
                                 : 'hover:border-primary',
                         )}
                     >
-                        <span className="flex items-center justify-between">
+                        <span className="flex shrink-0 items-center">
                             <span
                                 className={cn(
                                     'flex size-8 items-center justify-center rounded-lg text-sm font-bold',
@@ -61,15 +61,14 @@ export default function UnitStrip({ segregation, disabled, onSelect }: Props) {
                             >
                                 {unit.name}
                             </span>
-                            <Pencil className="size-4 text-muted-foreground" />
                         </span>
 
                         {unit.categories.length === 0 ? (
-                            <span className="text-sm text-muted-foreground">
+                            <span className="min-w-0 flex-1 text-sm text-muted-foreground">
                                 Tap to label
                             </span>
                         ) : (
-                            <span className="flex flex-wrap items-center gap-2">
+                            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
                                 {unit.categories.map((category) => (
                                     <span
                                         key={category.key}
@@ -87,6 +86,7 @@ export default function UnitStrip({ segregation, disabled, onSelect }: Props) {
                                 ))}
                             </span>
                         )}
+                        <Pencil className="size-4 shrink-0 text-muted-foreground" />
                     </button>
                 );
             })}

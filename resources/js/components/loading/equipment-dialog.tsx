@@ -30,7 +30,7 @@ export default function EquipmentDialog({
 }: Props) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90svh] overflow-y-auto">
+            <DialogContent className="max-h-[96dvh] overflow-y-auto sm:max-w-3xl">
                 <DialogHeader>
                     <DialogTitle className="text-xl">Equipment</DialogTitle>
                     <DialogDescription>
@@ -39,7 +39,7 @@ export default function EquipmentDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="grid gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                     {items.map((item) => (
                         <Stepper
                             key={item.key}

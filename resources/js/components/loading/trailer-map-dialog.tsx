@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, ShieldCheck, Truck } from 'lucide-react';
 import { useState } from 'react';
 import DgDiamond from '@/components/loading/dg-diamond';
 import { Button } from '@/components/ui/button';
@@ -6,7 +6,6 @@ import {
     Dialog,
     DialogContent,
     DialogDescription,
-    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '@/components/ui/dialog';
@@ -45,8 +44,11 @@ type Props = {
 };
 
 const SIDES: TrailerPosition['side'][] = ['D', 'P'];
-// Top first, so the map reads like looking at a stack from the side.
-const LEVELS: TrailerPosition['level'][] = [2, 1];
+// The top deck first, so the map reads like looking at the trailer from the side.
+const DECKS: { level: TrailerPosition['level']; name: string }[] = [
+    { level: 2, name: 'Top' },
+    { level: 1, name: 'Floor' },
+];
 
 function samePosition(a: TrailerPosition | null, b: TrailerPosition): boolean {
     return (
@@ -109,17 +111,19 @@ export default function TrailerMapDialog({
         }
     }
 
+    const cell = unitCount >= 3 ? 'h-8' : 'h-10';
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-4xl">
+            <DialogContent className="max-h-[98dvh] gap-3 p-4 sm:max-w-6xl sm:p-5">
                 <DialogHeader>
                     {justLoaded ? (
-                        <div className="flex items-center gap-4">
-                            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
-                                <Check className="size-9" strokeWidth={3} />
+                        <div className="flex items-center gap-4 pr-8">
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-success text-success-foreground">
+                                <Check className="size-8" strokeWidth={3} />
                             </span>
                             <div className="min-w-0 text-left">
-                                <DialogTitle className="text-2xl">
+                                <DialogTitle className="text-xl">
                                     Dangerous goods loaded
                                 </DialogTitle>
                                 <DialogDescription className="text-base">
@@ -128,7 +132,7 @@ export default function TrailerMapDialog({
                                     {' · '}Tap where it sits on the trailer.
                                 </DialogDescription>
                             </div>
-                            <DgDiamond cls={justLoaded.dg_class} size={64} />
+                            <DgDiamond cls={justLoaded.dg_class} size={56} />
                         </div>
                     ) : (
                         <>
@@ -136,19 +140,21 @@ export default function TrailerMapDialog({
                                 Dangerous goods on this trailer
                             </DialogTitle>
                             <DialogDescription>
-                                Select an item, then tap its position.
+                                Pick an item on the right, then tap its spot.
                             </DialogDescription>
                         </>
                     )}
                 </DialogHeader>
 
-                <div className="space-y-6">
-                    <div>
-                        <p className="mb-2 flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                            Front of vehicle <ArrowRight className="size-3" />
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
+                    <div className="min-w-0">
+                        <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                            <Truck className="size-4" />
+                            Front of vehicle
+                            <ArrowRight className="size-3.5" />
                         </p>
 
-                        <div className="space-y-3">
+                        <div className="space-y-2">
                             {trailer.rows.map((rowCount, unitIndex) => {
                                 const rows = Array.from(
                                     { length: rowCount },
@@ -160,35 +166,26 @@ export default function TrailerMapDialog({
                                         key={unitIndex}
                                         className="rounded-xl border bg-muted/40 p-2"
                                     >
-                                        <p className="mb-1 text-xs font-semibold">
+                                        <p className="mb-1 text-xs font-bold">
                                             {unitName(unitCount, unitIndex)}
                                         </p>
 
-                                        <div className="overflow-x-auto pb-1">
+                                        <div className="overflow-x-auto">
                                             <div
-                                                className="grid items-center gap-1"
+                                                className="grid min-w-[26rem] items-stretch gap-x-1 gap-y-0.5"
                                                 style={{
-                                                    gridTemplateColumns: `3rem repeat(${rowCount}, 3.5rem)`,
+                                                    gridTemplateColumns: `2.75rem 1.25rem repeat(${rowCount}, minmax(0, 1fr))`,
                                                 }}
                                             >
-                                                <span />
-                                                {rows.map((row) => (
-                                                    <span
-                                                        key={row}
-                                                        className="text-center text-[10px] text-muted-foreground tabular-nums"
-                                                    >
-                                                        {row}
-                                                    </span>
-                                                ))}
-
-                                                {SIDES.map((side) => (
-                                                    <SideLane
-                                                        key={side}
-                                                        side={side}
+                                                {DECKS.map((deck) => (
+                                                    <Deck
+                                                        key={deck.level}
+                                                        deck={deck}
                                                         unit={unitIndex + 1}
                                                         rows={rows}
                                                         items={items}
                                                         active={active}
+                                                        cell={cell}
                                                         disabled={
                                                             saving || !active
                                                         }
@@ -210,13 +207,19 @@ export default function TrailerMapDialog({
                         )}
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="flex min-w-0 flex-col gap-3">
+                        {!active && (
+                            <p className="rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
+                                No item picked yet.
+                            </p>
+                        )}
+
                         {active && (
                             <div className="rounded-2xl border-2 border-primary bg-primary/5 p-3">
                                 <div className="flex items-center gap-3">
                                     <DgDiamond
                                         cls={active.dg_class}
-                                        size={48}
+                                        size={44}
                                     />
                                     <div className="min-w-0">
                                         <p className="font-semibold">
@@ -233,49 +236,62 @@ export default function TrailerMapDialog({
                                     </div>
                                 </div>
 
-                                <p className="mt-2 text-sm font-medium">
+                                <p
+                                    className={cn(
+                                        'mt-2 rounded-lg px-2 py-1 text-sm font-semibold',
+                                        active.position
+                                            ? 'bg-success/15 text-success'
+                                            : 'bg-warning/25 text-warning-foreground',
+                                    )}
+                                >
                                     {active.position
                                         ? positionLabel(
                                               unitCount,
                                               active.position,
                                           )
-                                        : 'Not placed yet'}
+                                        : 'Not placed yet: tap a spot on the map'}
                                 </p>
 
-                                {active.verified ? (
-                                    <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-success">
-                                        <ShieldCheck className="size-4 shrink-0" />
-                                        Verified by {active.verified_by}
-                                    </p>
-                                ) : (
-                                    canVerify && (
-                                        <Button
-                                            variant="success"
-                                            className="mt-2 h-10 rounded-xl"
-                                            disabled={verifying}
-                                            onClick={() => void verify(active)}
-                                        >
-                                            <ShieldCheck />
-                                            Verify DG
-                                        </Button>
-                                    )
-                                )}
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {active.verified ? (
+                                        <p className="flex items-center gap-1.5 text-sm font-medium text-success">
+                                            <ShieldCheck className="size-4 shrink-0" />
+                                            Verified by {active.verified_by}
+                                        </p>
+                                    ) : (
+                                        canVerify && (
+                                            <Button
+                                                variant="success"
+                                                className="h-10 rounded-xl"
+                                                disabled={verifying}
+                                                onClick={() =>
+                                                    void verify(active)
+                                                }
+                                            >
+                                                <ShieldCheck />
+                                                Verify DG
+                                            </Button>
+                                        )
+                                    )}
 
-                                {active.position && (
-                                    <Button
-                                        variant="outline"
-                                        className="mt-2 ml-2 h-10 rounded-xl"
-                                        disabled={saving}
-                                        onClick={() => void save(active, null)}
-                                    >
-                                        Clear position
-                                    </Button>
-                                )}
+                                    {active.position && (
+                                        <Button
+                                            variant="outline"
+                                            className="h-10 rounded-xl"
+                                            disabled={saving}
+                                            onClick={() =>
+                                                void save(active, null)
+                                            }
+                                        >
+                                            Clear position
+                                        </Button>
+                                    )}
+                                </div>
                             </div>
                         )}
 
                         {items.length > 1 && (
-                            <ul className="max-h-60 space-y-1.5 overflow-y-auto">
+                            <ul className="max-h-44 space-y-1.5 overflow-y-auto">
                                 {items.map((item) => (
                                     <li key={item.id}>
                                         <button
@@ -287,14 +303,14 @@ export default function TrailerMapDialog({
                                                 item.id === active?.id
                                             }
                                             className={cn(
-                                                'flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-left',
+                                                'flex w-full items-center gap-3 rounded-xl border px-3 py-1.5 text-left',
                                                 item.id === active?.id &&
                                                     'border-primary bg-primary/5',
                                             )}
                                         >
                                             <DgDiamond
                                                 cls={item.dg_class}
-                                                size={30}
+                                                size={28}
                                             />
                                             <span className="min-w-0 flex-1">
                                                 <span className="block truncate font-mono text-xs">
@@ -302,7 +318,7 @@ export default function TrailerMapDialog({
                                                 </span>
                                                 <span
                                                     className={cn(
-                                                        'block text-xs',
+                                                        'block truncate text-xs',
                                                         item.position
                                                             ? 'text-muted-foreground'
                                                             : 'font-semibold text-warning-foreground',
@@ -324,119 +340,184 @@ export default function TrailerMapDialog({
                                 ))}
                             </ul>
                         )}
+
+                        <div className="mt-auto space-y-3 pt-1">
+                            <label className="flex cursor-pointer items-center gap-3 text-sm">
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={autoOpen}
+                                    onClick={() => onAutoOpenChange(!autoOpen)}
+                                    className={cn(
+                                        'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
+                                        autoOpen ? 'bg-primary' : 'bg-muted',
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            'absolute top-0.5 left-0.5 size-4.5 rounded-full bg-background shadow transition-transform',
+                                            autoOpen && 'translate-x-5',
+                                        )}
+                                    />
+                                </button>
+                                <span className="leading-tight">
+                                    Open by itself after scanning DG
+                                    <span className="block text-xs text-muted-foreground">
+                                        Off: use the DG tile instead.
+                                    </span>
+                                </span>
+                            </label>
+
+                            <Button
+                                size="touch"
+                                className="w-full"
+                                variant={justLoaded ? 'outline' : 'default'}
+                                onClick={() => onOpenChange(false)}
+                            >
+                                {justLoaded ? 'Skip for now' : 'Done'}
+                            </Button>
+                        </div>
                     </div>
                 </div>
-
-                <DialogFooter className="items-center sm:justify-between">
-                    <label className="flex cursor-pointer items-center gap-3 text-sm">
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={autoOpen}
-                            onClick={() => onAutoOpenChange(!autoOpen)}
-                            className={cn(
-                                'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-                                autoOpen ? 'bg-primary' : 'bg-muted',
-                            )}
-                        >
-                            <span
-                                className={cn(
-                                    'absolute top-0.5 left-0.5 size-4.5 rounded-full bg-background shadow transition-transform',
-                                    autoOpen && 'translate-x-5',
-                                )}
-                            />
-                        </button>
-                        <span>
-                            Open by itself after scanning DG
-                            <span className="block text-xs text-muted-foreground">
-                                Off: use the DG tile to place pallets.
-                            </span>
-                        </span>
-                    </label>
-                    <Button
-                        size="touch"
-                        variant={justLoaded ? 'outline' : 'default'}
-                        onClick={() => onOpenChange(false)}
-                    >
-                        {justLoaded ? 'Skip for now' : 'Done'}
-                    </Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     );
 }
 
-// One side (driver or passenger) of one unit, running the full length of the
-// trailer left to right - a lane a loader can read straight across instead
-// of hunting through a tall list of rows.
-function SideLane({
-    side,
+// One deck (top or floor) of one trailer unit: a lane for each side, running
+// the full length left to right, with the row number on every spot so a loader
+// never has to count along from the front.
+function Deck({
+    deck,
     unit,
     rows,
     items,
     active,
+    cell,
     disabled,
     onTap,
 }: {
-    side: TrailerPosition['side'];
+    deck: { level: TrailerPosition['level']; name: string };
     unit: number;
     rows: number[];
     items: DgItem[];
     active: DgItem | null;
+    cell: string;
     disabled: boolean;
     onTap: (position: TrailerPosition) => void;
 }) {
     return (
         <>
-            <span className="text-[10px] font-medium text-muted-foreground uppercase">
-                {side === 'D' ? 'Driver' : 'Pass.'}
+            <span
+                className={cn(
+                    'row-span-2 flex items-center justify-center rounded-md text-[11px] font-bold tracking-wide uppercase',
+                    deck.level === 2
+                        ? 'bg-primary/15 text-primary'
+                        : 'bg-foreground/10 text-foreground/70',
+                )}
+            >
+                {deck.name}
             </span>
 
-            {rows.map((row) => (
-                <div key={row} className="flex flex-col gap-0.5">
-                    {LEVELS.map((level) => {
-                        const position: TrailerPosition = {
-                            unit,
-                            row,
-                            side,
-                            level,
-                        };
-                        const occupant = items.find((item) =>
-                            samePosition(item.position, position),
-                        );
-                        const isActive =
-                            occupant !== undefined &&
-                            occupant.id === active?.id;
-
-                        return (
-                            <button
-                                key={level}
-                                type="button"
-                                disabled={disabled && !occupant}
-                                onClick={() => onTap(position)}
-                                aria-label={`Row ${row}, ${sideName(side)}, ${levelName(level)}${occupant ? `, class ${occupant.dg_class}` : ''}`}
-                                className={cn(
-                                    'flex items-center justify-center rounded-md border text-[9px] text-muted-foreground transition-colors',
-                                    level === 2 ? 'h-7 border-dashed' : 'h-9',
-                                    occupant
-                                        ? 'bg-card'
-                                        : 'bg-card/60 hover:border-primary hover:bg-primary/10 disabled:opacity-50',
-                                    isActive && 'ring-2 ring-primary',
-                                )}
-                            >
-                                {occupant ? (
-                                    <DgDiamond
-                                        cls={occupant.dg_class}
-                                        size={level === 2 ? 20 : 24}
-                                    />
-                                ) : (
-                                    levelName(level)
-                                )}
-                            </button>
-                        );
-                    })}
-                </div>
+            {SIDES.map((side) => (
+                <Lane
+                    key={side}
+                    deck={deck}
+                    side={side}
+                    unit={unit}
+                    rows={rows}
+                    items={items}
+                    active={active}
+                    cell={cell}
+                    disabled={disabled}
+                    onTap={onTap}
+                />
             ))}
+        </>
+    );
+}
+
+function Lane({
+    deck,
+    side,
+    unit,
+    rows,
+    items,
+    active,
+    cell,
+    disabled,
+    onTap,
+}: {
+    deck: { level: TrailerPosition['level']; name: string };
+    side: TrailerPosition['side'];
+    unit: number;
+    rows: number[];
+    items: DgItem[];
+    active: DgItem | null;
+    cell: string;
+    disabled: boolean;
+    onTap: (position: TrailerPosition) => void;
+}) {
+    return (
+        <>
+            <span
+                className="flex items-center justify-center text-[11px] font-bold text-muted-foreground"
+                title={sideName(side)}
+            >
+                {side}
+            </span>
+
+            {rows.map((row) => {
+                const position: TrailerPosition = {
+                    unit,
+                    row,
+                    side,
+                    level: deck.level,
+                };
+                const occupant = items.find((item) =>
+                    samePosition(item.position, position),
+                );
+                const isActive =
+                    occupant !== undefined && occupant.id === active?.id;
+                // An unplaced pick is waiting for a spot: invite the tap.
+                const inviting = !occupant && active !== null && !disabled;
+
+                return (
+                    <button
+                        key={row}
+                        type="button"
+                        disabled={disabled && !occupant}
+                        onClick={() => onTap(position)}
+                        aria-label={`Row ${row}, ${sideName(side)}, ${deck.name.toLowerCase()} deck${occupant ? `, class ${occupant.dg_class}` : ', empty'}`}
+                        className={cn(
+                            'relative flex items-center justify-center rounded-lg border-2 transition-colors',
+                            cell,
+                            occupant
+                                ? 'border-border bg-card'
+                                : 'border-dashed bg-card/50',
+                            inviting &&
+                                'border-primary/50 bg-primary/5 hover:bg-primary/20',
+                            !occupant && disabled && 'opacity-60',
+                            isActive &&
+                                'border-solid border-primary bg-primary/10 ring-2 ring-primary',
+                        )}
+                    >
+                        <span
+                            className={cn(
+                                'font-bold tabular-nums',
+                                occupant
+                                    ? 'absolute top-0.5 left-1 text-[10px] text-muted-foreground'
+                                    : 'text-sm text-muted-foreground',
+                            )}
+                        >
+                            {row}
+                        </span>
+                        {occupant && (
+                            <DgDiamond cls={occupant.dg_class} size={24} />
+                        )}
+                    </button>
+                );
+            })}
         </>
     );
 }
