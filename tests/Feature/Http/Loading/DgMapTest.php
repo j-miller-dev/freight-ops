@@ -40,7 +40,7 @@ it('puts the map in the manifest pack, ready once the manifest is closed', funct
     $scaler = User::factory()->scaler()->create();
     $open = dgMapManifest('open');
     $closed = dgMapManifest('closed');
-    $find = fn (array $documents) => collect($documents)->firstWhere('key', 'dg_map');
+    $find = fn ($documents) => collect($documents)->firstWhere('key', 'dg_map');
 
     $this->actingAs($scaler)->get(route('admin.manifests.paperwork', $open))
         ->assertInertia(fn (Assert $page) => $page->where('paperwork.documents', fn ($documents) => $find($documents)['ready'] === false));
