@@ -4,6 +4,16 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
+        {{-- Link previews (a message, chat or email) read the server HTML, not the React page, so a page that is shared as a link sets these here. --}}
+        @isset($meta)
+            <meta name="description" content="{{ $meta['description'] }}">
+            <meta property="og:type" content="website">
+            <meta property="og:title" content="{{ $meta['title'] }}">
+            <meta property="og:description" content="{{ $meta['description'] }}">
+            <meta property="og:image" content="{{ $meta['image'] }}">
+            <meta name="twitter:card" content="summary_large_image">
+        @endisset
+
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {

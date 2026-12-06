@@ -83,7 +83,11 @@ use Laravel\Fortify\Features;
 Route::get('/', HomeController::class)->name('home');
 
 // A public, send-it-as-a-link overview of the app. No sign-in, no data.
-Route::inertia('overview', 'overview')->name('overview');
+Route::get('overview', fn () => Inertia::render('overview')->withViewData(['meta' => [
+    'title' => 'freightOps: paperless freight operations',
+    'description' => 'Freight operations on a tablet. Trailer paperwork without the walk to the office, must-travel freight that gets chased, dangerous goods placed precisely, and trailer photos sorted for you.',
+    'image' => url('/landing/preview.jpg'),
+]]))->name('overview');
 
 // A phone opens this from a QR code to add photos to one trailer or pallet.
 // Looking is open (it only says whether the link is good); uploading needs sign-in.
