@@ -24,7 +24,7 @@ export default function LoadingDestinations({ destinations }: Props) {
 
             {destinations.length === 0 ? (
                 <p className="py-12 text-center text-muted-foreground">
-                    No destinations are available.
+                    No trailers are open to load today.
                 </p>
             ) : (
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

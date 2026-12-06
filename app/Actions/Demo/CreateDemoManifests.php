@@ -26,6 +26,9 @@ use Random\Randomizer;
  */
 class CreateDemoManifests
 {
+    /** A tester should always find a few trailers to load, even if others were closed. */
+    private const MIN_OPEN = 4;
+
     /**
      * @param  array{home: Depot, depots: array<string, Depot>, trailers: list<Trailer>, loader: User}  $yard
      * @return int how many manifests were created
@@ -80,9 +83,48 @@ class CreateDemoManifests
             $created++;
         }
 
+        $created += $this->keepSomeOpen($yard, $serviceDate);
+
         $this->tidyOldDays($serviceDate);
 
         return $created;
+    }
+
+    /**
+     * @param  array{home: Depot, depots: array<string, Depot>, trailers: list<Trailer>}  $yard
+     */
+    private function keepSomeOpen(array $yard, CarbonImmutable $serviceDate): int
+    {
+        $open = Manifest::query()->where('status', 'open')->whereDate('service_date', $serviceDate)->count();
+        $places = ['SYD', 'BNE', 'ADL', 'CBR'];
+        $date = $serviceDate->format('ymd');
+        $added = 0;
+
+        for ($number = 1; $open + $added < self::MIN_OPEN; $number++) {
+            $code = $places[($number - 1) % count($places)];
+            $manifest = Manifest::query()->firstOrNew(['source' => 'demo', 'external_id' => "demo-{$date}-extra-{$number}"]);
+
+            if ($manifest->exists) {
+                continue;
+            }
+
+            $manifest->forceFill([
+                'depot_id' => $yard['home']->getKey(),
+                'trailer_id' => $yard['trailers'][$number % count($yard['trailers'])]->getKey(),
+                'manifest_number' => sprintf('%s-%s-%s-%d', $yard['home']->code, $code, $date, 50 + $number),
+                'service_date' => $serviceDate->toDateString(),
+                'departs_at' => $this->departure($serviceDate, 1, 1, $code),
+                'status' => 'open',
+                'trailer_label' => "{$code} FreightOps extra {$number}",
+                'trailer_type' => TrailerType::BDouble,
+                'source_updated_at' => now(),
+                'last_synced_at' => now(),
+            ])->save();
+            $manifest->destinations()->attach($yard['depots'][$code]->getKey(), ['is_primary' => true]);
+            $added++;
+        }
+
+        return $added;
     }
 
     private function seededSydneyDay(CarbonImmutable $serviceDate): bool

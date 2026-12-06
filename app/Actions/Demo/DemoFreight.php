@@ -2,11 +2,19 @@
 
 namespace App\Actions\Demo;
 
+use App\Actions\Unload\MoveHandlingUnit;
 use App\Enums\HandlingUnitStatus;
+use App\Enums\LocationType;
 use App\Models\Consignment;
 use App\Models\Depot;
 use App\Models\HandlingUnit;
+use App\Models\Manifest;
+use App\Models\MustTravel;
+use App\Models\User;
 use App\Support\Demo\DemoNetwork;
+use App\Support\Unload\BayDirector;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Random\Randomizer;
 
 /**
@@ -31,13 +39,105 @@ class DemoFreight
         return $connote;
     }
 
+    /** Dangerous goods a sender ships: class, UN number, proper shipping name. */
+    private const DANGEROUS = [
+        'Summit Pool & Garden' => ['5.1', 'UN1748', 'CALCIUM HYPOCHLORITE, DRY'],
+        'Apex Auto Parts' => ['2.1', 'UN1950', 'AEROSOLS, FLAMMABLE'],
+    ];
+
+    /** Keep this many must travels still to load, so the feature can be tried. */
+    private const MUST_TRAVELS = 5;
+
+    public function __construct(
+        private readonly BayDirector $director,
+        private readonly MoveHandlingUnit $move,
+    ) {}
+
     /**
-     * @param  array{depots: array<string, Depot>}  $yard
-     * @return array{pending: int}
+     * @param  array{depots: array<string, Depot>, loader: User}  $yard
+     * @return array{pending: int, arrived: int}
      */
-    public function handle(array $yard): array
+    public function handle(array $yard, CarbonImmutable $now, CarbonImmutable $day): array
     {
-        return ['pending' => $this->topUpPending($yard, new Randomizer)];
+        $random = new Randomizer;
+        $result = [
+            'pending' => $this->topUpPending($yard, $random),
+            'arrived' => $this->topUpBays($yard, $now, $day, $random),
+        ];
+        $this->keepSomeMustTravels($now);
+
+        return $result;
+    }
+
+    /**
+     * Freight that came in over the last day and is sitting in the bay of every
+     * place with a trailer to load today.
+     *
+     * @param  array{depots: array<string, Depot>, loader: User}  $yard
+     */
+    private function topUpBays(array $yard, CarbonImmutable $now, CarbonImmutable $day, Randomizer $random): int
+    {
+        $added = 0;
+
+        foreach ($yard['depots'] as $code => $depot) {
+            $leaving = Manifest::query()
+                ->where('status', 'open')
+                ->whereDate('service_date', $day)
+                ->whereHas('destinations', fn ($query) => $query->whereKey($depot->getKey()))
+                ->exists();
+
+            if (! $leaving) {
+                continue;
+            }
+
+            $inBay = HandlingUnit::query()
+                ->doesntHave('manifestItem')
+                ->whereHas('currentLocation', fn ($location) => $location->where('type', LocationType::Bay))
+                ->whereHas('consignment', fn ($query) => $query->where('destination_depot_id', $depot->getKey()))
+                ->count();
+            $missing = DemoNetwork::freightTarget($code) - $inBay;
+
+            while ($missing > 0) {
+                $pieces = min($missing, $random->getInt(1, 4));
+                $arrived = $now->subMinutes($random->getInt(30, 20 * 60));
+
+                foreach ($this->consignment($depot, $pieces, self::SENDERS[$random->getInt(0, count(self::SENDERS) - 1)], $random) as $pallet) {
+                    $this->move->handle($pallet, $this->director->direct($pallet), $yard['loader'], (string) Str::uuid(), $arrived);
+                }
+
+                $missing -= $pieces;
+                $added += $pieces;
+            }
+        }
+
+        return $added;
+    }
+
+    private function keepSomeMustTravels(CarbonImmutable $now): void
+    {
+        $waiting = fn ($unit) => $unit->doesntHave('manifestItem');
+        $missing = self::MUST_TRAVELS - MustTravel::query()->whereHas('consignment.handlingUnits', $waiting)->count();
+        $addedBy = User::query()->where('username', config('freight.demo_login.username'))->value('id');
+
+        if ($missing <= 0 || $addedBy === null) {
+            return;
+        }
+
+        Consignment::query()
+            ->whereNotIn('connote_number', MustTravel::query()->select('connote_number'))
+            ->whereHas('handlingUnits', fn ($unit) => $unit
+                ->doesntHave('manifestItem')
+                ->whereHas('currentLocation', fn ($location) => $location->where('type', LocationType::Bay)))
+            // Sydney first: it always has the most trailers to load.
+            ->orderByRaw('destination_depot_id = ? desc', [Depot::query()->where('code', 'SYD')->value('id')])
+            ->inRandomOrder()
+            ->limit($missing)
+            ->pluck('connote_number')
+            ->each(fn (string $connote) => (new MustTravel)->forceFill([
+                'connote_number' => $connote,
+                'added_by' => $addedBy,
+                'created_at' => $now,
+            ])->save());
     }
 
     /**
@@ -70,7 +170,10 @@ class DemoFreight
         return $added;
     }
 
-    private function consignment(Depot $destination, int $pieces, string $sender, Randomizer $random): void
+    /**
+     * @return list<HandlingUnit>
+     */
+    private function consignment(Depot $destination, int $pieces, string $sender, Randomizer $random): array
     {
         $connote = self::connote($destination->code, $random);
         $consignment = Consignment::query()->create([
@@ -82,6 +185,9 @@ class DemoFreight
             'service_code' => ['STANDARD', 'STANDARD', 'ECONOMY', 'EXPRESS'][$random->getInt(0, 3)],
         ]);
 
+        $pallets = [];
+        $dangerous = self::DANGEROUS[$sender] ?? null;
+
         foreach (range(1, $pieces) as $piece) {
             $pallet = new HandlingUnit;
             $pallet->forceFill([
@@ -91,7 +197,13 @@ class DemoFreight
                 'weight_kg' => $random->getInt(40, 900),
                 'is_food' => in_array($sender, ['Evergreen Produce Co', 'Bluegum Beverages'], true),
                 'current_status' => HandlingUnitStatus::Pending,
+                'dg_class' => $dangerous[0] ?? null,
+                'un_number' => $dangerous[1] ?? null,
+                'proper_shipping_name' => $dangerous[2] ?? null,
             ])->save();
+            $pallets[] = $pallet;
         }
+
+        return $pallets;
     }
 }

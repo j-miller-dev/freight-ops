@@ -23,7 +23,8 @@ class RefreshDemoDataCommand extends Command
         $result = $refresh->handle(CarbonImmutable::now());
 
         $this->info("{$result['manifests']} manifest(s) created.");
-        $this->info("{$result['pending']} pallet(s) added to load.");
+        $this->info("{$result['pending']} pallet(s) added to load, {$result['arrived']} arrived in the bays.");
+        $this->info("{$result['closed']} old trailer(s) closed, {$result['shipped']} old pallet(s) sent on their way.");
 
         return self::SUCCESS;
     }

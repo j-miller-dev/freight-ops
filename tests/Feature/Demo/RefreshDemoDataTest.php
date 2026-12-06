@@ -1,15 +1,18 @@
 <?php
 
+use App\Actions\Demo\MoveDemoFreight;
 use App\Enums\HandlingUnitStatus;
 use App\Enums\LocationType;
 use App\Models\Depot;
 use App\Models\HandlingUnit;
 use App\Models\Location;
 use App\Models\Manifest;
+use App\Models\MustTravel;
 use App\Models\User;
 use App\Support\Demo\DemoNetwork;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -123,6 +126,42 @@ it('has weekend trailers for someone testing on a Saturday', function () {
     demoAt('2026-12-05 10:00'); // Saturday
 
     expect(demoCounts())->toEqualCanonicalizing(['SYD' => 2, 'BNE' => 2]);
+});
+
+it('does not let freight or trailers pile up over a week', function () {
+    foreach (range(7, 14) as $day) {
+        demoAt(sprintf('2026-12-%02d 10:00', $day));
+    }
+
+    $oldest = DB::table('handling_units')
+        ->join('operational_events', 'operational_events.handling_unit_id', '=', 'handling_units.id')
+        ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('manifest_items')->whereColumn('manifest_items.handling_unit_id', 'handling_units.id'))
+        ->min('operational_events.occurred_at');
+
+    expect(CarbonImmutable::parse($oldest)->diffInHours(now()))->toBeLessThanOrEqual(MoveDemoFreight::MAX_HOURS)
+        ->and(Manifest::query()->where('status', 'open')->whereDate('service_date', '<', '2026-12-13')->count())->toBe(0)
+        ->and(MustTravel::query()->count())->toBeGreaterThanOrEqual(5);
+});
+
+it('tops the day back up when testers have closed every trailer, weekends too', function () {
+    demoAt('2026-12-12 10:00'); // Saturday
+    Manifest::query()->update(['status' => 'closed']);
+
+    demoAt('2026-12-12 11:00');
+
+    expect(Manifest::query()->where('status', 'open')->count())->toBe(4);
+});
+
+it('runs pallets left in a retired holding lane to their bay', function () {
+    demoAt('2026-12-07 10:00');
+    $pallet = HandlingUnit::query()->whereNotNull('current_location_id')->doesntHave('manifestItem')->firstOrFail();
+    $bay = $pallet->current_location_id;
+    $lane = Location::factory()->create(['depot_id' => Depot::query()->where('code', 'MEL')->value('id'), 'type' => LocationType::HoldingArea, 'is_active' => false]);
+    $pallet->forceFill(['current_location_id' => $lane->getKey()])->save();
+
+    demoAt('2026-12-07 11:00');
+
+    expect($pallet->refresh()->current_location_id)->toBe($bay);
 });
 
 it('refuses to run on a live site unless told to', function () {

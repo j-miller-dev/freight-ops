@@ -71,6 +71,9 @@ export default function Unload() {
                     <div className="flex gap-2">
                         <Input
                             id="barcode"
+                            // A scan field, not a login: keep password managers off it.
+                            data-1p-ignore
+                            data-lpignore="true"
                             ref={inputRef}
                             value={runner.barcode}
                             onChange={(event) =>
