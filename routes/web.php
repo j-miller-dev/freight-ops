@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DestroyCustomerFlagController;
 use App\Http\Controllers\Admin\DestroyManifestSealsController;
 use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
 use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\ShowAdminManifestController;
 use App\Http\Controllers\Admin\ShowAdminTrailerPhotoController;
 use App\Http\Controllers\Admin\ShowAdminYardMapController;
 use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
+use App\Http\Controllers\Admin\ShowCustomerFlagsController;
 use App\Http\Controllers\Admin\ShowHandlingUnitPhotoController;
 use App\Http\Controllers\Admin\ShowManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
@@ -22,6 +24,7 @@ use App\Http\Controllers\Admin\ShowPhotoInboxFileController;
 use App\Http\Controllers\Admin\ShowSealsController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
 use App\Http\Controllers\Admin\StoreBulkTrailerPhotoController;
+use App\Http\Controllers\Admin\StoreCustomerFlagController;
 use App\Http\Controllers\Admin\StoreSealBatchesController;
 use App\Http\Controllers\Admin\StoreYardLocationController;
 use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
@@ -262,6 +265,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/connotes', ShowConnoteReconciliationController::class)->name('admin.connotes');
     Route::post('admin/connotes/search', SearchConnotesController::class)->name('admin.connotes.search');
 
+    Route::get('admin/flags', ShowCustomerFlagsController::class)->name('admin.flags');
+    Route::post('admin/flags', StoreCustomerFlagController::class)->name('admin.flags.store');
+    Route::delete('admin/flags/{customerFlag}', DestroyCustomerFlagController::class)->name('admin.flags.destroy');
     Route::get('admin/seals', ShowSealsController::class)->name('admin.seals');
     Route::post('admin/seals', StoreSealBatchesController::class)->name('admin.seals.store');
     Route::patch('admin/seals/{seal}', UpdateSealController::class)->name('admin.seals.update');

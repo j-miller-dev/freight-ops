@@ -53,6 +53,14 @@ return [
 
     'demo_data' => (bool) env('FREIGHT_DEMO_DATA', false),
 
+    // How long freight may wait in the depot before it shows as overdue, by the
+    // customer's flag. An admin can set a different time for one customer.
+    'overdue_after_hours' => [
+        'priority' => 6,
+        'standard' => 24,
+        'can_wait' => 48,
+    ],
+
     // The sign-ins shown on the login page of a demo deployment: a loader on a
     // tablet, and a scaler who can try everything else.
     // The scaler login must stay second: demo freight is recorded against it.

@@ -1,4 +1,4 @@
-import { Apple, RefreshCw } from 'lucide-react';
+import { Apple, Clock, RefreshCw, Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import DgDiamond from '@/components/loading/dg-diamond';
@@ -69,6 +69,21 @@ function Row({ row }: { row: NextUpRow }) {
                     {row.must_travel && (
                         <span className="rounded-full bg-destructive px-2.5 py-0.5 text-xs font-black text-white">
                             MUST TRAVEL
+                        </span>
+                    )}
+                    {row.customer_flag === 'priority' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                            <Star className="size-3" /> Priority
+                        </span>
+                    )}
+                    {row.customer_flag === 'can_wait' && (
+                        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-200">
+                            Can wait
+                        </span>
+                    )}
+                    {row.overdue && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive px-2.5 py-0.5 text-xs font-bold text-white">
+                            <Clock className="size-3" /> Overdue
                         </span>
                     )}
                     {row.dg_classes.map((cls) => (

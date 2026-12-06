@@ -19,5 +19,7 @@ final readonly class PriorityFacts
         public int $onOtherTrailers,
         // Minutes since the first piece was scanned into the depot.
         public ?int $minutesWaiting,
+        // The customer's flag: 'priority' or 'can_wait', or null for an ordinary customer.
+        public ?string $customerLevel = null,
     ) {}
 }

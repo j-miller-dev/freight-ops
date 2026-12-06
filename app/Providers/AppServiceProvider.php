@@ -41,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
             UserRole::trailerAlertRoles(),
             true,
         ));
+
+        // The same people who run the operations board decide who gets a priority flag.
+        Gate::define('manageCustomerFlags', fn (User $user): bool => in_array(
+            $user->role,
+            UserRole::trailerAlertRoles(),
+            true,
+        ));
     }
 
     /**
