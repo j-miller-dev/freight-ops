@@ -20,6 +20,8 @@ export type ImportItem = {
     // false when the camera left no time and the file's own date was used.
     timeFromCamera: boolean;
     section: string;
+    // Set when the photo came from the depot inbox, so it can be cleared once filed.
+    inboxId?: string;
     status: 'ready' | 'uploading' | 'done' | 'duplicate' | 'failed';
     error?: string;
 };
