@@ -1,11 +1,11 @@
 import {
     Bell,
-    Clock,
     Lock,
     OctagonAlert,
     Search,
     TriangleAlert,
     Truck,
+    Siren,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -44,7 +44,7 @@ const LOADER_STEPS: TourStep[] = [
         icon: Bell,
         title: 'Stay in the loop',
         description:
-            "If you're a scaler, supervisor or admin, the bell tells you the moment a trailer finishes, a holding lane goes overdue, or a loader raises an exception.",
+            "If you're a scaler, supervisor or admin, the bell tells you the moment a trailer finishes, a trailer fault is reported, or a loader raises an exception.",
     },
 ];
 
@@ -59,7 +59,7 @@ const OPERATIONS_STEPS: TourStep[] = [
         icon: Truck,
         title: 'Load PUD & Unload',
         description:
-            'The same scan-first workflow loaders use: load freight onto manifests, or receive it and get directed to a bay or holding lane.',
+            'The same scan-first workflow loaders use: load freight onto manifests, or receive it and get directed to a bay.',
     },
     {
         icon: Lock,
@@ -68,10 +68,10 @@ const OPERATIONS_STEPS: TourStep[] = [
             "Close a manifest once it's loaded. Outstanding consignments, unverified DG, or an unfinished loader sign-off warn but never block you, and the override is recorded.",
     },
     {
-        icon: Clock,
-        title: 'Lane Watch',
+        icon: Siren,
+        title: 'Must travel',
         description:
-            "Holding lanes show their own readiness - settled, an opportunity to catch a departing trailer, or overdue - and you're alerted the moment one needs attention.",
+            'Paste the connotes that have to go tonight. Loaders on those trailers are alerted, and anything nobody can find is listed for you to chase.',
     },
     {
         icon: Search,
@@ -83,7 +83,7 @@ const OPERATIONS_STEPS: TourStep[] = [
         icon: Bell,
         title: 'The bell has you covered',
         description:
-            'Trailers finishing, overdue lanes, loader-raised exceptions - all land here, the moment they happen.',
+            'Trailers finishing, trailer faults, loader-raised exceptions - all land here, the moment they happen.',
     },
 ];
 

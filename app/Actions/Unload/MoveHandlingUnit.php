@@ -16,8 +16,6 @@ use Illuminate\Support\Facades\DB;
 
 class MoveHandlingUnit
 {
-    public function __construct(private readonly CompleteReleaseRunItem $completeReleaseRunItem) {}
-
     /**
      * Drop a pallet in the bay it was directed to. The current location and the
      * immutable movement event are written in one transaction.
@@ -71,9 +69,7 @@ class MoveHandlingUnit
             $from = $locked->currentLocation;
 
             $locked->current_location_id = $direction->location->getKey();
-            $locked->current_status = $direction->isHolding
-                ? HandlingUnitStatus::Held
-                : HandlingUnitStatus::Staged;
+            $locked->current_status = HandlingUnitStatus::Staged;
             $locked->save();
 
             $event = new OperationalEvent;
@@ -89,17 +85,12 @@ class MoveHandlingUnit
                 'to_location_id' => $direction->location->getKey(),
                 'to_location_code' => $direction->location->code,
                 'reason' => $direction->reason,
-                'is_holding' => $direction->isHolding,
             ] + ($direction->suggested === null ? [] : [
-                'override_reason' => $direction->overrideReason ?? 'lane_full',
+                'override_reason' => $direction->overrideReason ?? 'other_bay',
                 'suggested_location_id' => $direction->suggested->getKey(),
                 'suggested_location_code' => $direction->suggested->code,
             ]);
             $event->save();
-
-            if (! $direction->isHolding) {
-                $this->completeReleaseRunItem->handle($locked, $runner, $occurredAt);
-            }
 
             return $locked->setRelation('currentLocation', $direction->location);
         });

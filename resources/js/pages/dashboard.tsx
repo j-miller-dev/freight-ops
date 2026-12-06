@@ -8,6 +8,7 @@ import {
     Printer,
     Search,
     Truck,
+    Siren,
 } from 'lucide-react';
 
 // Roles that close and dispatch trailers, and so get the operations tools.
@@ -103,8 +104,26 @@ export default function Dashboard() {
                                         Operations
                                     </p>
                                     <p className="text-muted-foreground">
-                                        Manifests, holding lanes and exceptions
-                                        at a glance
+                                        Manifests, faults and exceptions at a
+                                        glance
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
+
+                        <Link
+                            href="/admin/must-travels"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                        >
+                            <Siren className="size-14" strokeWidth={1.5} />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">
+                                        Must travel
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        Paste connotes and chase what has to go
                                     </p>
                                 </div>
                                 <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />

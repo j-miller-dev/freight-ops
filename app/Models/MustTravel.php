@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * A connote someone has asked to get out tonight. Where it is and whether it
+ * has gone are never stored: they are read from the pallets each time.
+ *
+ * @property string $connote_number
+ * @property int|null $added_by
+ * @property string|null $note
+ */
+class MustTravel extends Model
+{
+    use HasUuids;
+
+    // Eloquent would otherwise look for "must_travel".
+    protected $table = 'must_travels';
+
+    protected $guarded = [];
+
+    /**
+     * @return BelongsTo<Consignment, $this>
+     */
+    public function consignment(): BelongsTo
+    {
+        return $this->belongsTo(Consignment::class, 'connote_number', 'connote_number');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'added_by');
+    }
+}

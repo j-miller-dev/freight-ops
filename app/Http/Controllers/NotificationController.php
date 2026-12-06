@@ -11,8 +11,15 @@ class NotificationController extends Controller
     {
         $user = $request->user();
 
+        // Rows left by the retired holding lanes have nothing to show.
+        $retired = [
+            'App\\Notifications\\HoldingLaneOverdue',
+            'App\\Notifications\\HoldingLanesFull',
+            'App\\Notifications\\ReleaseRunLate',
+        ];
+
         return response()->json([
-            'data' => $user->notifications()->latest()->limit(15)->get()
+            'data' => $user->notifications()->whereNotIn('type', $retired)->latest()->limit(15)->get()
                 ->map(fn ($notification): array => [
                     'id' => $notification->id,
                     'type' => $notification->type,
@@ -20,7 +27,7 @@ class NotificationController extends Controller
                     'read' => $notification->read_at !== null,
                     'created_at' => $notification->created_at?->toISOString(),
                 ])->all(),
-            'unread_count' => $user->unreadNotifications()->count(),
+            'unread_count' => $user->unreadNotifications()->whereNotIn('type', $retired)->count(),
         ]);
     }
 

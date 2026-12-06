@@ -11,20 +11,18 @@ use App\Models\OperationalEvent;
 use App\Models\TrailerFault;
 use App\Support\Loading\DgVerificationCount;
 use App\Support\Loading\DgWeight;
-use App\Support\Unload\HoldingLaneBoard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
  * One glance for a scaler: every open manifest and how close it is to
- * closing, every holding lane that needs attention, and every pallet a
+ * closing, and every pallet a
  * loader has pulled out as an exception. Everything is recomputed from
  * current state on every call - nothing here is stored.
  */
 class OperationsOverview
 {
     public function __construct(
-        private readonly HoldingLaneBoard $holdingLanes,
         private readonly DgVerificationCount $dgVerification,
         private readonly DgWeight $dgWeight,
     ) {}
@@ -32,7 +30,6 @@ class OperationsOverview
     /**
      * @return array{
      *     manifests: list<array<string, mixed>>,
-     *     holding_lanes: list<array<string, mixed>>,
      *     exceptions: list<array<string, mixed>>,
      *     trailer_faults: list<array<string, mixed>>,
      * }
@@ -41,7 +38,6 @@ class OperationsOverview
     {
         return [
             'manifests' => $this->manifests(),
-            'holding_lanes' => $this->holdingLanes->lanes(),
             'exceptions' => $this->exceptions(),
             'trailer_faults' => $this->trailerFaults(),
         ];

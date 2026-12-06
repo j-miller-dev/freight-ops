@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Loading\LoadHandlingUnitRequest;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
+use App\Models\MustTravel;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -73,6 +74,7 @@ class LoadHandlingUnitController extends Controller
                 'un_number' => $handlingUnit->un_number,
                 'proper_shipping_name' => $handlingUnit->proper_shipping_name,
                 'is_food' => $handlingUnit->is_food,
+                'must_travel' => MustTravel::query()->where('connote_number', $handlingUnit->consignment->connote_number)->exists(),
                 'held_back' => $handlingUnit->consignment->isHeldBack(),
                 'held_back_reason' => $handlingUnit->consignment->held_back_reason,
                 'loaded_at' => $manifestItem->loaded_at?->toISOString(),

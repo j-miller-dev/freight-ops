@@ -2,7 +2,6 @@
 
 namespace App\Actions\Loading;
 
-use App\Actions\Unload\CompleteReleaseRunItem;
 use App\Enums\EventType;
 use App\Enums\HandlingUnitStatus;
 use App\Enums\LoadWarningType;
@@ -27,7 +26,6 @@ class LoadHandlingUnit
 {
     public function __construct(
         private readonly ManifestSegregation $segregation,
-        private readonly CompleteReleaseRunItem $completeReleaseRunItem,
     ) {}
 
     public function handle(
@@ -307,9 +305,6 @@ class LoadHandlingUnit
         EventType $eventType = EventType::Loaded,
         array $metadata = [],
     ): void {
-        // Loaded straight from a holding lane: it no longer needs running.
-        $this->completeReleaseRunItem->handle($handlingUnit, $loader, $occurredAt);
-
         $event = new OperationalEvent;
         $event->client_event_id = $clientEventId;
         $event->handling_unit_id = $handlingUnit->getKey();

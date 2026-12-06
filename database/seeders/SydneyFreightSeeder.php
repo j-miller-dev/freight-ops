@@ -10,7 +10,6 @@ use App\Enums\TrailerType;
 use App\Models\Consignment;
 use App\Models\Depot;
 use App\Models\HandlingUnit;
-use App\Models\HoldingRule;
 use App\Models\Location;
 use App\Models\Manifest;
 use App\Models\ManifestEquipment;
@@ -79,8 +78,6 @@ class SydneyFreightSeeder extends Seeder
 
     private Location $bay;
 
-    private Location $holding;
-
     /** @var array<string, int> pallets loaded so far, by manifest id */
     private array $fill = [];
 
@@ -114,34 +111,6 @@ class SydneyFreightSeeder extends Seeder
             ['depot_id' => $melbourne->getKey(), 'code' => 'EXC1'],
             ['name' => 'Behind the scaler hut', 'type' => LocationType::ExceptionArea, 'is_active' => true],
         );
-
-        // Five holding lanes: 1 leaves soonest, 5 can wait longest.
-        foreach (range(1, 5) as $lane) {
-            $location = Location::query()->updateOrCreate(
-                ['depot_id' => $melbourne->getKey(), 'code' => "HOLD{$lane}"],
-                ['name' => "Holding lane {$lane}", 'type' => LocationType::HoldingArea, 'lane' => $lane, 'is_active' => true],
-            );
-
-            if ($lane === 1) {
-                $this->holding = $location;
-            }
-        }
-
-        // Big, non-urgent store replenishment can sit in a holding lane for a few days.
-        // The base lane is where a standard-service pallet goes; express moves it toward lane 1.
-        $holdingSenders = [
-            'Summit Pool & Garden' => 2,
-            'Parkside Building Supplies' => 3,
-            'Harbourline Hardware' => 4,
-            'Ironbark Timber' => 5,
-        ];
-
-        foreach ($holdingSenders as $sender => $baseLane) {
-            HoldingRule::query()->updateOrCreate(
-                ['sender_name' => $sender],
-                ['max_hold_days' => $baseLane >= 4 ? 3 : 2, 'base_lane' => $baseLane, 'reason' => 'Store replenishment, not urgent', 'is_active' => true],
-            );
-        }
 
         $manifests = $this->manifests($melbourne, $sydney, $loader);
 
@@ -406,14 +375,13 @@ class SydneyFreightSeeder extends Seeder
 
     /**
      * Where an unloaded piece physically is. Most orders are binned in the
-     * Sydney bay; a few are part-binned, parked in holding, or not yet scanned.
+     * Sydney bay; a few are part-binned, or not yet scanned.
      */
     private function dockState(int $index, int $piece): string
     {
-        return match ($index % 9) {
+        return match ($index % 8) {
             0, 1, 2, 3, 4 => 'in_bay',
             5, 6 => $piece % 2 === 1 ? 'in_bay' : 'received',
-            7 => 'holding',
             default => 'pending',
         };
     }
@@ -444,13 +412,12 @@ class SydneyFreightSeeder extends Seeder
                 'is_food' => in_array($sender, self::FOOD_SENDERS, true),
                 'current_status' => match (true) {
                     $manifest !== null => HandlingUnitStatus::Loaded,
-                    $dock === 'in_bay', $dock === 'holding' => HandlingUnitStatus::Staged,
+                    $dock === 'in_bay' => HandlingUnitStatus::Staged,
                     $dock === 'received' => HandlingUnitStatus::Received,
                     default => HandlingUnitStatus::Pending,
                 },
                 'current_location_id' => match (true) {
                     $manifest !== null, $dock === 'received', $dock === 'pending' => null,
-                    $dock === 'holding' => $this->holding->getKey(),
                     default => $this->bay->getKey(),
                 },
             ],
@@ -463,7 +430,7 @@ class SydneyFreightSeeder extends Seeder
             $this->event($pallet, $loader, EventType::Received, $receivedAt, "rcv-{$barcode}", ['location_code' => 'MEL05']);
 
             if ($dock !== 'received') {
-                $location = $dock === 'holding' ? $this->holding : $this->bay;
+                $location = $this->bay;
                 $this->event($pallet, $loader, EventType::Staged, $receivedAt->addMinutes(mt_rand(3, 20)), "stg-{$barcode}", ['location_code' => $location->code]);
             }
         }

@@ -68,25 +68,11 @@ return [
 
     'seed_loader_username' => env('SEED_LOADER_USERNAME', 'jason.miller'),
 
-    /*
-    |--------------------------------------------------------------------------
-    | Releasing held freight
-    |--------------------------------------------------------------------------
-    |
-    | A working day runs until the cut-off hour the next morning, in the
-    | depot's timezone. List public holidays as 'Y-m-d' strings. Only so many
-    | runners come off the floor for released freight at once, and one who has
-    | not scanned for a while gives up their place.
-    |
-    */
-
+    // The depot's own timezone: "today" and ages are worked out in it.
     'timezone' => env('FREIGHT_TIMEZONE', 'Australia/Melbourne'),
-    'day_ends_at_hour' => 4,
-    'public_holidays' => [],
-    'max_release_runners' => 3,
 
-    // Pallets that fit in a holding lane, unless the lane sets its own.
-    'holding_lane_capacity' => 20,
-    'release_runner_idle_minutes' => 30,
+    // Days without a scan before an order is suggested as a must travel.
+    'must_travel_express_quiet_days' => 2,
+    'must_travel_quiet_days' => 7,
 
 ];

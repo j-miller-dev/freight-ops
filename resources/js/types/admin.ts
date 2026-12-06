@@ -1,5 +1,3 @@
-import type { HoldingLane } from '@/types/unload';
-
 // One open manifest and how close it is to closing.
 export type OverviewManifest = {
     id: string;
@@ -43,7 +41,6 @@ export type OverviewTrailerFault = {
 
 export type OperationsSummary = {
     manifests: OverviewManifest[];
-    holding_lanes: HoldingLane[];
     exceptions: OverviewException[];
     trailer_faults: OverviewTrailerFault[];
 };

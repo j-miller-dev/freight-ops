@@ -1,7 +1,7 @@
 # freightOps
 
 A warehouse/freight-operations PWA for a linehaul depot: loaders scan freight
-onto trailers, runners direct it into bays and holding lanes on unload,
+onto trailers, runners direct it into bays on unload,
 scalers reconcile and close manifests, and everyone gets told the moment
 something needs their attention. Built as a portfolio piece, not a product —
 all depot, sender and business names in the demo data are fictional.
@@ -14,8 +14,8 @@ refreshes its own data hourly so there's always freight to work with.
 A real depot runs this workflow on a mix of paper, a legacy terminal app and
 tribal knowledge. freightOps is my attempt at modelling the parts of that
 workflow that are genuinely hard to get right — concurrent scanning,
-manifest reconciliation, dangerous-goods segregation, holding-lane
-management — as a real, tested, deployed application, not a mockup.
+manifest reconciliation, dangerous-goods segregation, chasing urgent
+freight — as a real, tested, deployed application, not a mockup.
 
 `docs/domain-decisions.md` is the source of truth for the business rules
 this app is built against (terminology, scope, what's deliberately out of
@@ -32,11 +32,11 @@ implemented against that scope.
 - **Next up** — a ranked list of what to load next and why (priority tiers
   computed from service level, departure time and DG rules — nothing stored,
   always recomputed).
-- **Unload / receiving** — runners scan freight off trailers, get directed to
-  the right bay or holding lane, and can release held freight onto a run.
-- **Lane Watch** — holding lanes show their own readiness (settled /
-  opportunity / overdue), and a scheduled job alerts scalers the moment a
-  pallet has sat past its hold limit.
+- **Unload / receiving** — runners scan freight off trailers and get directed
+  to the right bay.
+- **Must travel** — scalers, supervisors and admins paste the connote numbers
+  that have to go; each shows as loaded, ready in a bay, elsewhere, missing or
+  unknown, and loaders on those trailers are alerted.
 - **Loader exceptions** — a damaged or unreadable label, or freight found or
   caused to be damaged, can be flagged straight from the scan screen and
   routed to the scaler, without stopping the loader's flow.
@@ -90,7 +90,7 @@ CI runs all of the above on every pull request.
 ## Deployment
 
 Deployed via [Coolify](https://coolify.io) (see `nixpacks.toml`) on a single
-VPS: Nixpacks build, a scheduled artisan runner for the holding-lane alerts
+VPS: Nixpacks build, a scheduled artisan runner for the departure alerts
 and (on the demo deployment only) hourly demo-data refresh, gated by
 `FREIGHT_DEMO_DATA`. No queue worker or WebSocket server is needed — every
 background job is a scheduled artisan command, and live-ish UI updates are

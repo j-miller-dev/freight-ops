@@ -23,7 +23,6 @@ it('renders the page for a scaler, supervisor and admin', function () {
             ->get(route('admin.operations'))
             ->assertInertia(fn (Assert $page) => $page->component('admin/operations')
                 ->has('summary.manifests')
-                ->has('summary.holding_lanes')
                 ->has('summary.exceptions')
                 ->has('summary.trailer_faults'));
     }

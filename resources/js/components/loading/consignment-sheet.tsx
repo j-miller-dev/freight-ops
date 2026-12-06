@@ -55,8 +55,7 @@ const FILTERS = [
 ] as const;
 
 // Green means "everything still to load is sitting in the bay"; amber means
-// something is missing from it, so there is no point searching the bay alone;
-// orange means nothing is missing but some pieces are waiting in a holding lane.
+// something is missing from it, so there is no point searching the bay alone.
 // Blue is separate: the Split chip, for pieces on another manifest.
 const STATE: Record<
     ConsignmentState,
@@ -71,11 +70,6 @@ const STATE: Record<
         label: (row) => `${row.not_in_bay} not in ${row.bay_code ?? 'bay'}`,
         border: 'border-l-warning',
         chip: 'bg-warning text-warning-foreground',
-    },
-    held: {
-        label: (row) => `${row.held} held`,
-        border: 'border-l-orange-500',
-        chip: 'bg-orange-500 text-white',
     },
     complete: {
         label: () => 'All loaded',
@@ -93,7 +87,6 @@ const PIECE_TONE: Record<PieceState, string> = {
     this_trailer: 'bg-primary text-primary-foreground',
     other_trailer: 'bg-muted text-foreground',
     in_bay: 'bg-success text-success-foreground',
-    held: 'bg-orange-500 text-white',
     elsewhere: 'bg-warning text-warning-foreground',
     not_scanned_in: 'bg-destructive text-white',
 };
@@ -572,8 +565,6 @@ export default function ConsignmentSheet({
                                                                 `${row.on_other_trailers} on ${row.split_manifests.join(', ')}`,
                                                             row.in_bay > 0 &&
                                                                 `${row.in_bay} in ${row.bay_code ?? 'bay'}`,
-                                                            row.held > 0 &&
-                                                                `${row.held} held in ${row.held_lanes.join(', ')}`,
                                                         ]
                                                             .filter(Boolean)
                                                             .join(' · ')}

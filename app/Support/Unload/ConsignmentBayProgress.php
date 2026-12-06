@@ -8,14 +8,12 @@ use App\Models\HandlingUnit;
 
 /**
  * How much of a consignment has been placed, so a runner can see when the last
- * piece is down. Pallets in a holding lane are counted apart from the bay: they
- * are placed on purpose, not missing. Anything already loaded on a trailer has
- * left the yard and counts as neither.
+ * piece is down. Anything already loaded on a trailer has left the yard.
  */
 class ConsignmentBayProgress
 {
     /**
-     * @return array{item_count: int, in_bay: int, held: int, all_placed: bool}
+     * @return array{item_count: int, in_bay: int, all_placed: bool}
      */
     public function for(Consignment $consignment): array
     {
@@ -32,15 +30,10 @@ class ConsignmentBayProgress
                 && $row->getAttribute('destination_depot_id') === $consignment->destination_depot_id)
             ->sum('total');
 
-        $held = (int) $counts
-            ->filter(fn (HandlingUnit $row): bool => $row->getAttribute('location_type') === LocationType::HoldingArea->value)
-            ->sum('total');
-
         return [
             'item_count' => $consignment->item_count,
             'in_bay' => $inBay,
-            'held' => $held,
-            'all_placed' => $inBay + $held >= $consignment->item_count,
+            'all_placed' => $inBay >= $consignment->item_count,
         ];
     }
 }

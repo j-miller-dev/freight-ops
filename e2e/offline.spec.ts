@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import {
-    addHoldingRule,
+    moveBay,
     cleanPallet,
     eventsFor,
     lastMove,
     manifestItemsFor,
     openManifestId,
-    removeHoldingRule,
+    restoreBay,
     twoOpenManifestIds,
 } from './db';
 
@@ -114,16 +114,16 @@ test.describe('runner drop-offs', () => {
         });
     });
 
-    test('a drop made while the bay rules change is recorded where the pallet was put', async ({
+    test('a drop made while the bay moves is recorded where the pallet was put', async ({
         page,
         context,
     }) => {
-        const { barcode, sender } = cleanPallet();
+        const { barcode } = cleanPallet();
         const bay = await directedToBay(page, barcode);
 
         await context.setOffline(true);
-        // While the runner is out of signal, the sender is given a holding rule.
-        addHoldingRule(sender);
+        // While the runner is out of signal, the destination's bay moves.
+        moveBay();
 
         try {
             await confirmButton(page).click();
@@ -138,7 +138,7 @@ test.describe('runner drop-offs', () => {
             });
             await expect(page.getByText('could not be recorded')).toBeHidden();
         } finally {
-            removeHoldingRule(sender);
+            restoreBay();
         }
     });
 

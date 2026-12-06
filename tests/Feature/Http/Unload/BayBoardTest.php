@@ -12,7 +12,7 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-/** @return array{destination: Depot, bay: Location, lane: Location} */
+/** @return array{destination: Depot, bay: Location} */
 function bayBoardYard(): array
 {
     $home = Depot::factory()->create(['code' => 'MEL']);
@@ -26,11 +26,6 @@ function bayBoardYard(): array
             'code' => 'SYD02',
             'type' => LocationType::Bay,
             'destination_depot_id' => $destination->getKey(),
-        ]),
-        'lane' => Location::factory()->create([
-            'depot_id' => $home->getKey(),
-            'code' => 'HOLD1',
-            'type' => LocationType::HoldingArea,
         ]),
     ];
 }
@@ -83,24 +78,6 @@ it('lists the other consignments in the bay, closest to done first', function ()
         ->toBe(['SY000003', 'SY000002'])
         ->and($response->json('data.complete_count'))->toBe(1)
         ->and($response->json('data.in_progress_count'))->toBe(2);
-});
-
-it('counts pallets in a holding lane apart from the bay', function () {
-    $yard = bayBoardYard();
-    $consignment = consignmentWith($yard['destination'], 5, 2, $yard['bay'], 'SY000001');
-
-    HandlingUnit::query()
-        ->where('consignment_id', $consignment->getKey())
-        ->whereNull('current_location_id')
-        ->limit(1)
-        ->update(['current_location_id' => $yard['lane']->getKey()]);
-
-    $this->actingAs(User::factory()->create())
-        ->getJson(route('unload.bay-board', $consignment))
-        ->assertOk()
-        ->assertJsonPath('data.current.in_bay', 2)
-        ->assertJsonPath('data.current.held', 1)
-        ->assertJsonPath('data.current.out_there', 2);
 });
 
 it('does not count pieces already loaded on a trailer as still out there', function () {

@@ -10,7 +10,7 @@ use Illuminate\Database\Seeder;
 
 /**
  * Clean freight for the Playwright suite, on top of the normal dev seed: single-
- * piece Sydney consignments from a sender with no holding rule, not dangerous
+ * piece Sydney consignments from a plain sender, not dangerous
  * goods and not food, so a test can scan one without warnings or hold notices.
  * Barcodes are E2E-0001 and up. The sender is fictional.
  */

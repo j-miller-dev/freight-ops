@@ -24,7 +24,6 @@ class StoreYardLocationController extends Controller
             'type' => ['required', Rule::in([
                 LocationType::Bay->value,
                 LocationType::Dock->value,
-                LocationType::HoldingArea->value,
                 LocationType::DgArea->value,
                 LocationType::ExceptionArea->value,
             ])],

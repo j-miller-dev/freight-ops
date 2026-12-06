@@ -52,17 +52,15 @@ class ManifestConsignmentBoard
         $inBay = fn (Builder $query) => $bay
             ? $query->doesntHave('manifestItem')->where('current_location_id', $bay->getKey())
             : $query->whereRaw('1 = 0');
-        // Waiting in a holding lane on purpose: placed, but not available to load.
-        $held = fn (Builder $query) => $query
-            ->doesntHave('manifestItem')
-            ->whereHas('currentLocation', fn (Builder $location) => $location->where('type', LocationType::HoldingArea));
         $notInBay = fn (Builder $query) => $query
             ->doesntHave('manifestItem')
             ->where(fn (Builder $where) => $where
                 ->whereNull('current_location_id')
-                ->orWhereHas('currentLocation', fn (Builder $location) => $location
-                    ->where('type', '!=', LocationType::HoldingArea)
-                    ->when($bay, fn (Builder $q) => $q->where('id', '!=', $bay?->getKey()))));
+                ->when(
+                    $bay,
+                    fn (Builder $q) => $q->orWhere('current_location_id', '!=', $bay?->getKey()),
+                    fn (Builder $q) => $q->orWhereNotNull('current_location_id'),
+                ));
 
         $query = Consignment::query()
             ->whereHas('handlingUnits', $onThisTrailer)
@@ -72,7 +70,6 @@ class ManifestConsignmentBoard
                 'handlingUnits as other_trailer_count' => $onOtherTrailer,
                 'handlingUnits as in_bay_count' => $inBay,
                 'handlingUnits as not_in_bay_count' => $notInBay,
-                'handlingUnits as held_count' => $held,
             ])
             // Orders with something still to find come first; finished ones sink.
             ->orderByRaw('on_trailer_count >= item_count')
@@ -87,7 +84,6 @@ class ManifestConsignmentBoard
             'ready' => $query
                 ->having('on_trailer_count', '<', DB::raw('item_count'))
                 ->havingRaw("{$notInBayTotal} = 0")
-                ->having('held_count', '=', 0)
                 ->having('in_bay_count', '>', 0),
             'not_ready' => $query
                 ->having('on_trailer_count', '<', DB::raw('item_count'))
@@ -99,8 +95,8 @@ class ManifestConsignmentBoard
         $page = $query->paginate($perPage);
         $consignmentIds = $page->getCollection()->modelKeys();
 
-        // The other manifests each split consignment also sits on, and the
-        // holding lanes its held pieces are in, so the row can say where to look.
+        // The other manifests each split consignment also sits on, so the row
+        // can say where to look.
         $splitManifests = DB::table('manifest_items')
             ->join('handling_units', 'handling_units.id', '=', 'manifest_items.handling_unit_id')
             ->join('manifests', 'manifests.id', '=', 'manifest_items.manifest_id')
@@ -113,27 +109,17 @@ class ManifestConsignmentBoard
             ->groupBy('consignment_id')
             ->map(fn ($rows): array => $rows->pluck('manifest_number')->all());
 
-        $heldLanes = HandlingUnit::query()
-            ->whereIn('consignment_id', $consignmentIds)
-            ->tap($held)
-            ->with('currentLocation:id,code')
-            ->get()
-            ->groupBy('consignment_id')
-            ->map(fn ($units): array => $units->map(fn (HandlingUnit $unit): ?string => $unit->currentLocation?->code)
-                ->filter()->unique()->sort()->values()->all());
-
         $flags = HandlingUnit::query()
             ->whereIn('consignment_id', $consignmentIds)
             ->where(fn (Builder $where) => $where->whereNotNull('dg_class')->orWhere('is_food', true))
             ->get(['consignment_id', 'dg_class', 'is_food'])
             ->groupBy('consignment_id');
 
-        $rows = $page->through(function (Consignment $consignment) use ($flags, $bay, $splitManifests, $heldLanes): array {
+        $rows = $page->through(function (Consignment $consignment) use ($flags, $bay, $splitManifests): array {
             $unitFlags = $flags->get($consignment->getKey(), collect());
             $missing = max($consignment->item_count - (int) $consignment->getAttribute('units_count'), 0);
             $notInBayCount = (int) $consignment->getAttribute('not_in_bay_count') + $missing;
             $inBayCount = (int) $consignment->getAttribute('in_bay_count');
-            $heldCount = (int) $consignment->getAttribute('held_count');
             $otherTrailers = (int) $consignment->getAttribute('other_trailer_count');
             $onTrailer = (int) $consignment->getAttribute('on_trailer_count');
 
@@ -149,14 +135,11 @@ class ManifestConsignmentBoard
                 'split' => $otherTrailers > 0,
                 'split_manifests' => $splitManifests->get($consignment->getKey(), []),
                 'in_bay' => $inBayCount,
-                'held' => $heldCount,
-                'held_lanes' => $heldLanes->get($consignment->getKey(), []),
                 'not_in_bay' => $notInBayCount,
                 'bay_code' => $bay?->code,
                 'state' => match (true) {
                     $onTrailer >= $consignment->item_count => 'complete',
                     $notInBayCount > 0 => 'not_ready',
-                    $heldCount > 0 => 'held',
                     $inBayCount > 0 => 'ready',
                     default => 'elsewhere',
                 },
@@ -206,7 +189,6 @@ class ManifestConsignmentBoard
             [$state, $label] = match (true) {
                 $item !== null && $item->manifest_id === $manifest->getKey() => ['this_trailer', 'On this trailer'],
                 $item !== null => ['other_trailer', 'On '.$item->manifest?->manifest_number],
-                $unit->currentLocation?->type === LocationType::HoldingArea => ['held', 'Held in '.$unit->currentLocation->code],
                 $bay !== null && $unit->current_location_id === $bay->getKey() => ['in_bay', 'In the '.$bay->code.' bay'],
                 $unit->currentLocation !== null => ['elsewhere', 'Arrived, in '.$unit->currentLocation->code],
                 $unit->current_status->value === 'received' => ['elsewhere', 'Arrived, not in bay'],

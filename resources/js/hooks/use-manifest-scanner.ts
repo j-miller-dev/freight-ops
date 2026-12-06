@@ -22,6 +22,7 @@ export type ScanResult = {
     unNumber?: string | null;
     properShippingName?: string | null;
     isFood?: boolean;
+    mustTravel?: boolean;
     heldBack?: boolean;
     heldBackReason?: string | null;
 };
@@ -67,6 +68,7 @@ type SyncedResponse = {
         un_number?: string | null;
         proper_shipping_name?: string | null;
         is_food?: boolean;
+        must_travel?: boolean;
         held_back?: boolean;
         held_back_reason?: string | null;
         loader?: { name: string };
@@ -112,6 +114,7 @@ export function useManifestScanner(manifestId: string) {
                 unNumber: data.un_number,
                 properShippingName: data.proper_shipping_name,
                 isFood: data.is_food,
+                mustTravel: data.must_travel,
                 heldBack: data.held_back,
                 heldBackReason: data.held_back_reason,
                 loader: data.loader?.name,

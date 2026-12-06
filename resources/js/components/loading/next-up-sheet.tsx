@@ -66,6 +66,11 @@ function Row({ row }: { row: NextUpRow }) {
                     <span className="text-lg font-bold">
                         {row.connote_number}
                     </span>
+                    {row.must_travel && (
+                        <span className="rounded-full bg-destructive px-2.5 py-0.5 text-xs font-black text-white">
+                            MUST TRAVEL
+                        </span>
+                    )}
                     {row.dg_classes.map((cls) => (
                         <DgDiamond key={cls} cls={cls} size={26} />
                     ))}
@@ -154,8 +159,8 @@ export default function NextUpSheet({
                     </SheetTitle>
                     <SheetDescription>
                         {meta?.bay_code
-                            ? `Ready in ${meta.bay_code}, most urgent first.`
-                            : 'Ready in the bay, most urgent first.'}
+                            ? `Ready in ${meta.bay_code}: must travels, then most urgent.`
+                            : 'Ready in the bay: must travels, then most urgent.'}
                     </SheetDescription>
                 </SheetHeader>
 

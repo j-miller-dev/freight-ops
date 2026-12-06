@@ -4,7 +4,6 @@ namespace App\Actions\Loading;
 
 use App\Enums\EventType;
 use App\Enums\HandlingUnitStatus;
-use App\Enums\LocationType;
 use App\Exceptions\Loading\ClientEventConflict;
 use App\Exceptions\Loading\HandlingUnitNotOnManifest;
 use App\Exceptions\Loading\ManifestNotOpen;
@@ -92,7 +91,6 @@ class RemoveHandlingUnitFromManifest
             $locked->current_location_id = $location?->getKey();
             $locked->current_status = match (true) {
                 $location === null => HandlingUnitStatus::Received,
-                $location->type === LocationType::HoldingArea => HandlingUnitStatus::Held,
                 default => HandlingUnitStatus::Staged,
             };
             $locked->save();

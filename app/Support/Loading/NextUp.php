@@ -3,10 +3,10 @@
 namespace App\Support\Loading;
 
 use App\Enums\EventType;
-use App\Enums\LocationType;
 use App\Models\Consignment;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
+use App\Models\MustTravel;
 use App\Support\Priority\PriorityCalculator;
 use App\Support\Priority\PriorityFacts;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,9 +14,9 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a loader could put on this trailer right now, most urgent first, with
- * the reason for each. Only freight that is actually ready: sitting in the
- * trailer's bay, not on another trailer, and not held back or in a holding lane.
+ * What a loader could put on this trailer right now, must travels first and then
+ * most urgent first, with the reason for each. Only freight that is actually ready: sitting in the
+ * trailer's bay, not on another trailer, and not held back.
  */
 class NextUp
 {
@@ -72,8 +72,13 @@ class NextUp
             ? (int) round(now()->diffInSeconds($manifest->departs_at, false) / 60)
             : null;
 
+        $mustTravel = MustTravel::query()
+            ->whereIn('connote_number', $candidates->pluck('connote_number'))
+            ->pluck('connote_number')
+            ->flip();
+
         $rows = $candidates
-            ->map(function (Consignment $consignment) use ($waiting, $flags, $minutesToDeparture): array {
+            ->map(function (Consignment $consignment) use ($waiting, $flags, $minutesToDeparture, $mustTravel): array {
                 $firstSeen = $waiting[$consignment->getKey()] ?? null;
                 $priority = $this->calculator->score(new PriorityFacts(
                     serviceCode: $consignment->service_code,
@@ -88,6 +93,7 @@ class NextUp
 
                 return [
                     'id' => $consignment->getKey(),
+                    'must_travel' => $mustTravel->has($consignment->connote_number),
                     'connote_number' => $consignment->connote_number,
                     'sender_name' => $consignment->sender_name,
                     'service_code' => $consignment->service_code,
@@ -102,8 +108,8 @@ class NextUp
                     'waiting_minutes' => $firstSeen === null ? 0 : (int) round(now()->diffInSeconds($firstSeen, true) / 60),
                 ];
             })
-            ->sort(fn (array $a, array $b): int => [$b['score'], $b['waiting_minutes'], $a['connote_number']]
-                <=> [$a['score'], $a['waiting_minutes'], $b['connote_number']])
+            ->sort(fn (array $a, array $b): int => [$b['must_travel'], $b['score'], $b['waiting_minutes'], $a['connote_number']]
+                <=> [$a['must_travel'], $a['score'], $a['waiting_minutes'], $b['connote_number']])
             ->values();
 
         $meta['total'] = $rows->count();
@@ -162,8 +168,8 @@ class NextUp
     }
 
     /**
-     * Freight for this trailer that is deliberately not loadable: held back, or
-     * waiting in a holding lane. Anything already in the list is not counted.
+     * Freight for this trailer that is deliberately not loadable because it is
+     * held back. Anything already in the list is not counted.
      *
      * @param  list<string>  $listedIds
      */
@@ -174,14 +180,8 @@ class NextUp
         return Consignment::query()
             ->whereIn('destination_depot_id', $destinationIds)
             ->whereNotIn('id', $listedIds)
-            ->where(fn (Builder $held) => $held
-                ->where(fn (Builder $backed) => $backed
-                    ->whereNotNull('held_back_at')
-                    ->whereHas('handlingUnits', fn (Builder $unit) => $unit->doesntHave('manifestItem')))
-                ->orWhereHas('handlingUnits', fn (Builder $unit) => $unit
-                    ->doesntHave('manifestItem')
-                    ->whereHas('currentLocation', fn (Builder $location) => $location
-                        ->where('type', LocationType::HoldingArea))))
+            ->whereNotNull('held_back_at')
+            ->whereHas('handlingUnits', fn (Builder $unit) => $unit->doesntHave('manifestItem'))
             ->count();
     }
 }

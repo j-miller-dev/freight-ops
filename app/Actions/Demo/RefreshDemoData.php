@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Brings a demo deployment up to date: today's trailers and enough freight to
- * load, unload and run. Safe to run as often as you like.
+ * load and unload. Safe to run as often as you like.
  */
 class RefreshDemoData
 {
@@ -18,7 +18,7 @@ class RefreshDemoData
     ) {}
 
     /**
-     * @return array{manifests: int, pending: int, held: int, listed: int}
+     * @return array{manifests: int, pending: int}
      */
     public function handle(CarbonImmutable $now): array
     {
@@ -27,7 +27,7 @@ class RefreshDemoData
     }
 
     /**
-     * @return array{manifests: int, pending: int, held: int, listed: int}
+     * @return array{manifests: int, pending: int}
      */
     private function refresh(CarbonImmutable $now): array
     {
@@ -36,6 +36,6 @@ class RefreshDemoData
         // The depot's own day decides how busy it is and which list the trailers are on.
         $day = $now->setTimezone((string) config('freight.timezone'))->startOfDay();
 
-        return ['manifests' => $this->manifests->handle($yard, $day)] + $this->freight->handle($yard, $now);
+        return ['manifests' => $this->manifests->handle($yard, $day)] + $this->freight->handle($yard);
     }
 }

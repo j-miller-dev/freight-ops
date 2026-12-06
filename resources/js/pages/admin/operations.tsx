@@ -1,11 +1,8 @@
 import { Head, Link } from '@inertiajs/react';
 import {
-    Clock,
     OctagonAlert,
-    PackageSearch,
     ShieldAlert,
     ShieldCheck,
-    TriangleAlert,
     Truck,
     Wrench,
 } from 'lucide-react';
@@ -24,16 +21,6 @@ import type {
     OverviewManifest,
     OverviewTrailerFault,
 } from '@/types/admin';
-import type { HoldingLane, HoldingLaneStatus } from '@/types/unload';
-
-const LANE_STYLE: Record<
-    HoldingLaneStatus,
-    { chip: string; icon: typeof TriangleAlert }
-> = {
-    overdue: { chip: 'bg-destructive text-white', icon: TriangleAlert },
-    opportunity: { chip: 'bg-warning text-warning-foreground', icon: Clock },
-    settled: { chip: 'bg-muted text-muted-foreground', icon: PackageSearch },
-};
 
 function Panel({
     title,
@@ -116,37 +103,6 @@ function ManifestRow({ manifest }: { manifest: OverviewManifest }) {
                         DG {formatWeight(manifest.dg_declared_kg)} · placards
                     </span>
                 )}
-            </span>
-        </Link>
-    );
-}
-
-function LaneRow({ lane }: { lane: HoldingLane }) {
-    const { chip, icon: Icon } = LANE_STYLE[lane.status];
-
-    return (
-        <Link
-            href={`/unload/holding-lanes/${lane.id}`}
-            className="flex items-center gap-3 border-t px-1 py-3 text-sm first:border-t-0"
-        >
-            <span
-                className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-full',
-                    chip,
-                )}
-            >
-                <Icon className="size-4" />
-            </span>
-
-            <span className="min-w-0 flex-1">
-                <span className="block font-bold">{lane.code}</span>
-                <span className="block truncate text-xs text-muted-foreground">
-                    {lane.reasons[0] ?? 'Settled'}
-                </span>
-            </span>
-
-            <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                {lane.pallet_count}/{lane.capacity} pallets
             </span>
         </Link>
     );
@@ -242,9 +198,6 @@ export default function AdminOperations({
 }) {
     const { summary, refresh } = useOperationsOverview(initial);
     const [resolvingId, setResolvingId] = useState<string | null>(null);
-    const openLanes = summary.holding_lanes.filter(
-        (lane) => lane.status !== 'settled',
-    );
 
     async function resolveFault(fault: OverviewTrailerFault) {
         setResolvingId(fault.id);
@@ -279,19 +232,6 @@ export default function AdminOperations({
                                 key={manifest.id}
                                 manifest={manifest}
                             />
-                        ))
-                    )}
-                </Panel>
-
-                <Panel
-                    title="Holding lanes needing attention"
-                    count={openLanes.length}
-                >
-                    {openLanes.length === 0 ? (
-                        <Empty>Every holding lane is settled.</Empty>
-                    ) : (
-                        openLanes.map((lane) => (
-                            <LaneRow key={lane.id} lane={lane} />
                         ))
                     )}
                 </Panel>
