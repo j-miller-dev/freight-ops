@@ -72,6 +72,20 @@ type TrailerFaultReportedItem = {
     };
 };
 
+type UnscannableFreightReportedItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\UnscannableFreightReported';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        reason: string;
+        description: string | null;
+        reported_by: string;
+    };
+};
+
 type ManifestDepartureAtRiskItem = {
     id: string;
     read: boolean;
@@ -165,6 +179,7 @@ type Item =
     | ManifestFinishedItem
     | HandlingUnitExceptionReportedItem
     | TrailerFaultReportedItem
+    | UnscannableFreightReportedItem
     | ManifestDepartureAtRiskItem
     | FoodNearDangerousGoodsItem;
 
@@ -195,6 +210,10 @@ function title(item: Item): string {
 
     if (item.type === 'App\\Notifications\\TrailerFaultReported') {
         return `Trailer fault: ${item.data.category_label}`;
+    }
+
+    if (item.type === 'App\\Notifications\\UnscannableFreightReported') {
+        return 'Freight that cannot be scanned';
     }
 
     if (item.type === 'App\\Notifications\\ManifestDepartureAtRisk') {
@@ -260,6 +279,18 @@ function description(item: Item): string {
             item.data.trailer_label,
             `manifest ${item.data.manifest_number}`,
             item.data.reported_by,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
+    if (item.type === 'App\\Notifications\\UnscannableFreightReported') {
+        return [
+            item.data.reason,
+            item.data.description,
+            `manifest ${item.data.manifest_number}`,
+            item.data.reported_by,
+            'at the nearest hut',
         ]
             .filter(Boolean)
             .join(' · ');

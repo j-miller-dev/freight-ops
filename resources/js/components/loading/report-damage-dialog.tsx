@@ -17,6 +17,13 @@ import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { HttpError, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 
+const UNSCANNABLE_REASONS: { value: string; label: string }[] = [
+    { value: 'label_damaged', label: 'Label damaged or unreadable' },
+    { value: 'label_missing', label: 'No label' },
+    { value: 'wont_scan', label: 'Label is fine but will not scan' },
+    { value: 'other', label: 'Something else' },
+];
+
 const REASONS: { value: string; label: string }[] = [
     { value: 'found_in_bay', label: 'Found damaged in bay' },
     { value: 'caused_by_loader', label: 'I damaged it' },
@@ -37,7 +44,11 @@ export default function ReportDamageDialog({
 }: Props) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const [barcode, setBarcode] = useState('');
-    const [step, setStep] = useState<'scan' | 'reason' | 'photos'>('scan');
+    const [step, setStep] = useState<
+        'scan' | 'reason' | 'photos' | 'unscannable' | 'unscannable-done'
+    >('scan');
+    const [description, setDescription] = useState('');
+    const [instruction, setInstruction] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -48,9 +59,35 @@ export default function ReportDamageDialog({
 
     function reset() {
         setBarcode('');
+        setDescription('');
+        setInstruction('');
         setStep('scan');
         setError('');
         camera.stop();
+    }
+
+    // Freight with no readable label cannot be tracked, so tell the scalers and say where it goes.
+    async function reportUnscannable(reason: string) {
+        setSubmitting(true);
+        setError('');
+
+        try {
+            const json = await postJson<{ data: { instruction: string } }>(
+                `/loading/manifests/${manifestId}/unscannable-freight`,
+                { reason, description: description.trim() || null },
+            );
+
+            setInstruction(json.data.instruction);
+            setStep('unscannable-done');
+        } catch (submitError) {
+            setError(
+                submitError instanceof HttpError
+                    ? submitError.message
+                    : 'Could not send the report. Try again.',
+            );
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     async function submit(reason: string) {
@@ -102,11 +139,15 @@ export default function ReportDamageDialog({
                         Report damaged freight
                     </DialogTitle>
                     <DialogDescription>
-                        {step === 'scan'
-                            ? 'Scan the damaged pallet to flag it for the scaler.'
-                            : step === 'photos'
-                              ? `${barcode} is reported. A photo of the damage helps the scaler.`
-                              : `${barcode} — what happened?`}
+                        {step === 'unscannable'
+                            ? 'Say what is wrong with the label and the scaler is told.'
+                            : step === 'unscannable-done'
+                              ? 'The scalers and supervisors have been told.'
+                              : step === 'scan'
+                                ? 'Scan the damaged pallet to flag it for the scaler.'
+                                : step === 'photos'
+                                  ? `${barcode} is reported. A photo of the damage helps the scaler.`
+                                  : `${barcode} — what happened?`}
                     </DialogDescription>
                 </DialogHeader>
 
@@ -185,6 +226,68 @@ export default function ReportDamageDialog({
                                 disabled={!barcode.trim()}
                             >
                                 Next
+                            </Button>
+                        </DialogFooter>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="touch"
+                            className="w-full"
+                            onClick={() => setStep('unscannable')}
+                        >
+                            I can't scan this item
+                        </Button>
+                    </div>
+                ) : step === 'unscannable' ? (
+                    <div className="space-y-2">
+                        <Input
+                            value={description}
+                            onChange={(event) =>
+                                setDescription(event.target.value)
+                            }
+                            placeholder="What is it? Connote, sender, anything useful (optional)"
+                            maxLength={255}
+                            className="h-12 rounded-xl"
+                        />
+                        {UNSCANNABLE_REASONS.map((reason) => (
+                            <Button
+                                key={reason.value}
+                                type="button"
+                                variant="outline"
+                                size="touch"
+                                className="w-full justify-start"
+                                disabled={submitting}
+                                onClick={() =>
+                                    void reportUnscannable(reason.value)
+                                }
+                            >
+                                {reason.label}
+                            </Button>
+                        ))}
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            className="w-full"
+                            onClick={() => setStep('scan')}
+                            disabled={submitting}
+                        >
+                            Back
+                        </Button>
+                    </div>
+                ) : step === 'unscannable-done' ? (
+                    <div className="space-y-3">
+                        <p className="rounded-2xl bg-warning/20 px-4 py-4 text-lg font-semibold">
+                            {instruction}
+                        </p>
+                        <DialogFooter>
+                            <Button
+                                onClick={() => {
+                                    reset();
+                                    onOpenChange(false);
+                                }}
+                            >
+                                Done
                             </Button>
                         </DialogFooter>
                     </div>

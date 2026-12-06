@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { Lock, Trash2 } from 'lucide-react';
+import { Copy, Lock, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
@@ -90,6 +90,25 @@ export default function Seals({ date, manifests, status }: Props) {
                     ),
             },
         );
+    }
+
+    // One line per trailer, "first to last", ready to paste into the live spreadsheet.
+    const pasteLines = manifests
+        .filter((manifest) => manifest.seals.length > 0)
+        .map((manifest) => {
+            const first = manifest.seals[0].number;
+            const last = manifest.seals[manifest.seals.length - 1].number;
+
+            return first === last ? first : `${first} to ${last}`;
+        });
+
+    async function copyList() {
+        try {
+            await navigator.clipboard.writeText(pasteLines.join('\n'));
+            toast.success('Copied. Paste it into the spreadsheet.');
+        } catch {
+            toast.error('Could not copy. Select the list and copy it.');
+        }
     }
 
     function clear(manifest: SealManifest) {
@@ -185,6 +204,31 @@ export default function Seals({ date, manifests, status }: Props) {
                     Seals already given out are left alone.
                 </p>
             </div>
+
+            {pasteLines.length > 0 && (
+                <section className="mb-6 space-y-2 rounded-3xl border bg-card p-4">
+                    <div className="flex items-center justify-between gap-3">
+                        <p className="font-semibold">
+                            For the spreadsheet: first to last, one trailer a
+                            line
+                        </p>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => void copyList()}
+                        >
+                            <Copy /> Copy
+                        </Button>
+                    </div>
+                    <textarea
+                        readOnly
+                        value={pasteLines.join('\n')}
+                        rows={Math.min(pasteLines.length, 12)}
+                        onFocus={(event) => event.currentTarget.select()}
+                        className="w-full rounded-xl border bg-background p-3 font-mono text-sm"
+                    />
+                </section>
+            )}
 
             {manifests.length === 0 ? (
                 <p className="text-muted-foreground">

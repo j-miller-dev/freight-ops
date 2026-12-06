@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { getJson, postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 
-type ChecklistItem = { key: string; label: string };
+type ChecklistItem = { key: string; label: string; na_by_default: boolean };
 type ChecklistGroup = { key: string; label: string; items: ChecklistItem[] };
 
 type SubmittedException = { key: string; label: string; note: string | null };
@@ -52,7 +52,10 @@ export default function LoadingChecklistDialog({
     const [submitted, setSubmitted] = useState<Submitted | null>(null);
     const [editing, setEditing] = useState(false);
     const [flagged, setFlagged] = useState<Record<string, string>>({});
-    const [driverPresent, setDriverPresent] = useState<boolean | null>(null);
+    // Driver not present is by far the usual case, so it starts selected.
+    const [driverPresent, setDriverPresent] = useState<boolean | null>(false);
+    // Items that do not apply to an ordinary trailer start as N/A; a loader turns one on when it does.
+    const [applies, setApplies] = useState<ReadonlySet<string>>(new Set());
     const [strapperName, setStrapperName] = useState('');
     const [signature, setSignature] = useState<string | null>(null);
     const [submitting, setSubmitting] = useState(false);
@@ -94,10 +97,34 @@ export default function LoadingChecklistDialog({
 
     function reset() {
         setFlagged({});
-        setDriverPresent(null);
+        setDriverPresent(false);
+        setApplies(new Set());
         setStrapperName('');
         setSignature(null);
         setError('');
+    }
+
+    // N/A items go N/A, then OK, then flagged, then back to N/A. The rest are OK or flagged.
+    function tap(item: ChecklistItem) {
+        if (item.na_by_default && !applies.has(item.key)) {
+            setApplies((current) => new Set(current).add(item.key));
+
+            return;
+        }
+
+        if (item.na_by_default && item.key in flagged) {
+            setApplies((current) => {
+                const next = new Set(current);
+                next.delete(item.key);
+
+                return next;
+            });
+            toggleFlag(item.key);
+
+            return;
+        }
+
+        toggleFlag(item.key);
     }
 
     function toggleFlag(key: string) {
@@ -168,13 +195,15 @@ export default function LoadingChecklistDialog({
                 onOpenChange(next);
             }}
         >
-            <DialogContent className="max-h-[85vh] overflow-y-auto">
+            <DialogContent className="h-[96dvh] max-h-[96dvh] w-[98vw] max-w-[98vw] overflow-y-auto sm:max-w-[98vw] lg:max-w-6xl">
                 <DialogHeader>
                     <DialogTitle className="text-xl">
                         Load restraint checklist
                     </DialogTitle>
                     <DialogDescription>
                         Everything below is assumed OK. Only tap what isn't.
+                        Items marked N/A don't apply to a normal trailer: tap
+                        one only if it does.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -240,67 +269,81 @@ export default function LoadingChecklistDialog({
                     </div>
                 ) : (
                     <div className="space-y-5">
-                        {groups.map((group) => (
-                            <div key={group.key} className="space-y-1.5">
-                                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                                    {group.label}
-                                </p>
-                                {group.items.map((item) => {
-                                    const isFlagged = item.key in flagged;
+                        <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+                            {groups.map((group) => (
+                                <div key={group.key} className="space-y-1.5">
+                                    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                        {group.label}
+                                    </p>
+                                    {group.items.map((item) => {
+                                        const isFlagged = item.key in flagged;
+                                        const notApplicable =
+                                            item.na_by_default &&
+                                            !applies.has(item.key);
 
-                                    return (
-                                        <div
-                                            key={item.key}
-                                            className="rounded-xl border bg-card px-3 py-2"
-                                        >
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    toggleFlag(item.key)
-                                                }
-                                                className="flex w-full items-center justify-between gap-3 text-left"
+                                        return (
+                                            <div
+                                                key={item.key}
+                                                className="rounded-xl border bg-card px-3 py-2"
                                             >
-                                                <span className="min-w-0 flex-1 text-sm">
-                                                    {item.label}
-                                                </span>
-                                                <span
+                                                <button
+                                                    type="button"
+                                                    onClick={() => tap(item)}
                                                     className={cn(
-                                                        'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold',
-                                                        isFlagged
-                                                            ? 'bg-destructive text-white'
-                                                            : 'bg-success/15 text-success',
+                                                        'flex w-full items-center justify-between gap-3 text-left',
+                                                        notApplicable &&
+                                                            'text-muted-foreground',
                                                     )}
                                                 >
-                                                    {isFlagged
-                                                        ? 'Flagged'
-                                                        : 'OK'}
-                                                </span>
-                                            </button>
+                                                    <span className="min-w-0 flex-1 text-sm">
+                                                        {item.label}
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            'shrink-0 rounded-full px-2.5 py-1 text-xs font-bold',
+                                                            notApplicable
+                                                                ? 'bg-muted text-muted-foreground'
+                                                                : isFlagged
+                                                                  ? 'bg-destructive text-white'
+                                                                  : 'bg-success/15 text-success',
+                                                        )}
+                                                    >
+                                                        {notApplicable
+                                                            ? 'N/A'
+                                                            : isFlagged
+                                                              ? 'Flagged'
+                                                              : 'OK'}
+                                                    </span>
+                                                </button>
 
-                                            {isFlagged && (
-                                                <Textarea
-                                                    value={flagged[item.key]}
-                                                    onChange={(event) =>
-                                                        setFlagged(
-                                                            (current) => ({
-                                                                ...current,
-                                                                [item.key]:
-                                                                    event.target
-                                                                        .value,
-                                                            }),
-                                                        )
-                                                    }
-                                                    placeholder="What's wrong (optional)"
-                                                    disabled={submitting}
-                                                    rows={2}
-                                                    className="mt-2"
-                                                />
-                                            )}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        ))}
+                                                {isFlagged && (
+                                                    <Textarea
+                                                        value={
+                                                            flagged[item.key]
+                                                        }
+                                                        onChange={(event) =>
+                                                            setFlagged(
+                                                                (current) => ({
+                                                                    ...current,
+                                                                    [item.key]:
+                                                                        event
+                                                                            .target
+                                                                            .value,
+                                                                }),
+                                                            )
+                                                        }
+                                                        placeholder="What's wrong (optional)"
+                                                        disabled={submitting}
+                                                        rows={2}
+                                                        className="mt-2"
+                                                    />
+                                                )}
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            ))}
+                        </div>
 
                         <div className="space-y-1.5">
                             <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
