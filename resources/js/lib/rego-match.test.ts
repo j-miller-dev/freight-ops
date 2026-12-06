@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { bestRegoMatch, normalisePlate, similarity } from './rego-match';
+import {
+    bareNumber,
+    bestRegoMatch,
+    normalisePlate,
+    similarity,
+    splitIdentifiers,
+} from './rego-match';
 
 const trailers = [
     { id: 'a', identifiers: ['XYZ 123'] },
@@ -65,5 +71,60 @@ describe('bestRegoMatch', () => {
         expect(
             bestRegoMatch('XYZ 123', [{ id: 'c', identifiers: [null] }]),
         ).toBeNull();
+    });
+});
+
+describe('splitIdentifiers', () => {
+    it('separates a pair of linehaul numbers', () => {
+        expect(splitIdentifiers('LH43061 / LH43062')).toEqual([
+            'LH43061',
+            'LH43062',
+        ]);
+        expect(splitIdentifiers('LH43061, LH43062')).toEqual([
+            'LH43061',
+            'LH43062',
+        ]);
+    });
+
+    it('keeps a plate with spaces whole and drops empties', () => {
+        expect(splitIdentifiers('YV 56 RP')).toEqual(['YV 56 RP']);
+        expect(splitIdentifiers(null)).toEqual([]);
+        expect(splitIdentifiers('  ')).toEqual([]);
+    });
+});
+
+describe('bareNumber', () => {
+    it('finds the digits of a linehaul number', () => {
+        expect(bareNumber('LH43062')).toBe('43062');
+        expect(bareNumber('LH 43062')).toBe('43062');
+    });
+
+    it('has none for plates', () => {
+        expect(bareNumber('YV56RP')).toBeNull();
+        expect(bareNumber('09148S')).toBeNull();
+        expect(bareNumber('ABC123')).toBeNull();
+    });
+});
+
+describe('a linehaul number painted without its letters', () => {
+    const fleet = [
+        { id: 'a', identifiers: ['LH43061 / LH43062'] },
+        { id: 'b', identifiers: ['LH43063'] },
+    ];
+
+    it('is found as a word of its own', () => {
+        expect(bestRegoMatch('some words 43062 more', fleet)).toMatchObject({
+            id: 'a',
+            matched: 'LH43062',
+        });
+    });
+
+    it('tells the A and B numbers of one set apart from the next set', () => {
+        expect(bestRegoMatch('43063', fleet)?.id).toBe('b');
+        expect(bestRegoMatch('LH43061', fleet)?.id).toBe('a');
+    });
+
+    it('is not found inside a longer run of digits, such as a barcode', () => {
+        expect(bestRegoMatch('9300000430620011', fleet)).toBeNull();
     });
 });

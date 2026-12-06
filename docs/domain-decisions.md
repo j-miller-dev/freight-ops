@@ -910,3 +910,11 @@ applies one figure to everything.
   keeps a quiet "This is an IBC" link on others. The scaler's EIP sticker
   alert now carries the class, UN number and proper shipping name, or says
   there is no dangerous goods on record for the pallet so it gets checked.
+
+## Photo organiser: number photos as dividers
+
+- The photographer shoots a trailer's number first (or last), then walks round. Time pauses between trailers proved unreliable on real photos (gaps of 4 to 64 seconds inside one trailer, one of 336), so a photo with a readable number starts a new trailer (or ends one, by the "number photo is taken" setting). Runs read as the same trailer are merged.
+- Company trailers carry a linehaul number, sometimes written as just the digits (`43062`), with A and B trailers consecutive. Manifest identifiers are split on `/ , & +` and a bare 5-6 digit number matches on its own as a whole word.
+- Reading starts when photos are dropped, runs several photos in parallel in the browser, and by default looks only at the ends of each run. Photos never leave the device for reading.
+- Honest limit: the browser reader finds painted fleet numbers but not reliably standard registration plates. The trailer box is a type-to-pick list (any part of the number, destination or manifest), and the summary lists trailers that still have no photos.
+- Not built: filing photos into the company cloud drive.

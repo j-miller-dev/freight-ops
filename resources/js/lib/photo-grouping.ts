@@ -56,3 +56,63 @@ export function groupShots<T extends Shot>(
 
     return groups;
 }
+
+/**
+ * Where each trailer's run of photos starts, given the photos recognised as a
+ * trailer's number photo. Normally the number photo is the first shot of a
+ * trailer ("first"); some crews take it last, and then the photo after it
+ * starts the next trailer ("last").
+ */
+export function breaksFromNumberPhotos<T extends Shot>(
+    sorted: T[],
+    numberPhotoIds: ReadonlySet<string>,
+    position: 'first' | 'last',
+): Set<string> {
+    const breaks = new Set<string>();
+
+    sorted.forEach((shot, index) => {
+        if (!numberPhotoIds.has(shot.id)) {
+            return;
+        }
+
+        if (position === 'first') {
+            if (index > 0) {
+                breaks.add(shot.id);
+            }
+        } else if (sorted[index + 1]) {
+            breaks.add(sorted[index + 1].id);
+        }
+    });
+
+    return breaks;
+}
+
+/**
+ * Joins neighbouring runs that turned out to be one trailer: a trailer set
+ * photographed at both its A and B numbers is two number photos but one pack.
+ * Runs with no key (not yet matched) are never joined.
+ */
+export function mergeAdjacentGroups<T>(
+    groups: T[][],
+    keyOf: (group: T[]) => string,
+): T[][] {
+    const merged: T[][] = [];
+    let lastKey = '';
+
+    for (const group of groups) {
+        const key = keyOf(group);
+
+        if (merged.length > 0 && key !== '' && key === lastKey) {
+            merged[merged.length - 1] = [
+                ...merged[merged.length - 1],
+                ...group,
+            ];
+        } else {
+            merged.push(group);
+        }
+
+        lastKey = key;
+    }
+
+    return merged;
+}

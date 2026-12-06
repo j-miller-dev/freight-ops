@@ -6,14 +6,6 @@
 // photo. Reading the whole picture at once finds the big signs and misses it,
 // so the photo is read in overlapping tiles at full size, centre first.
 
-type Recogniser = {
-    recognize: (
-        image: HTMLCanvasElement,
-    ) => Promise<{ data: { text: string } }>;
-    terminate: () => Promise<unknown>;
-    setParameters: (params: Record<string, string>) => Promise<unknown>;
-};
-
 export type Rect = { left: number; top: number; width: number; height: number };
 
 const MAX_EDGE = 4096;
@@ -90,20 +82,33 @@ function stretchContrast(context: CanvasRenderingContext2D, rect: Rect): void {
     context.putImageData(image, 0, 0);
 }
 
-export async function createPlateReader(): Promise<{
+/** How many readers to run side by side: most of the device's cores, but not all, and never more than four. */
+function defaultWorkers(): number {
+    return Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
+}
+
+export async function createPlateReader(workers = defaultWorkers()): Promise<{
+    /** How many readers are sharing the work. */
+    workers: number;
     /** The text found in each tile of the photo, one at a time, so a caller can stop at the first good match. */
     tiles: (file: File) => AsyncGenerator<string>;
     stop: () => Promise<void>;
 }> {
     const tesseract = await import('tesseract.js');
-    const worker = (await tesseract.createWorker(
-        'eng',
-    )) as unknown as Recogniser;
+    const scheduler = tesseract.createScheduler();
 
-    await worker.setParameters({
-        // Sparse text: a number is a few characters somewhere in a busy photo.
-        tessedit_pageseg_mode: tesseract.PSM.SPARSE_TEXT,
-    });
+    // Several readers share the work, so photos can be read side by side.
+    await Promise.all(
+        Array.from({ length: workers }, async () => {
+            const worker = await tesseract.createWorker('eng');
+
+            await worker.setParameters({
+                // Sparse text: a number is a few characters somewhere in a busy photo.
+                tessedit_pageseg_mode: tesseract.PSM.SPARSE_TEXT,
+            });
+            scheduler.addWorker(worker);
+        }),
+    );
 
     async function* tiles(file: File): AsyncGenerator<string> {
         const bitmap = await createImageBitmap(file);
@@ -141,7 +146,9 @@ export async function createPlateReader(): Promise<{
                 );
                 stretchContrast(context, rect);
 
-                yield (await worker.recognize(canvas)).data.text;
+                const result = await scheduler.addJob('recognize', canvas);
+
+                yield result.data.text;
             }
         } finally {
             bitmap.close();
@@ -149,9 +156,10 @@ export async function createPlateReader(): Promise<{
     }
 
     return {
+        workers,
         tiles,
         stop: async () => {
-            await worker.terminate();
+            await scheduler.terminate();
         },
     };
 }

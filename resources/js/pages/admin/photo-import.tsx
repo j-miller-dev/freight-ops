@@ -13,7 +13,12 @@ import PageHeader from '@/components/page-header';
 import PhotoGroupCard from '@/components/photos/photo-group-card';
 import { Button } from '@/components/ui/button';
 import { HttpError, postForm } from '@/lib/http';
-import { groupShots, sortShots } from '@/lib/photo-grouping';
+import {
+    breaksFromNumberPhotos,
+    groupShots,
+    mergeAdjacentGroups,
+    sortShots,
+} from '@/lib/photo-grouping';
 import { readPhotoTime } from '@/lib/read-photo-time';
 import { createPlateReader } from '@/lib/read-plate-text';
 import { bestRegoMatch } from '@/lib/rego-match';
@@ -28,11 +33,57 @@ type Props = {
     manifests: ImportManifest[];
 };
 
+/** The strongest number read among a group's photos. */
+function bestSuggestion(
+    ids: string[],
+    suggestions: Record<string, PlateSuggestion>,
+): PlateSuggestion | null {
+    let best: PlateSuggestion | null = null;
+
+    for (const id of ids) {
+        const found = suggestions[id];
+
+        if (found && (best === null || found.score > best.score)) {
+            best = found;
+        }
+    }
+
+    return best;
+}
+
+/** The first and last few photos of each time-based run. */
+function endsOfRuns(items: ImportItem[], gap: number): ImportItem[] {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const runs = groupShots(
+        sortShots(
+            items.map((item) => ({
+                id: item.id,
+                takenAt: item.takenAt,
+                name: item.file.name,
+            })),
+        ),
+        gap,
+    );
+    const picked = new Set<string>();
+
+    for (const run of runs) {
+        for (const shot of [
+            ...run.slice(0, ENDS_LOOKED_AT),
+            ...run.slice(-ENDS_LOOKED_AT),
+        ]) {
+            picked.add(shot.id);
+        }
+    }
+
+    return [...picked].map((id) => byId.get(id) as ImportItem);
+}
+
 type Outcome = { added: number; duplicate: number; failed: number };
 
 const GAPS = [5, 10, 15, 30];
-// The plate is normally the first shot of a trailer, so look at the first few.
-const PLATE_LOOKS_PER_GROUP = 4;
+// In the quick read, only the photos at the ends of each run are looked at:
+// the number photo is shot first or last.
+const ENDS_LOOKED_AT = 2;
 const UPLOADS_AT_ONCE = 3;
 
 // Drop a whole camera card of photos. They sort into trailers by when they
@@ -51,6 +102,10 @@ export default function PhotoImport({ date, manifests }: Props) {
         done: number;
         total: number;
     } | null>(null);
+    const [numberPosition, setNumberPosition] = useState<'first' | 'last'>(
+        'first',
+    );
+    const [thorough, setThorough] = useState(false);
     const [saving, setSaving] = useState(false);
     const [outcomes, setOutcomes] = useState<Record<string, Outcome> | null>(
         null,
@@ -74,25 +129,35 @@ export default function PhotoImport({ date, manifests }: Props) {
                 name: item.file.name,
             })),
         );
+        // A photo with a readable number starts (or ends) a trailer, however
+        // quickly the photographer moved on.
+        const numberBreaks = breaksFromNumberPhotos(
+            sorted,
+            new Set(Object.keys(suggestions)),
+            numberPosition,
+        );
+        const allBreaks = new Set([...breaks, ...numberBreaks]);
+        const split = groupShots(sorted, gap, allBreaks, joins);
+        // Two runs read as the same trailer are one trailer.
+        const keyOf = (group: { id: string }[]) =>
+            choice[group[0].id] ??
+            bestSuggestion(
+                group.map((shot) => shot.id),
+                suggestions,
+            )?.manifestId ??
+            '';
 
-        return groupShots(sorted, gap, breaks, joins).map((group) =>
+        return mergeAdjacentGroups(split, keyOf).map((group) =>
             group.map((shot) => byId.get(shot.id) as ImportItem),
         );
-    }, [items, gap, breaks, joins]);
+    }, [items, gap, breaks, joins, suggestions, choice, numberPosition]);
 
     /** The trailer chosen by hand, else the one a plate read suggested. */
     function suggestionFor(group: ImportItem[]): PlateSuggestion | null {
-        let best: PlateSuggestion | null = null;
-
-        for (const item of group) {
-            const found = suggestions[item.id];
-
-            if (found && (best === null || found.score > best.score)) {
-                best = found;
-            }
-        }
-
-        return best;
+        return bestSuggestion(
+            group.map((item) => item.id),
+            suggestions,
+        );
     }
 
     function manifestFor(group: ImportItem[]): string {
@@ -109,6 +174,11 @@ export default function PhotoImport({ date, manifests }: Props) {
             (item) => item.status !== 'done' && item.status !== 'duplicate',
         );
     const locked = saving || reading !== null;
+    const trailersUsed = new Set(groups.map(manifestFor).filter(Boolean));
+    const withoutPhotos = manifests.filter(
+        (manifest) =>
+            manifest.photo_count === 0 && !trailersUsed.has(manifest.id),
+    );
 
     async function addFiles(files: File[]) {
         const images = files.filter((file) => file.type.startsWith('image/'));
@@ -149,6 +219,9 @@ export default function PhotoImport({ date, manifests }: Props) {
 
         setOutcomes(null);
         setItems((current) => [...current, ...added]);
+
+        // Start reading straight away; the person can be checking meanwhile.
+        void readPlates(added);
     }
 
     function onPick(event: ChangeEvent<HTMLInputElement>) {
@@ -212,31 +285,41 @@ export default function PhotoImport({ date, manifests }: Props) {
         setOutcomes(null);
     }
 
-    async function readPlates() {
+    async function readPlates(targets: ImportItem[], announce = false) {
         const candidates = manifests.map((manifest) => ({
             id: manifest.id,
             identifiers: manifest.identifiers,
         }));
 
         if (!candidates.some((candidate) => candidate.identifiers.length > 0)) {
-            toast.error(
-                'None of this day\u2019s trailers have a number recorded to match against.',
-            );
+            if (announce) {
+                toast.error(
+                    'None of this day\u2019s trailers have a number recorded to match against.',
+                );
+            }
 
             return;
         }
 
-        setReading({ done: 0, total: groups.length });
+        // Quick read: the ends of each run. Thorough: every photo.
+        const looks = thorough ? targets : endsOfRuns(targets, gap);
+
+        if (looks.length === 0) {
+            return;
+        }
+
+        setReading({ done: 0, total: looks.length });
 
         try {
             const reader = await createPlateReader();
+            let next = 0;
+            let done = 0;
 
-            for (const [index, group] of groups.entries()) {
-                look: for (const item of group.slice(
-                    0,
-                    PLATE_LOOKS_PER_GROUP,
-                )) {
-                    // Read the photo a piece at a time and stop at the first clear match.
+            // One photo per reader at a time, each stopping at its first clear match.
+            const worker = async () => {
+                while (next < looks.length) {
+                    const item = looks[next++];
+
                     for await (const text of reader.tiles(item.file)) {
                         const match = bestRegoMatch(text, candidates);
 
@@ -250,23 +333,24 @@ export default function PhotoImport({ date, manifests }: Props) {
                                     itemId: item.id,
                                 },
                             }));
+                            patchItem(item.id, { section: 'rego' });
 
-                            if (item.section === '') {
-                                patchItem(item.id, { section: 'rego' });
-                            }
-
-                            break look;
+                            break;
                         }
                     }
+
+                    done += 1;
+                    setReading({ done, total: looks.length });
                 }
+            };
 
-                setReading({ done: index + 1, total: groups.length });
-            }
-
+            await Promise.all(
+                Array.from({ length: reader.workers }, () => worker()),
+            );
             await reader.stop();
         } catch {
             toast.error(
-                'Could not read the plates. It needs a connection the first time. You can still pick each trailer by hand.',
+                'Could not read the numbers. It needs a connection the first time. You can still pick each trailer by hand.',
             );
         } finally {
             setReading(null);
@@ -408,6 +492,35 @@ export default function PhotoImport({ date, manifests }: Props) {
                         ))}
                     </select>
                 </label>
+                <label className="text-sm">
+                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        Number photo is taken
+                    </span>
+                    <select
+                        value={numberPosition}
+                        onChange={(event) =>
+                            setNumberPosition(
+                                event.target.value === 'last'
+                                    ? 'last'
+                                    : 'first',
+                            )
+                        }
+                        disabled={locked}
+                        className="h-10 rounded-md border bg-background px-3"
+                    >
+                        <option value="first">First on each trailer</option>
+                        <option value="last">Last on each trailer</option>
+                    </select>
+                </label>
+                <label className="flex items-center gap-2 pb-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={thorough}
+                        onChange={(event) => setThorough(event.target.checked)}
+                        disabled={locked}
+                    />
+                    Look at every photo (slower)
+                </label>
                 <p className="pb-2 text-sm text-muted-foreground">
                     {manifests.length}{' '}
                     {manifests.length === 1 ? 'trailer' : 'trailers'} on this
@@ -500,13 +613,13 @@ export default function PhotoImport({ date, manifests }: Props) {
                         </Button>
                         <Button
                             variant="outline"
-                            onClick={() => void readPlates()}
+                            onClick={() => void readPlates(items, true)}
                             disabled={locked}
                         >
                             <ScanText />
                             {reading
-                                ? `Reading plates… ${reading.done} of ${reading.total}`
-                                : 'Find trailers by number'}
+                                ? `Reading numbers… ${reading.done} of ${reading.total}`
+                                : 'Read numbers again'}
                         </Button>
                         <Button
                             variant="ghost"
@@ -522,6 +635,30 @@ export default function PhotoImport({ date, manifests }: Props) {
                                     ? 'photo has'
                                     : 'photos have'}{' '}
                                 no trailer chosen and will be skipped.
+                            </p>
+                        )}
+                    </div>
+
+                    <div
+                        className="mb-4 rounded-2xl border bg-card p-4 text-sm"
+                        role="status"
+                    >
+                        <p className="font-medium">
+                            {groups.length}{' '}
+                            {groups.length === 1 ? 'trailer' : 'trailers'} found
+                            in {items.length} photos · {assigned.length} matched
+                            {reading && ' · still reading'}
+                        </p>
+                        {withoutPhotos.length > 0 && (
+                            <p className="mt-1 text-muted-foreground">
+                                No photos yet for:{' '}
+                                {withoutPhotos
+                                    .map((manifest) =>
+                                        manifest.identifiers.length > 0
+                                            ? manifest.identifiers[0]
+                                            : manifest.label,
+                                    )
+                                    .join(', ')}
                             </p>
                         )}
                     </div>
