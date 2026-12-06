@@ -103,7 +103,7 @@ class DgMap
             'status' => $manifest->status,
             'closed_at' => $manifest->closed_at?->toISOString(),
             'dg_total' => $dgTotal,
-            'dg_classes' => array_keys($classes),
+            'dg_classes' => array_map('strval', array_keys($classes)),
             'units' => array_values($units),
             'unplaced_dg' => $unplaced,
         ];
