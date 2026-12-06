@@ -996,3 +996,10 @@ applies one figure to everything.
 - Signing back in after a break takes an operator straight to the trailer they were on. If it has closed, they land
   on the list for the same place (the next trailer is right there). The device remembers the last loading page for 16
   hours, for the same username; everything else starts at the home screen. Resolved by `loading/resume`.
+
+## Demo freight stays stocked
+
+- The hourly demo refresh keeps waiting pallets for each place at the greater of its usual amount and 15 for every
+  open trailer going there, so a busy day's trailers all have freight to load.
+- On a demo site, "Simulate seeded scan" makes a few more pallets for the trailer's place when it has run out, so
+  the button never comes up empty in front of someone. Elsewhere it says plainly that the test freight is used up.

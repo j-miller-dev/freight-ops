@@ -230,3 +230,18 @@ it('shows the early shift the depot\'s own manifests, not yesterday\'s', functio
 
     expect($numbers->all())->toBe([$wednesday->manifest_number]);
 });
+
+it('keeps freight waiting for every open trailer, not just every place', function () {
+    demoAt('2026-12-07 10:00'); // Monday, several Sydney trailers
+    $sydneyTrailers = Manifest::query()->where('source', 'demo')->where('status', 'open')
+        ->whereHas('destinations', fn ($query) => $query->where('code', 'SYD'))->count();
+
+    HandlingUnit::query()->whereHas('consignment', fn ($query) => $query->whereHas('destinationDepot', fn ($depot) => $depot->where('code', 'SYD')))
+        ->doesntHave('manifestItem')->where('current_status', HandlingUnitStatus::Pending)->update(['current_status' => HandlingUnitStatus::Loaded]);
+    demoAt('2026-12-07 11:00');
+
+    $waiting = HandlingUnit::query()->whereHas('consignment', fn ($query) => $query->whereHas('destinationDepot', fn ($depot) => $depot->where('code', 'SYD')))
+        ->doesntHave('manifestItem')->where('current_status', HandlingUnitStatus::Pending)->count();
+
+    expect($waiting)->toBeGreaterThanOrEqual(15 * $sydneyTrailers);
+});
