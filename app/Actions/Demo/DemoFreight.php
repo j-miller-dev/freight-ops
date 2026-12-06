@@ -117,7 +117,7 @@ class DemoFreight
     {
         $waiting = fn ($unit) => $unit->doesntHave('manifestItem');
         $missing = self::MUST_TRAVELS - MustTravel::query()->whereHas('consignment.handlingUnits', $waiting)->count();
-        $addedBy = User::query()->where('username', collect(config('freight.demo_logins'))->firstWhere('role', 'scaler')['username'])->value('id');
+        $addedBy = User::query()->where('username', (string) config('freight.demo_logins.1.username'))->value('id');
 
         if ($missing <= 0 || $addedBy === null) {
             return;
