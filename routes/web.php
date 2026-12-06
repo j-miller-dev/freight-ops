@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\DestroyManifestSealsController;
 use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
 use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
 use App\Http\Controllers\Admin\ListPhotoInboxController;
@@ -17,11 +18,15 @@ use App\Http\Controllers\Admin\ShowManifestPaperworkController;
 use App\Http\Controllers\Admin\ShowOperationsOverviewController;
 use App\Http\Controllers\Admin\ShowPhotoImportController;
 use App\Http\Controllers\Admin\ShowPhotoInboxFileController;
+use App\Http\Controllers\Admin\ShowSealsController;
 use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
 use App\Http\Controllers\Admin\StoreBulkTrailerPhotoController;
+use App\Http\Controllers\Admin\StoreSealBatchesController;
 use App\Http\Controllers\Admin\StoreYardLocationController;
 use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
 use App\Http\Controllers\Admin\UpdateManifestDriverController;
+use App\Http\Controllers\Admin\UpdateMovementSheetController;
+use App\Http\Controllers\Admin\UpdateSealController;
 use App\Http\Controllers\Admin\UpdateYardLocationController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
@@ -247,6 +252,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/connotes', ShowConnoteReconciliationController::class)->name('admin.connotes');
     Route::post('admin/connotes/search', SearchConnotesController::class)->name('admin.connotes.search');
+
+    Route::get('admin/seals', ShowSealsController::class)->name('admin.seals');
+    Route::post('admin/seals', StoreSealBatchesController::class)->name('admin.seals.store');
+    Route::patch('admin/seals/{seal}', UpdateSealController::class)->name('admin.seals.update');
+    Route::delete('admin/seals/manifests/{manifest}', DestroyManifestSealsController::class)->name('admin.seals.clear');
+    Route::put('loading/manifests/{manifest}/movement-sheet', UpdateMovementSheetController::class)->name('loading.manifest.movement-sheet.update');
 
     Route::get('admin/photos', ShowPhotoImportController::class)->name('admin.photos');
     Route::post('admin/photos', StoreBulkTrailerPhotoController::class)->name('admin.photos.store');

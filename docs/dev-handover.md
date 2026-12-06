@@ -149,11 +149,19 @@ pairs with a phone app, so it cannot send to a server itself. Instead:
 - Not built yet: inbox clean-up of old unfiled photos, an admin screen for keys,
   and a check that the helper script runs on a real Windows PC.
 
+## 6b. Movement sheet and seals
+
+The Linehaul Movement Summary mirrors the paper form (TGE0153): see "Movement sheet
+follows the paper form" in `domain-decisions.md`. `MovementSheet` computes what the
+app knows; `manifest_movement_sheets.data` holds only what a person changed. Seals live
+in `manifest_seals`, handed out by `SealBatches` from `admin/seals`.
+
 ## 7. Open items
 
 - Photos filed to the company cloud drive.
 - Stronger plate reading.
 - Clean-up of old unfiled inbox photos; admin screen for photo helper keys.
+- Confirm the CHEP/Loscam colour mapping, the second trailer rego source, and which night-log times the app should fill.
 - Test the Windows photo helper on a real depot PC.
 - Lock photos once a pack is sent.
 - A "hold this trailer" lock and a trailer-ready checklist.

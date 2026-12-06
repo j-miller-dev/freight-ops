@@ -161,7 +161,12 @@ export type TrailerInfo = {
     operator_name: string | null;
 };
 
-export type EquipmentItemDef = { key: string; label: string };
+export type EquipmentItemDef = {
+    key: string;
+    label: string;
+    // The everyday items, shown first; the rest sit under "More equipment".
+    main: boolean;
+};
 
 export type EquipmentCounts = Record<string, number>;
 

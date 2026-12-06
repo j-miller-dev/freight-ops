@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonInterface|null $loading_finished_at
  * @property CarbonInterface|null $closed_at
  * @property CarbonInterface|null $paperwork_sent_at
+ * @property string|null $trailer_registration_b
  * @property string|null $driver_name
  * @property string|null $driver_phone
  * @property bool $driver_dg_licence
@@ -92,6 +93,14 @@ class Manifest extends Model
     public function equipment(): HasMany
     {
         return $this->hasMany(ManifestEquipment::class);
+    }
+
+    /**
+     * @return HasMany<ManifestSeal, $this>
+     */
+    public function seals(): HasMany
+    {
+        return $this->hasMany(ManifestSeal::class);
     }
 
     /**
