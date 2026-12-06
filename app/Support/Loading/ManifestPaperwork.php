@@ -23,7 +23,7 @@ class ManifestPaperwork
      * @return array{
      *     closed: bool,
      *     ready: bool,
-     *     documents: list<array{key: string, label: string, ready: bool, optional: bool, detail: string}>,
+     *     documents: list<array{key: string, label: string, ready: bool, optional: bool, detail: string, href?: string}>,
      *     sent: array{at: string, by: string|null}|null
      * }
      */
@@ -43,6 +43,7 @@ class ManifestPaperwork
                 'ready' => true,
                 'optional' => false,
                 'detail' => 'Equipment, rego, times and pallet count',
+                'href' => route('loading.manifest.movement-summary', $manifest, false),
             ],
             [
                 'key' => 'load_restraint',
@@ -58,6 +59,18 @@ class ManifestPaperwork
         if ($dg['total'] > 0) {
             $quantityMissing = $dgWeight['undeclared'] > 0;
             $verified = $dg['verified'] >= $dg['total'];
+
+            // Made when the scaler officially closes the manifest, so it matches what actually left.
+            $documents[] = [
+                'key' => 'dg_map',
+                'label' => 'Dangerous goods map of the trailer',
+                'ready' => $manifest->status === 'closed',
+                'optional' => false,
+                'detail' => $manifest->status === 'closed'
+                    ? 'Where every dangerous goods pallet sits'
+                    : 'Made when the manifest is closed',
+                'href' => route('loading.manifest.dg-map', $manifest, false),
+            ];
 
             $documents[] = [
                 'key' => 'dg_paperwork',

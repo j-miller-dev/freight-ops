@@ -958,3 +958,16 @@ applies one figure to everything.
   and the loader is told to place it at the nearest hut and tell their supervisor.
 - Seals read "first to last" (not every number) on the sheet. The seals page has a paste box, one trailer a
   line as "first to last", for the live spreadsheet until it is replaced.
+
+## DG map in the pack, operations overview filters
+
+- **DG map.** `loading/manifests/{manifest}/dg-map` draws the trailer unit by unit, passenger side above driver
+  side, front to rear: dangerous goods pallets show their class diamond, UN number, "top" when stacked, a FOOD
+  flag, other freight a quiet grey block. A table lists class, UN, connote, quantity and position, and any DG
+  pallet with no position is called out. It is a document in the manifest pack, **ready once the scaler closes
+  the manifest** (the pack cannot go out before that anyway), so what is printed is what left.
+- **Operations overview.** Filters: the depot a trailer leaves (default the home depot, "All depots" available),
+  where it goes, and a day range that starts at yesterday and today and can be changed. Manifests are added the day
+  before or the day of. Open manifests come first; closed ones stay on the list, greyed and marked CLOSED.
+  Every row has a Close or Reopen button: closing from here records what was outstanding (same record as a close
+  with warnings); reopening puts the manifest back to open and notes who reopened it in `close_summary`.

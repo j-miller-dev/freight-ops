@@ -1,5 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    Lock,
+    LockOpen,
     OctagonAlert,
     ShieldAlert,
     ShieldCheck,
@@ -16,7 +18,9 @@ import { formatWeight } from '@/lib/format-weight';
 import { postJson } from '@/lib/http';
 import { cn } from '@/lib/utils';
 import type {
+    OperationsFilters,
     OperationsSummary,
+    OverviewDepot,
     OverviewException,
     OverviewManifest,
     OverviewTrailerFault,
@@ -52,59 +56,106 @@ function Empty({ children }: { children: ReactNode }) {
     );
 }
 
-function ManifestRow({ manifest }: { manifest: OverviewManifest }) {
-    return (
-        <Link
-            href={`/admin/manifests/${manifest.id}`}
-            className="flex items-center gap-3 border-t px-1 py-3 text-sm first:border-t-0"
-        >
-            <span
-                className={cn(
-                    'flex size-9 shrink-0 items-center justify-center rounded-full',
-                    manifest.ready_to_close
-                        ? 'bg-success text-success-foreground'
-                        : 'bg-muted text-muted-foreground',
-                )}
-            >
-                <Truck className="size-4" />
-            </span>
+function ManifestRow({
+    manifest,
+    onToggle,
+    busy,
+}: {
+    manifest: OverviewManifest;
+    onToggle: (manifest: OverviewManifest) => void;
+    busy: boolean;
+}) {
+    const closed = manifest.status === 'closed';
 
-            <span className="min-w-0 flex-1">
-                <span className="block font-bold">
-                    {manifest.manifest_number}
-                    {manifest.trailer_name && (
-                        <span className="font-normal text-muted-foreground">
-                            {' '}
-                            · {manifest.trailer_name}
+    return (
+        <div
+            className={cn(
+                'flex items-center gap-2 border-t first:border-t-0',
+                closed && 'opacity-60',
+            )}
+        >
+            <Link
+                href={`/admin/manifests/${manifest.id}`}
+                className="flex min-w-0 flex-1 items-center gap-3 px-1 py-3 text-sm"
+            >
+                <span
+                    className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-full',
+                        closed
+                            ? 'bg-muted text-muted-foreground'
+                            : manifest.ready_to_close
+                              ? 'bg-success text-success-foreground'
+                              : 'bg-muted text-muted-foreground',
+                    )}
+                >
+                    {closed ? (
+                        <Lock className="size-4" />
+                    ) : (
+                        <Truck className="size-4" />
+                    )}
+                </span>
+
+                <span className="min-w-0 flex-1">
+                    <span className="block font-bold">
+                        {manifest.manifest_number}
+                        {manifest.trailer_name && (
+                            <span className="font-normal text-muted-foreground">
+                                {' '}
+                                · {manifest.trailer_name}
+                            </span>
+                        )}
+                        {closed && (
+                            <span className="ml-2 rounded-full bg-foreground px-2 py-0.5 text-xs font-bold text-background">
+                                CLOSED
+                            </span>
+                        )}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                        {manifest.destination_codes.join(', ') ||
+                            'No destination'}
+                        {manifest.departs_at &&
+                            ` · departs ${new Date(manifest.departs_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`}
+                    </span>
+                </span>
+
+                <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+                    <span className="block">
+                        {manifest.consignments_complete}/
+                        {manifest.consignments_total} consignments
+                    </span>
+                    {manifest.dg_total > 0 && (
+                        <span className="mt-0.5 flex items-center justify-end gap-1">
+                            <ShieldCheck className="size-3" />
+                            {manifest.dg_verified}/{manifest.dg_total} DG
+                        </span>
+                    )}
+                    {manifest.dg_over_threshold && (
+                        <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 font-bold text-white">
+                            <ShieldAlert className="size-3" />
+                            DG {formatWeight(manifest.dg_declared_kg)} ·
+                            placards
                         </span>
                     )}
                 </span>
-                <span className="block truncate text-xs text-muted-foreground">
-                    {manifest.destination_codes.join(', ') || 'No destination'}
-                    {manifest.departs_at &&
-                        ` · departs ${new Date(manifest.departs_at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}`}
-                </span>
-            </span>
+            </Link>
 
-            <span className="shrink-0 text-right text-xs text-muted-foreground tabular-nums">
-                <span className="block">
-                    {manifest.consignments_complete}/
-                    {manifest.consignments_total} consignments
-                </span>
-                {manifest.dg_total > 0 && (
-                    <span className="mt-0.5 flex items-center justify-end gap-1">
-                        <ShieldCheck className="size-3" />
-                        {manifest.dg_verified}/{manifest.dg_total} DG
-                    </span>
-                )}
-                {manifest.dg_over_threshold && (
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-destructive px-2 py-0.5 font-bold text-white">
-                        <ShieldAlert className="size-3" />
-                        DG {formatWeight(manifest.dg_declared_kg)} · placards
-                    </span>
-                )}
-            </span>
-        </Link>
+            <Button
+                type="button"
+                variant={closed ? 'outline' : 'ghost'}
+                size="sm"
+                className="h-9 shrink-0 rounded-xl"
+                disabled={busy}
+                onClick={() => onToggle(manifest)}
+                aria-label={
+                    closed
+                        ? `Reopen ${manifest.manifest_number}`
+                        : `Close ${manifest.manifest_number}`
+                }
+            >
+                {closed ? <LockOpen /> : <Lock />}
+                {closed ? 'Reopen' : 'Close'}
+            </Button>
+        </div>
     );
 }
 
@@ -193,11 +244,54 @@ function FaultRow({
 
 export default function AdminOperations({
     summary: initial,
+    filters: initialFilters,
+    depots,
 }: {
     summary: OperationsSummary;
+    filters: OperationsFilters;
+    depots: OverviewDepot[];
 }) {
-    const { summary, refresh } = useOperationsOverview(initial);
+    const [filters, setFilters] = useState(initialFilters);
+    const { summary, refresh } = useOperationsOverview(initial, filters);
     const [resolvingId, setResolvingId] = useState<string | null>(null);
+    const [togglingId, setTogglingId] = useState<string | null>(null);
+
+    // Close a trailer for any reason, or put a closed one back, without leaving the overview.
+    async function toggleManifest(manifest: OverviewManifest) {
+        const closing = manifest.status !== 'closed';
+
+        if (
+            closing &&
+            !manifest.ready_to_close &&
+            !window.confirm(
+                `${manifest.manifest_number} is not finished. Close it anyway? What was outstanding is recorded.`,
+            )
+        ) {
+            return;
+        }
+
+        setTogglingId(manifest.id);
+
+        try {
+            if (closing) {
+                await postJson(`/loading/manifests/${manifest.id}/close`, {
+                    acknowledged: true,
+                });
+            } else {
+                await postJson(`/admin/manifests/${manifest.id}/reopen`);
+            }
+
+            refresh();
+        } catch (error) {
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : 'Could not change that manifest.',
+            );
+        } finally {
+            setTogglingId(null);
+        }
+    }
 
     async function resolveFault(fault: OverviewTrailerFault) {
         setResolvingId(fault.id);
@@ -222,15 +316,94 @@ export default function AdminOperations({
                 backHref="/dashboard"
             />
 
+            <div className="mb-4 flex flex-wrap items-end gap-3 rounded-3xl border bg-card p-4">
+                <label className="text-sm">
+                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        From depot
+                    </span>
+                    <select
+                        value={filters.origin}
+                        onChange={(event) =>
+                            setFilters({
+                                ...filters,
+                                origin: event.target.value,
+                            })
+                        }
+                        className="h-10 rounded-md border bg-background px-3"
+                    >
+                        <option value="">All depots</option>
+                        {depots.map((depot) => (
+                            <option key={depot.code} value={depot.code}>
+                                {depot.code} · {depot.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="text-sm">
+                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        Going to
+                    </span>
+                    <select
+                        value={filters.destination}
+                        onChange={(event) =>
+                            setFilters({
+                                ...filters,
+                                destination: event.target.value,
+                            })
+                        }
+                        className="h-10 rounded-md border bg-background px-3"
+                    >
+                        <option value="">Anywhere</option>
+                        {depots.map((depot) => (
+                            <option key={depot.code} value={depot.code}>
+                                {depot.code} · {depot.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+                <label className="text-sm">
+                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        From day
+                    </span>
+                    <input
+                        type="date"
+                        value={filters.from}
+                        onChange={(event) =>
+                            setFilters({ ...filters, from: event.target.value })
+                        }
+                        className="h-10 rounded-md border bg-background px-3"
+                    />
+                </label>
+                <label className="text-sm">
+                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                        To day
+                    </span>
+                    <input
+                        type="date"
+                        value={filters.to}
+                        onChange={(event) =>
+                            setFilters({ ...filters, to: event.target.value })
+                        }
+                        className="h-10 rounded-md border bg-background px-3"
+                    />
+                </label>
+                <p className="pb-2 text-sm text-muted-foreground">
+                    Starts at yesterday and today. Closed trailers stay on the
+                    list, marked.
+                </p>
+            </div>
+
             <div className="grid gap-4 lg:grid-cols-2">
-                <Panel title="Open manifests" count={summary.manifests.length}>
+                <Panel title="Manifests" count={summary.manifests.length}>
                     {summary.manifests.length === 0 ? (
-                        <Empty>No open manifests.</Empty>
+                        <Empty>No manifests for these filters.</Empty>
                     ) : (
                         summary.manifests.map((manifest) => (
                             <ManifestRow
                                 key={manifest.id}
                                 manifest={manifest}
+                                busy={togglingId === manifest.id}
+                                onToggle={(m) => void toggleManifest(m)}
                             />
                         ))
                     )}
