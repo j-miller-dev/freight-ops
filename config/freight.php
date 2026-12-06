@@ -57,5 +57,8 @@ return [
     // The depot's own timezone: "today" and ages are worked out in it.
     'timezone' => env('FREIGHT_TIMEZONE', 'Australia/Melbourne'),
 
+    // Days without a scan before an order is suggested as a must travel.
+    'must_travel_express_quiet_days' => 2,
+    'must_travel_quiet_days' => 7,
 
 ];

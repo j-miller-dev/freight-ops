@@ -7,6 +7,7 @@ use App\Http\Controllers\Loading\CloseManifestController;
 use App\Http\Controllers\Loading\FinishManifestLoadingController;
 use App\Http\Controllers\Loading\ListAvailableManifestsController;
 use App\Http\Controllers\Loading\ListManifestConsignmentsController;
+use App\Http\Controllers\Loading\ListManifestMustTravelsController;
 use App\Http\Controllers\Loading\ListNextUpController;
 use App\Http\Controllers\Loading\LoadHandlingUnitController;
 use App\Http\Controllers\Loading\LoadingController;
@@ -23,6 +24,11 @@ use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
 use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
 use App\Http\Controllers\Loading\UpdateManifestTrailerController;
 use App\Http\Controllers\Loading\UpdateManifestUnitLabelsController;
+use App\Http\Controllers\MustTravel\DeleteMustTravelController;
+use App\Http\Controllers\MustTravel\ListMustTravelsController;
+use App\Http\Controllers\MustTravel\ListMustTravelSuggestionsController;
+use App\Http\Controllers\MustTravel\ShowMustTravelPageController;
+use App\Http\Controllers\MustTravel\StoreMustTravelsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Unload\ConfirmHandlingUnitDropController;
 use App\Http\Controllers\Unload\DirectHandlingUnitController;
@@ -56,6 +62,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
+    Route::get('must-travels', ShowMustTravelPageController::class)->name('must-travels.page');
+    Route::get('must-travels/data', ListMustTravelsController::class)->name('must-travels.index');
+    Route::get('must-travels/suggestions', ListMustTravelSuggestionsController::class)->name('must-travels.suggestions');
+    Route::delete('must-travels/{mustTravel}', DeleteMustTravelController::class)->name('must-travels.destroy');
+    Route::get('loading/manifests/{manifest}/must-travels', ListManifestMustTravelsController::class)->name('loading.manifest.must-travels');
+    Route::post('must-travels', StoreMustTravelsController::class)->name('must-travels.store');
 
     Route::get('loading', LoadingController::class)
         ->name('loading.index');

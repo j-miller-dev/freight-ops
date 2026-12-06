@@ -10,6 +10,7 @@ import {
     Lock,
     OctagonAlert,
     PackageMinus,
+    Siren,
     Truck,
     TriangleAlert,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
+import MustTravelSheet from '@/components/loading/must-travel-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
 import ReportDamageDialog from '@/components/loading/report-damage-dialog';
@@ -43,6 +45,7 @@ import { Input } from '@/components/ui/input';
 import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { useDgMapAutoOpen } from '@/hooks/use-dg-map-auto-open';
 import { useEquipment } from '@/hooks/use-equipment';
+import { useManifestMustTravels } from '@/hooks/use-manifest-must-travels';
 import { useManifestPresence } from '@/hooks/use-manifest-presence';
 import { useManifestScanOff } from '@/hooks/use-manifest-scan-off';
 import { useManifestScanner } from '@/hooks/use-manifest-scanner';
@@ -120,6 +123,8 @@ export default function LoadingManifest({
     const [trailerOpen, setTrailerOpen] = useState(false);
     const [consignmentsOpen, setConsignmentsOpen] = useState(false);
     const [nextUpOpen, setNextUpOpen] = useState(false);
+    const [mustTravelOpen, setMustTravelOpen] = useState(false);
+    const mustTravels = useManifestMustTravels(manifest.id);
     const [labelUnit, setLabelUnit] = useState<TrailerUnitState | null>(null);
     // A placement on the map that would break a rule, waiting for a yes or no.
     const [placementClash, setPlacementClash] = useState<{
@@ -479,6 +484,16 @@ export default function LoadingManifest({
                         label="Consignments"
                         badge={`${summary.consignments_complete}/${summary.consignments_total}`}
                         onClick={() => setConsignmentsOpen(true)}
+                    />
+                    <RailButton
+                        icon={Siren}
+                        label="Must travel"
+                        tone={mustTravels.inBayCount > 0 ? 'danger' : 'default'}
+                        badge={mustTravels.inBayCount || undefined}
+                        onClick={() => {
+                            void mustTravels.refresh();
+                            setMustTravelOpen(true);
+                        }}
                     />
                     <RailButton
                         icon={ListOrdered}
@@ -880,6 +895,12 @@ export default function LoadingManifest({
                 justLoaded={autoOpen ? justLoaded : null}
                 autoOpen={mapAutoOpen}
                 onAutoOpenChange={setMapAutoOpen}
+            />
+
+            <MustTravelSheet
+                rows={mustTravels.rows}
+                open={mustTravelOpen}
+                onOpenChange={setMustTravelOpen}
             />
 
             <NextUpSheet

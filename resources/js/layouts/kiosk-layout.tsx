@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { House, Truck, UserRound, WifiOff } from 'lucide-react';
+import { House, Siren, Truck, UserRound, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -23,9 +23,11 @@ type FooterItem = {
     icon: LucideIcon;
     // Path prefixes that keep this item highlighted.
     match: string[];
+    alertRolesOnly?: boolean;
 };
 
-// Roles that close and dispatch trailers, and so get "trailer finished" alerts.
+// Roles that close and dispatch trailers: they get "trailer finished" alerts
+// and manage the must travel list.
 const ALERT_ROLES = ['scaler', 'supervisor', 'admin'];
 
 const FOOTER_ITEMS: FooterItem[] = [
@@ -36,6 +38,13 @@ const FOOTER_ITEMS: FooterItem[] = [
         match: ['/dashboard'],
     },
     { title: 'Load PUD', href: '/loading', icon: Truck, match: ['/loading'] },
+    {
+        title: 'Must travel',
+        href: '/must-travels',
+        icon: Siren,
+        match: ['/must-travels'],
+        alertRolesOnly: true,
+    },
     {
         title: 'Account',
         href: '/settings/profile',
@@ -52,6 +61,10 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
 
     useEffect(() => onAuthExpired(() => setSessionExpired(true)), []);
     const path = url.split('?')[0];
+    const alertRole = ALERT_ROLES.includes(auth.user.role ?? '');
+    const footerItems = FOOTER_ITEMS.filter(
+        (item) => alertRole || !item.alertRolesOnly,
+    );
 
     return (
         <div className="flex min-h-svh flex-col bg-background">
@@ -66,9 +79,7 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
                             <WifiOff className="size-4" /> Offline
                         </span>
                     )}
-                    {ALERT_ROLES.includes(auth.user.role ?? '') && (
-                        <NotificationBell />
-                    )}
+                    {alertRole && <NotificationBell />}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button
@@ -106,7 +117,7 @@ export default function KioskLayout({ children }: { children: ReactNode }) {
                 className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
             >
                 <ul className="mx-auto flex max-w-xl">
-                    {FOOTER_ITEMS.map((item) => {
+                    {footerItems.map((item) => {
                         const active = item.match.some((prefix) =>
                             path.startsWith(prefix),
                         );

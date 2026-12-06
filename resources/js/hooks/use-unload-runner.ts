@@ -21,6 +21,7 @@ export type BayDirection = {
     dg_class: string | null;
     un_number: string | null;
     is_food: boolean;
+    must_travel: boolean;
     current_location_code: string | null;
     bay: {
         location_id: string;

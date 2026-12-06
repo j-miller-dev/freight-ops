@@ -1,5 +1,6 @@
 import { Apple, Check, ScanBarcode, X } from 'lucide-react';
 import DgDiamond from '@/components/loading/dg-diamond';
+import MustTravelBanner from '@/components/must-travel/must-travel-banner';
 import type { ScanResult } from '@/hooks/use-manifest-scanner';
 import { cn } from '@/lib/utils';
 
@@ -20,6 +21,8 @@ export default function ScanFeedback({ result, error, scanning }: Props) {
             aria-live="polite"
             className="flex flex-col items-center gap-3 text-center"
         >
+            {state === 'success' && result?.mustTravel && <MustTravelBanner />}
+
             <div
                 className={cn(
                     'flex size-28 items-center justify-center rounded-full transition-colors',

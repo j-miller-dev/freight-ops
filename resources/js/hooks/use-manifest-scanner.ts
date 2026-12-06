@@ -20,6 +20,7 @@ export type ScanResult = {
     unNumber?: string | null;
     properShippingName?: string | null;
     isFood?: boolean;
+    mustTravel?: boolean;
 };
 
 export type WarningCode =
@@ -61,6 +62,7 @@ type SyncedResponse = {
         un_number?: string | null;
         proper_shipping_name?: string | null;
         is_food?: boolean;
+        must_travel?: boolean;
         loader?: { name: string };
         loaded_at?: string;
         progress?: Progress;
@@ -102,6 +104,7 @@ export function useManifestScanner(manifestId: string) {
                 unNumber: data.un_number,
                 properShippingName: data.proper_shipping_name,
                 isFood: data.is_food,
+                mustTravel: data.must_travel,
                 loader: data.loader?.name,
                 scannedAt: data.loaded_at,
                 progress: data.progress,

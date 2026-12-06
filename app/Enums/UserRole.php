@@ -31,7 +31,7 @@ enum UserRole: string implements HasColor, HasLabel
 
     /**
      * Roles that are told about things that need their attention: a loader
-     * finishing a trailer.
+     * finishing a trailer, a must travel being added.
      *
      * @return list<self>
      */

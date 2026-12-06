@@ -9,6 +9,7 @@ use App\Models\HandlingUnit;
 use App\Models\Location;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
+use App\Models\MustTravel;
 use App\Models\OperationalEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -222,4 +223,15 @@ it('is empty when the destination has no bay', function () {
         ->assertOk()
         ->assertJsonPath('data', [])
         ->assertJsonPath('meta.bay_code', null);
+});
+
+it('puts must travels above more urgent freight', function () {
+    ['manifest' => $manifest, 'destination' => $destination, 'bay' => $bay] = nextUpYard();
+    nextUpPiece(nextUpConsignment($destination, ['connote_number' => 'EXPRESS1', 'service_code' => 'EXPRESS']), 1, $bay);
+    nextUpPiece(nextUpConsignment($destination, ['connote_number' => 'CHASED']), 1, $bay);
+    MustTravel::query()->create(['connote_number' => 'CHASED', 'added_by' => User::factory()->create()->getKey()]);
+
+    nextUpGet($manifest)
+        ->assertJsonPath('data.*.connote_number', ['CHASED', 'EXPRESS1'])
+        ->assertJsonPath('data.0.must_travel', true);
 });

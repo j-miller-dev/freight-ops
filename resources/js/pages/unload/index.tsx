@@ -11,6 +11,7 @@ import {
 import { useRef, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import DgDiamond from '@/components/loading/dg-diamond';
+import MustTravelBanner from '@/components/must-travel/must-travel-banner';
 import OutboxBanners from '@/components/outbox-banners';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -175,6 +176,8 @@ export default function Unload() {
                     aria-live="polite"
                     className="mx-auto w-full max-w-xl space-y-6 rounded-3xl border bg-card p-6 text-center shadow-xs"
                 >
+                    {direction.must_travel && <MustTravelBanner />}
+
                     <div>
                         <p className="text-sm font-medium text-muted-foreground">
                             Take it to

@@ -158,6 +158,7 @@ export type PriorityTier = 'P1' | 'P2' | 'P3' | 'P4';
 // One consignment with freight ready to load, and why it ranks where it does.
 export type NextUpRow = {
     id: string;
+    must_travel: boolean;
     connote_number: string;
     sender_name: string | null;
     service_code: string | null;
