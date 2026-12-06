@@ -19,8 +19,7 @@ class ReopenManifest
                 return $locked;
             }
 
-            /** @var array<string, mixed> $summary */
-            $summary = is_array($locked->close_summary) ? $locked->close_summary : [];
+            $summary = $locked->close_summary ?? [];
             $summary['reopened_at'] = now()->toISOString();
             $summary['reopened_by'] = $reopenedBy->name;
 

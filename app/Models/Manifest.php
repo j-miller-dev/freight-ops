@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $driver_name
  * @property string|null $driver_phone
  * @property bool $driver_dg_licence
+ * @property array<string, mixed>|null $close_summary
  */
 class Manifest extends Model
 {
