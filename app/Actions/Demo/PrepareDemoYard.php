@@ -74,18 +74,21 @@ class PrepareDemoYard
             ?? User::query()->orderBy('id')->first()
             ?? throw new RuntimeException('There are no users to record the demo freight against. Seed the dev users first.');
 
-        $demo = (array) config('freight.demo_login');
-        User::query()->updateOrCreate(
-            ['username' => $demo['username']],
-            [
-                'name' => 'Demo Tester',
-                'email' => 'demo@example.com',
-                'password' => Str::random(40),
-                'pin' => $demo['pin'],
-                'role' => UserRole::Scaler,
-                'email_verified_at' => now(),
-            ],
-        );
+        foreach ((array) config('freight.demo_logins') as $demo) {
+            $isScaler = $demo['role'] === 'scaler';
+
+            User::query()->updateOrCreate(
+                ['username' => $demo['username']],
+                [
+                    'name' => $isScaler ? 'Demo Scaler' : 'Demo Operator',
+                    'email' => $demo['username'].'@example.com',
+                    'password' => Str::random(40),
+                    'pin' => $demo['pin'],
+                    'role' => $isScaler ? UserRole::Scaler : UserRole::Operator,
+                    'email_verified_at' => now(),
+                ],
+            );
+        }
 
         return ['home' => $home, 'depots' => $depots, 'trailers' => $trailers, 'loader' => $loader];
     }

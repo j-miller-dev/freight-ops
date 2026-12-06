@@ -53,9 +53,12 @@ return [
 
     'demo_data' => (bool) env('FREIGHT_DEMO_DATA', false),
 
-    // The sign-in shown on the login page of a demo deployment. A scaler, so a
-    // tester can try everything a runner or a supervisor can.
-    'demo_login' => ['username' => 'demo', 'pin' => '1234'],
+    // The sign-ins shown on the login page of a demo deployment: a loader on a
+    // tablet, and a scaler who can try everything else.
+    'demo_logins' => [
+        ['key' => 'operator', 'label' => 'Operator', 'hint' => 'Loader on a tablet', 'username' => 'demo-operator', 'pin' => '1234', 'role' => 'operator'],
+        ['key' => 'scaler', 'label' => 'Admin / scaler', 'hint' => 'Closes trailers, photos, must travel', 'username' => 'demo', 'pin' => '1234', 'role' => 'scaler'],
+    ],
 
     /*
     |--------------------------------------------------------------------------
