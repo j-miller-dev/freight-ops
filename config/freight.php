@@ -55,6 +55,7 @@ return [
 
     // The sign-ins shown on the login page of a demo deployment: a loader on a
     // tablet, and a scaler who can try everything else.
+    // The scaler login must stay second: demo freight is recorded against it.
     'demo_logins' => [
         ['key' => 'operator', 'label' => 'Operator', 'hint' => 'Loader on a tablet', 'username' => 'demo-operator', 'pin' => '1234', 'role' => 'operator'],
         ['key' => 'scaler', 'label' => 'Admin / scaler', 'hint' => 'Closes trailers, photos, must travel', 'username' => 'demo', 'pin' => '1234', 'role' => 'scaler'],
