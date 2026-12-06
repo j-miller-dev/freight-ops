@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\Demo\DemoNetwork;
 use App\Support\Unload\BayDirector;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Random\Randomizer;
@@ -193,7 +194,8 @@ class DemoFreight
     {
         $random = new Randomizer;
 
-        $this->consignment($destination, $pieces, self::SENDERS[$random->getInt(0, count(self::SENDERS) - 1)], $random);
+        // The hourly refresh runs unguarded; a web request does not, and the demo data is written in bulk.
+        Model::unguarded(fn () => $this->consignment($destination, $pieces, self::SENDERS[$random->getInt(0, count(self::SENDERS) - 1)], $random));
     }
 
     /**
