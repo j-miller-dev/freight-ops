@@ -27,6 +27,7 @@ export type OverviewException = {
     note: string | null;
     reported_by: string | null;
     reported_at: string | null;
+    photo_urls: string[];
 };
 
 // An unresolved trailer fault or damage report, waiting on the scaler.
@@ -37,6 +38,7 @@ export type OverviewTrailerFault = {
     category_label: string;
     note: string | null;
     has_photo: boolean;
+    photo_url: string | null;
     reported_by: string | null;
     reported_at: string | null;
 };

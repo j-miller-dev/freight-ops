@@ -63,6 +63,12 @@ type Props = {
     };
     dg_weight: DgWeight;
     photos: PackPhoto[];
+    damage_photos: {
+        id: string;
+        label: string;
+        taken_at: string | null;
+        url: string;
+    }[];
     driver: { name: string | null; phone: string | null; dg_licence: boolean };
 };
 
@@ -93,6 +99,7 @@ export default function ManifestPaperworkPacket({
     paperwork,
     dg_weight: dgWeight,
     photos,
+    damage_photos: damagePhotos,
     driver,
 }: Props) {
     const usedEquipment = summary.equipment.filter((item) => item.count > 0);
@@ -254,6 +261,32 @@ export default function ManifestPaperworkPacket({
                                     <p className="text-[11px] leading-tight">
                                         {photo.section_label ?? 'Photo'}
                                         {photo.source === 'qr' && ' · phone'}
+                                    </p>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {damagePhotos.length > 0 && (
+                    <div>
+                        <p className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                            Damage and fault photos
+                        </p>
+                        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                            {damagePhotos.map((photo) => (
+                                <li
+                                    key={photo.id}
+                                    className="break-inside-avoid space-y-0.5"
+                                >
+                                    <img
+                                        src={photo.url}
+                                        alt={photo.label}
+                                        loading="lazy"
+                                        className="aspect-[4/3] w-full rounded-lg object-cover"
+                                    />
+                                    <p className="text-[11px] leading-tight">
+                                        {photo.label}
                                     </p>
                                 </li>
                             ))}

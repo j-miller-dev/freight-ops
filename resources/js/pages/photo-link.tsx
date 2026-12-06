@@ -1,5 +1,10 @@
 import { Head, router } from '@inertiajs/react';
-import { Camera, CheckCircle2, TriangleAlert } from 'lucide-react';
+import {
+    Camera,
+    CheckCircle2,
+    Image as ImageIcon,
+    TriangleAlert,
+} from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import AlertError from '@/components/alert-error';
@@ -53,6 +58,7 @@ export default function PhotoLink({
     const [uploading, setUploading] = useState(false);
     const [error, setError] = useState('');
     const input = useRef<HTMLInputElement>(null);
+    const gallery = useRef<HTMLInputElement>(null);
 
     async function signIn(event: FormEvent) {
         event.preventDefault();
@@ -73,31 +79,42 @@ export default function PhotoLink({
         }
     }
 
+    // One or several photos, from the camera or the gallery. They go up one at a
+    // time, and stop when the link's allowance is used.
     async function onPhoto(event: ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0];
+        const files = Array.from(event.target.files ?? []);
         event.target.value = '';
 
-        if (!file) {
+        if (files.length === 0) {
             return;
         }
 
         setUploading(true);
         setError('');
 
+        let left = remaining;
+
         try {
-            const body = new FormData();
-            body.append('photo', file);
+            for (const file of files) {
+                if (left <= 0) {
+                    break;
+                }
 
-            if (chosen) {
-                body.append('section', chosen);
+                const body = new FormData();
+                body.append('photo', file);
+
+                if (chosen) {
+                    body.append('section', chosen);
+                }
+
+                const json = await postForm<{
+                    data: { photos_taken: number; max_photos: number };
+                }>(`/p/${token}/photo`, body);
+
+                left = json.data.max_photos - json.data.photos_taken;
+                setSent((count) => count + 1);
+                setRemaining(left);
             }
-
-            const json = await postForm<{
-                data: { photos_taken: number; max_photos: number };
-            }>(`/p/${token}/photo`, body);
-
-            setSent((count) => count + 1);
-            setRemaining(json.data.max_photos - json.data.photos_taken);
         } catch (caught) {
             setError(
                 caught instanceof HttpError
@@ -207,6 +224,16 @@ export default function PhotoLink({
                 onChange={(event) => void onPhoto(event)}
             />
 
+            {/* No camera capture on this one: it opens the phone's photo gallery, for a broken or missing camera. */}
+            <input
+                ref={gallery}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(event) => void onPhoto(event)}
+            />
+
             <Button
                 size="lg"
                 className="h-20 w-full text-xl"
@@ -215,6 +242,17 @@ export default function PhotoLink({
             >
                 <Camera className="size-7" />
                 {uploading ? 'Uploading…' : 'Take a photo'}
+            </Button>
+
+            <Button
+                size="lg"
+                variant="outline"
+                className="h-14 w-full text-lg"
+                onClick={() => gallery.current?.click()}
+                disabled={!canTake || uploading}
+            >
+                <ImageIcon className="size-6" />
+                Choose from your photos
             </Button>
 
             {needsSection && chosen === null && remaining > 0 && (

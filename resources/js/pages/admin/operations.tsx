@@ -188,6 +188,17 @@ function ExceptionRow({ exception }: { exception: OverviewException }) {
                     {exception.note && ` · "${exception.note}"`}
                 </span>
             </span>
+
+            {exception.photo_urls.slice(0, 2).map((url) => (
+                <a key={url} href={url} target="_blank" rel="noreferrer">
+                    <img
+                        src={url}
+                        alt="Damage"
+                        loading="lazy"
+                        className="size-12 shrink-0 rounded-lg object-cover"
+                    />
+                </a>
+            ))}
         </div>
     );
 }
@@ -227,6 +238,17 @@ function FaultRow({
                     {fault.note && ` · "${fault.note}"`}
                 </span>
             </span>
+
+            {fault.photo_url && (
+                <a href={fault.photo_url} target="_blank" rel="noreferrer">
+                    <img
+                        src={fault.photo_url}
+                        alt="Fault"
+                        loading="lazy"
+                        className="size-12 shrink-0 rounded-lg object-cover"
+                    />
+                </a>
+            )}
 
             <Button
                 type="button"

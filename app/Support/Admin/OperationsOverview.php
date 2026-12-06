@@ -6,6 +6,7 @@ use App\Enums\EventType;
 use App\Enums\ExceptionCategory;
 use App\Enums\HandlingUnitStatus;
 use App\Models\HandlingUnit;
+use App\Models\HandlingUnitPhoto;
 use App\Models\Manifest;
 use App\Models\OperationalEvent;
 use App\Models\TrailerFault;
@@ -144,6 +145,13 @@ class OperationsOverview
             $latestEvent[$event->handling_unit_id] = $event;
         }
 
+        // Photos taken of each pallet, so the scaler sees the damage without opening anything.
+        $photoUrls = [];
+
+        foreach (HandlingUnitPhoto::query()->whereIn('handling_unit_id', $units->pluck('id'))->orderBy('created_at')->get() as $photo) {
+            $photoUrls[$photo->handling_unit_id][] = route('admin.handling-unit-photos.show', $photo, false);
+        }
+
         $rows = [];
 
         foreach ($units as $unit) {
@@ -160,6 +168,7 @@ class OperationsOverview
                 'note' => $metadata['note'] ?? null,
                 'reported_by' => $event?->actor?->name,
                 'reported_at' => $event !== null ? Carbon::parse($event->occurred_at)->toISOString() : null,
+                'photo_urls' => $photoUrls[$unit->getKey()] ?? [],
             ];
         }
 
@@ -187,6 +196,7 @@ class OperationsOverview
                 'category_label' => $fault->category->label(),
                 'note' => $fault->note,
                 'has_photo' => $fault->photo_path !== null,
+                'photo_url' => $fault->photo_path !== null ? route('admin.trailer-faults.photo', $fault, false) : null,
                 'reported_by' => $fault->reportedBy?->name,
                 'reported_at' => $fault->created_at?->toISOString(),
             ];
