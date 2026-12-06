@@ -34,11 +34,11 @@ export function RailButton({
             onClick={onClick}
             disabled={disabled}
             className={cn(
-                'relative flex h-20 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-xs font-medium transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 md:w-full',
+                'relative flex h-20 w-24 shrink-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-xs font-medium transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 md:h-[4.25rem] md:w-full',
                 TONE[tone],
             )}
         >
-            <Icon className="size-7" />
+            <Icon className="size-7 md:size-6" />
             <span className="max-w-full truncate">{label}</span>
 
             {badge !== undefined && badge !== null && badge !== false && (
@@ -51,12 +51,12 @@ export function RailButton({
 }
 
 // Icon-only shortcuts to everything the manifest page can do besides scanning:
-// a column beside the scan area on a tablet, a scrolling row on a phone.
+// two columns beside the scan area on a tablet, so nothing needs scrolling, a scrolling row on a phone.
 export default function ActionRail({ children }: { children: ReactNode }) {
     return (
         <nav
             aria-label="Manifest actions"
-            className="flex gap-3 overflow-x-auto pt-2 pr-2 pb-1 md:sticky md:top-20 md:w-24 md:shrink-0 md:flex-col md:self-start md:overflow-visible md:pt-0 md:pr-0"
+            className="flex gap-3 overflow-x-auto pt-2 pr-2 pb-1 md:sticky md:top-20 md:grid md:w-52 md:shrink-0 md:grid-cols-2 md:gap-2 md:self-start md:overflow-visible md:pt-0 md:pr-0"
         >
             {children}
         </nav>

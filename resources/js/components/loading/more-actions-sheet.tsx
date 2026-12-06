@@ -24,6 +24,8 @@ type Props = {
     movementSummaryHref: string;
     simple: boolean;
     onSimpleChange: (value: boolean) => void;
+    unitLabels: boolean;
+    onUnitLabelsChange: (value: boolean) => void;
 };
 
 function Tile({
@@ -73,6 +75,8 @@ export default function MoreActionsSheet({
     movementSummaryHref,
     simple,
     onSimpleChange,
+    unitLabels,
+    onUnitLabelsChange,
 }: Props) {
     function go(action: () => void) {
         onOpenChange(false);
@@ -145,6 +149,33 @@ export default function MoreActionsSheet({
                             className={cn(
                                 'absolute top-0.5 left-0.5 size-4.5 rounded-full bg-background shadow transition-transform',
                                 !simple && 'translate-x-5',
+                            )}
+                        />
+                    </button>
+                </label>
+
+                <label className="flex cursor-pointer items-center justify-between gap-3 border-t px-4 py-4 text-sm">
+                    <span>
+                        Label trailer sections A, B, C
+                        <span className="block text-xs text-muted-foreground">
+                            Shows a strip on the loading screen to say what each
+                            part carries.
+                        </span>
+                    </span>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={unitLabels}
+                        onClick={() => onUnitLabelsChange(!unitLabels)}
+                        className={cn(
+                            'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
+                            unitLabels ? 'bg-primary' : 'bg-muted',
+                        )}
+                    >
+                        <span
+                            className={cn(
+                                'absolute top-0.5 left-0.5 size-4.5 rounded-full bg-background shadow transition-transform',
+                                unitLabels && 'translate-x-5',
                             )}
                         />
                     </button>

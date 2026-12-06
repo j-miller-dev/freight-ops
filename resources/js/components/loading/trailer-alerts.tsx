@@ -1,9 +1,10 @@
 import { Apple, TriangleAlert } from 'lucide-react';
 import DgDiamond from '@/components/loading/dg-diamond';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { ManifestSummary, SegregationIssue } from '@/types/loading';
 
-function describe(issue: SegregationIssue): string {
+function describe(issue: SegregationIssue, labelsShown: boolean): string {
     const pair = `${issue.a_label} and ${issue.b_label}`;
 
     switch (issue.status) {
@@ -12,13 +13,22 @@ function describe(issue: SegregationIssue): string {
         case 'unavoidable':
             return `${pair} must be kept apart, but there is no part of the trailer left for one of them.`;
         default:
-            return `${pair} are both on this trailer. Tap A or B below to say where each one is.`;
+            return `${pair} are both on this trailer. ${labelsShown ? 'Tap A or B below to say where each one is.' : 'Say which part of the trailer each one is on.'}`;
     }
 }
 
 // Clashes and "no room to separate" are red; "nobody has said which unit is
 // which yet" is amber, since it is fixed by labelling a unit.
-export function ClashBanner({ summary }: { summary: ManifestSummary }) {
+export function ClashBanner({
+    summary,
+    labelsShown,
+    onShowLabels,
+}: {
+    summary: ManifestSummary;
+    // The A/B/C strip is an add-on; when it is off, the warning offers it.
+    labelsShown: boolean;
+    onShowLabels: () => void;
+}) {
     const { issues } = summary.segregation;
 
     if (issues.length === 0) {
@@ -40,13 +50,22 @@ export function ClashBanner({ summary }: { summary: ManifestSummary }) {
                 >
                     <TriangleAlert className="size-6 shrink-0" />
                     <span>
-                        {describe(issue)}
+                        {describe(issue, labelsShown)}
                         {issue.reason && (
                             <span className="block text-sm font-normal opacity-90">
                                 {issue.reason}
                             </span>
                         )}
                     </span>
+                    {issue.status === 'undecided' && !labelsShown && (
+                        <Button
+                            type="button"
+                            className="ml-auto h-10 shrink-0 rounded-xl"
+                            onClick={onShowLabels}
+                        >
+                            Label trailer
+                        </Button>
+                    )}
                 </p>
             ))}
         </div>
