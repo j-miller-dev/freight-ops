@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\TrailerEquipment;
 use App\Models\Depot;
 use App\Models\Manifest;
 use App\Models\ManifestEquipment;
@@ -35,7 +36,7 @@ it('shows the trailer, equipment and finish state on the manifest page', functio
             ->where('equipment.red_pallets', 3)
             ->where('equipment.blue_pallets', 0)
             ->where('finished', null)
-            ->has('equipment_items', 8));
+            ->has('equipment_items', count(TrailerEquipment::cases())));
 });
 
 it('lists the trailer on each manifest', function () {

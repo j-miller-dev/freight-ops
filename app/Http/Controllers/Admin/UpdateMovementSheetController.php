@@ -33,7 +33,7 @@ class UpdateMovementSheetController extends Controller
             throw ValidationException::withMessages(['data' => 'Not a field on the sheet: '.implode(', ', $unknown)]);
         }
 
-        $sheet = ManifestMovementSheet::query()->firstOrNew(['manifest_id' => $manifest->getKey()]);
+        $sheet = ManifestMovementSheet::query()->where('manifest_id', $manifest->getKey())->first() ?? new ManifestMovementSheet;
         $data = $sheet->data ?? [];
 
         foreach ($validated['data'] as $key => $value) {
