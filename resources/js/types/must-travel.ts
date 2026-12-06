@@ -15,6 +15,7 @@ export type MustTravelRow = {
     not_scanned: number;
     bay_codes: string[];
     other_location_codes: string[];
+    old_lanes: { code: string; pieces: number }[];
     status: MustTravelStatus;
     status_label: string;
 };

@@ -54,3 +54,22 @@ it('renders the scan page with the manifest and its primary destination', functi
             ->where('destination.id', $primary->getKey())
             ->where('loader.id', $user->getKey()));
 });
+
+it('only offers places that have an open trailer today', function () {
+    $this->travelTo('2026-12-07 01:00:00'); // midday Monday at the depot
+    $today = Depot::factory()->create();
+    $closed = Depot::factory()->create();
+    $yesterday = Depot::factory()->create();
+    Depot::factory()->create();
+
+    foreach ([[$today, 'open', '2026-12-07'], [$closed, 'closed', '2026-12-07'], [$yesterday, 'open', '2026-12-06']] as [$depot, $status, $date]) {
+        Manifest::factory()->create(['status' => $status, 'service_date' => $date])
+            ->destinations()->attach($depot, ['is_primary' => true]);
+    }
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('loading.index'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('destinations', 1)
+            ->where('destinations.0.id', $today->getKey()));
+});

@@ -45,6 +45,7 @@ class MustTravelBoard
         $counts = ['loaded' => 0, 'inBay' => 0, 'elsewhere' => 0, 'notScanned' => 0];
         $bays = [];
         $locations = [];
+        $oldLanes = [];
 
         foreach ($consignment->handlingUnits ?? [] as $unit) {
             $where = $this->where($unit, (string) $consignment?->destination_depot_id);
@@ -54,6 +55,9 @@ class MustTravelBoard
 
             if ($code !== null && $where === 'inBay') {
                 $bays[$code] = $code;
+            } elseif ($code !== null && $where === 'elsewhere' && $unit->currentLocation->type === LocationType::HoldingArea) {
+                // Nobody has moved it, so say where it was left and that it needs moving.
+                $oldLanes[$code] = ($oldLanes[$code] ?? 0) + 1;
             } elseif ($code !== null && $where === 'elsewhere') {
                 $locations[$code] = $code;
             }
@@ -80,6 +84,11 @@ class MustTravelBoard
             'not_scanned' => $counts['notScanned'],
             'bay_codes' => array_values($bays),
             'other_location_codes' => array_values($locations),
+            'old_lanes' => array_map(
+                fn (string $code, int $pieces): array => ['code' => $code, 'pieces' => $pieces],
+                array_keys($oldLanes),
+                array_values($oldLanes),
+            ),
             'status' => $status->value,
             'status_label' => $status->label(),
         ];

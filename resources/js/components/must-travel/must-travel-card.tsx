@@ -35,11 +35,20 @@ function whereabouts(row: MustTravelRow): string {
     }
 
     const others = row.other_location_codes.join(', ');
+    const inOldLanes = row.old_lanes.reduce(
+        (sum, lane) => sum + lane.pieces,
+        0,
+    );
+    const elsewhere = row.elsewhere - inOldLanes;
 
     return [
         row.in_bay > 0 && `${row.in_bay} in ${row.bay_codes.join(', ')}`,
-        row.elsewhere > 0 &&
-            `${row.elsewhere} ${others ? `in ${others}` : 'arrived, not in bay'}`,
+        ...row.old_lanes.map(
+            (lane) =>
+                `${lane.pieces} left in old lane ${lane.code}, go and move it`,
+        ),
+        elsewhere > 0 &&
+            `${elsewhere} ${others ? `in ${others}` : 'arrived, not in bay'}`,
         row.not_scanned > 0 && `${row.not_scanned} not scanned`,
         row.loaded > 0 && `${row.loaded} of ${row.item_count} loaded`,
     ]
