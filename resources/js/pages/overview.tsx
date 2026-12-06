@@ -1,25 +1,41 @@
 import { Head } from '@inertiajs/react';
-import { ArrowDown, Check, LogIn } from 'lucide-react';
-import BeforeAfterBars from '@/components/landing/before-after-bars';
-import CountUp from '@/components/landing/count-up';
+import { ArrowDown, Check, LogIn, Send } from 'lucide-react';
 import FeatureMedia from '@/components/landing/feature-media';
+import FlagLegend from '@/components/landing/flag-legend';
 import Reveal from '@/components/landing/reveal';
+import ThenNow from '@/components/landing/then-now';
 import { Button } from '@/components/ui/button';
 import {
     closing,
-    comparison,
     features,
+    flags,
+    flagsIntro,
+    floor,
     hero,
-    showIllustrativeNote,
-    stats,
+    meta,
+    next,
+    paperless,
+    proof,
+    thenNow,
 } from '@/lib/landing-content';
 import { cn } from '@/lib/utils';
 
-// A public, scroll-down page you can send as a link: what it does, shown.
+function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
+    return (
+        <Reveal className="mb-8 max-w-2xl">
+            <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
+            {subtitle && (
+                <p className="mt-2 text-lg text-muted-foreground">{subtitle}</p>
+            )}
+        </Reveal>
+    );
+}
+
+// A public, scroll-down page you can send as a link: what changed, shown.
 export default function Overview() {
     return (
         <>
-            <Head title="Overview" />
+            <Head title={meta.title} />
 
             <div className="min-h-screen bg-background text-foreground">
                 <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
@@ -29,63 +45,127 @@ export default function Overview() {
                         </span>
                         <Button asChild variant="outline" size="sm">
                             <a href="/login">
-                                <LogIn /> Open the app
+                                <LogIn /> Try the demo
                             </a>
                         </Button>
                     </div>
                 </header>
 
-                <section className="mx-auto max-w-6xl px-4 py-20 text-center sm:py-28">
+                <section className="mx-auto max-w-4xl px-4 py-20 text-center sm:py-28">
                     <Reveal>
-                        <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
+                        <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
                             {hero.title}
                         </h1>
                         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
                             {hero.subtitle}
                         </p>
-                        <Button asChild size="lg" className="mt-8">
-                            <a href="#features">
-                                See how it works <ArrowDown />
-                            </a>
-                        </Button>
+                        <div className="mt-8 flex flex-wrap justify-center gap-3">
+                            <Button asChild size="lg">
+                                <a href="#then-now">
+                                    See what changed <ArrowDown />
+                                </a>
+                            </Button>
+                            <Button asChild size="lg" variant="outline">
+                                <a href="/login">Try the live demo</a>
+                            </Button>
+                        </div>
                     </Reveal>
                 </section>
 
                 <section className="border-y bg-muted/40">
-                    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-14 sm:grid-cols-3">
-                        {stats.map((stat) => (
-                            <Reveal key={stat.label} className="text-center">
-                                <p className="text-5xl font-bold text-primary">
-                                    <CountUp
-                                        value={stat.value}
-                                        prefix={stat.prefix}
-                                        suffix={stat.suffix}
-                                    />
+                    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
+                        {proof.map((item) => (
+                            <Reveal key={item.label} className="text-center">
+                                <p className="text-6xl font-bold text-primary">
+                                    {item.big}
                                 </p>
                                 <p className="mt-2 text-muted-foreground">
-                                    {stat.label}
+                                    {item.label}
                                 </p>
                             </Reveal>
                         ))}
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-3xl px-4 py-20">
-                    <Reveal>
-                        <h2 className="text-3xl font-bold tracking-tight">
-                            Where the time goes
-                        </h2>
-                        <p className="mt-2 mb-8 text-muted-foreground">
-                            The same jobs, before and after.
-                        </p>
-                    </Reveal>
-                    <BeforeAfterBars rows={comparison} />
-                    {showIllustrativeNote && (
-                        <p className="mt-6 text-xs text-muted-foreground">
-                            Illustrative figures for this concept. To be
-                            replaced with measured timings.
-                        </p>
-                    )}
+                <section
+                    id="then-now"
+                    className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20"
+                >
+                    <Heading
+                        title="Before and now"
+                        subtitle="The same jobs, as the steps a person used to do and the steps they do now."
+                    />
+                    <ThenNow rows={thenNow} />
+                </section>
+
+                <section className="border-y bg-muted/40">
+                    <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 lg:grid-cols-2 lg:gap-14">
+                        <Reveal>
+                            <h2 className="text-3xl font-bold tracking-tight">
+                                {paperless.title}
+                            </h2>
+                            <p className="mt-3 text-lg text-muted-foreground">
+                                {paperless.subtitle}
+                            </p>
+                            <ul className="mt-6 space-y-4">
+                                {paperless.items.map((item) => (
+                                    <li key={item.label} className="flex gap-3">
+                                        <Check className="mt-1 size-5 shrink-0 text-primary" />
+                                        <span>
+                                            <span className="block font-semibold">
+                                                {item.label}
+                                            </span>
+                                            <span className="text-muted-foreground">
+                                                {item.text}
+                                            </span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="mt-6 flex gap-3 rounded-2xl bg-primary/10 p-4">
+                                <Send className="mt-1 size-5 shrink-0 text-primary" />
+                                <span>
+                                    <span className="block font-semibold">
+                                        {paperless.send.label}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {paperless.send.text}
+                                    </span>
+                                </span>
+                            </p>
+                        </Reveal>
+                        <Reveal>
+                            <FeatureMedia media={paperless.media} />
+                        </Reveal>
+                    </div>
+                </section>
+
+                <section className="mx-auto max-w-6xl px-4 py-20">
+                    <Heading
+                        title={flagsIntro.title}
+                        subtitle={flagsIntro.subtitle}
+                    />
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {flags.map((flag) => (
+                            <Reveal key={flag.look}>
+                                <FlagLegend {...flag} />
+                            </Reveal>
+                        ))}
+                    </div>
+                    <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                        {flagsIntro.finding.map((item) => (
+                            <Reveal key={item.label}>
+                                <p className="rounded-2xl bg-primary/10 p-4">
+                                    <span className="block font-semibold">
+                                        Finding it: {item.label}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {item.text}
+                                    </span>
+                                </p>
+                            </Reveal>
+                        ))}
+                    </div>
                 </section>
 
                 <section
@@ -120,7 +200,41 @@ export default function Overview() {
                     ))}
                 </section>
 
-                <section className="border-t bg-primary text-primary-foreground">
+                <section className="border-y bg-muted/40">
+                    <div className="mx-auto max-w-6xl px-4 py-20">
+                        <Heading title={floor.title} />
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            {floor.cards.map((card) => (
+                                <Reveal key={card.title}>
+                                    <article className="h-full rounded-3xl border bg-card p-5">
+                                        <h3 className="font-bold">
+                                            {card.title}
+                                        </h3>
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            {card.text}
+                                        </p>
+                                    </article>
+                                </Reveal>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                <section className="mx-auto max-w-4xl px-4 py-20">
+                    <Heading title={next.title} subtitle={next.subtitle} />
+                    <ul className="divide-y rounded-3xl border bg-card">
+                        {next.items.map((item) => (
+                            <li key={item.title} className="px-5 py-4">
+                                <p className="font-semibold">{item.title}</p>
+                                <p className="text-sm text-muted-foreground">
+                                    {item.needs}
+                                </p>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+
+                <section className="bg-primary text-primary-foreground">
                     <Reveal className="mx-auto max-w-3xl px-4 py-20 text-center">
                         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
                             {closing.title}

@@ -767,15 +767,31 @@ applies one figure to everything.
 ## Public overview page
 
 - **A link instead of a PDF.** `/overview` is a public, scroll-down page (no
-  sign-in, no data) that shows what the app does with short looping clips,
-  animated before/after bars and count-up stats. It replaces sending a PDF.
-- **All the words, numbers and clips live in
-  `resources/js/lib/landing-content.ts`.** Clips go in `public/landing/` and
-  are referenced by `media.src`; until then each feature shows a placeholder
-  that says what to record. Animations respect reduced-motion.
-- **The figures are illustrative estimates, not measurements.** They are
-  flagged on the page (`showIllustrativeNote`) and must be replaced with real
-  floor timings before anyone quotes them.
+  sign-in, no data) that shows what the app does with short looping clips. It
+  replaces sending a PDF.
+- **All the words and clips live in `resources/js/lib/landing-content.ts`.**
+  Clips are `public/landing/*.mp4` (see `scripts/landing-clips/README.md`).
+  Visitors who ask their device for less motion get a clip with controls
+  instead of one that plays on its own.
+- **No invented numbers (decision).** The first version had made-up
+  before/after timings and a "13 minutes saved" figure. They were removed:
+  every figure now is a count of steps, taps or walks that can be checked
+  against the app, and a test fails if a minutes-or-seconds figure creeps back
+  in. Real timings can be added once someone has measured them.
+- **Shape.** An outcome-led headline (paperless, precise, nobody walking to the
+  office), three countable facts, "Before and now" for photos, paperwork and
+  priority freight (the steps a person did, beside the steps they do now), the
+  paper that is now done on the tablet, one legend of every flag drawn as it
+  looks in the app, the feature clips, a "built for the floor" strip, and a
+  plain "what is next" list (cloud drive filing, automatic must-travel lists,
+  DG quantities read from paperwork, camera upload) so nothing unbuilt is
+  claimed.
+- **Link previews.** A message or chat reads the server's HTML, not the React
+  page, so the title, summary and picture (`public/landing/preview.jpg`) are
+  set as Open Graph tags in `app.blade.php` by the overview route only.
+- **Things to confirm after a deploy.** That the demo sign-in box shows on
+  `/login` for the public domain (the "Try the live demo" buttons go there),
+  and that the "before" steps still match how the floor actually works.
 
 ## Importing DG quantities from the paperwork
 
