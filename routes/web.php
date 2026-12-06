@@ -47,6 +47,7 @@ use App\Http\Controllers\Loading\ManifestSummaryController;
 use App\Http\Controllers\Loading\PrintHandlingUnitLabelController;
 use App\Http\Controllers\Loading\RelocateMismatchedHandlingUnitController;
 use App\Http\Controllers\Loading\ReportHandlingUnitExceptionController;
+use App\Http\Controllers\Loading\ReportUnscannableFreightController;
 use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
 use App\Http\Controllers\Loading\SearchLabelConnoteController;
 use App\Http\Controllers\Loading\ShowDepotManifestsController;
@@ -211,6 +212,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::post('loading/manifests/{manifest}/relocate-mismatched', RelocateMismatchedHandlingUnitController::class)
         ->name('loading.relocate-mismatched');
+
+    Route::post('loading/manifests/{manifest}/unscannable-freight', ReportUnscannableFreightController::class)
+        ->name('loading.manifest.unscannable-freight');
 
     Route::post('loading/manifests/{manifest}/exceptions', ReportHandlingUnitExceptionController::class)
         ->name('loading.manifest.exceptions');

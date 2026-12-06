@@ -43,6 +43,18 @@ type Props = {
     canEdit: boolean;
 };
 
+// "first to last": the run is in order, so the ends say it all.
+function sealRange(seals: SealRow[]): string {
+    if (seals.length === 0) {
+        return '';
+    }
+
+    const first = seals[0].number;
+    const last = seals[seals.length - 1].number;
+
+    return first === last ? first : `${first} to ${last}`;
+}
+
 const PART =
     'mb-1 mt-4 border-b-2 border-foreground/70 pb-0.5 text-sm font-bold tracking-tight';
 const CELL = 'border px-1.5 py-1';
@@ -564,19 +576,15 @@ export default function MovementSummary({ summary, sheet, canEdit }: Props) {
                                                         'font-mono',
                                                     )}
                                                 >
-                                                    {sheet.seals
-                                                        .filter(
+                                                    {sealRange(
+                                                        sheet.seals.filter(
                                                             (seal) =>
                                                                 seal.unit ===
                                                                     unit &&
                                                                 seal.side ===
                                                                     side,
-                                                        )
-                                                        .map(
-                                                            (seal) =>
-                                                                seal.number,
-                                                        )
-                                                        .join('   ')}
+                                                        ),
+                                                    )}
                                                 </td>
                                             </tr>
                                         )),

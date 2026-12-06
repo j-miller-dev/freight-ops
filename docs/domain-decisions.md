@@ -948,3 +948,13 @@ applies one figure to everything.
   A B-double takes 12, a B-triple 18. Width and leading zeros carry on. Any seal can
   be corrected, and a trailer's seals can be taken back to be handed out again. The run
   prints on the sheet in Part A and as a seal record.
+
+## Checklist defaults, unscannable freight, seal ranges
+
+- The load restraint checklist fills nearly the whole tablet screen. Items that do not apply to an ordinary
+  trailer start as N/A: freezer/chiller, container, twist locks/chains, and heavy or awkward freight (chains).
+  A loader taps one to turn it on, only on the occasions it applies. "Driver not present" is pre-selected.
+- "I can't scan this item" in Report damaged freight: the scalers, supervisors and admins are notified (bell)
+  and the loader is told to place it at the nearest hut and tell their supervisor.
+- Seals read "first to last" (not every number) on the sheet. The seals page has a paste box, one trailer a
+  line as "first to last", for the live spreadsheet until it is replaced.
