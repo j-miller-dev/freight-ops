@@ -918,3 +918,29 @@ applies one figure to everything.
 - Reading starts when photos are dropped, runs several photos in parallel in the browser, and by default looks only at the ends of each run. Photos never leave the device for reading.
 - Honest limit: the browser reader finds painted fleet numbers but not reliably standard registration plates. The trailer box is a type-to-pick list (any part of the number, destination or manifest), and the summary lists trailers that still have no photos.
 - Not built: filing photos into the company cloud drive.
+
+## Movement sheet follows the paper form (TGE0153) and seals
+
+- The sheet now has every part of the paper Linehaul Movement Summary: Part A
+  details, Part B loads and outbound/inbound pallet and ancillary equipment
+  counts, Part C compliance checks, Part D office checklist, night log times
+  and who completed it. It is the page at `loading/manifests/{manifest}/movement-summary`.
+- The app's own figures fill it in fresh each time (origin, destination, contractor name,
+  driver, trailer rego, config, manifest number, date, ETD, equipment counts,
+  seals, loading finished and dispatched times). Dangerous goods rows answer Y
+  when DG is on board and N/A when it is not. A scaler, supervisor or admin can edit
+  any box; only what they change is stored (`manifest_movement_sheets`), so the
+  app's figure keeps flowing through any box nobody touched, and clearing a box
+  back to the app's value puts it back.
+- Equipment now lists the form's items (angle, ausbinder, binders, cage, chain, coil
+  rack, timber, cross bar, gate, hand ratchet, mezzanine floor and headboard, pipe rack,
+  ply/corflute/masonite, pogo pole, strap, tarp, other). Red and blue pallets feed
+  "dunnage pallets used": **blue = CHEP, red = Loscam**. Confirm that mapping.
+- Not filled by the app (typed on the sheet): prime mover, weighbridge, LSD cost,
+  second trailer rego, inbound counts, the Y/N answers other than DG, ETAs.
+- **Seals.** `admin/seals`: type the first number from the box and every open
+  trailer on the day without seals gets its run, in departure order: per trailer unit
+  (A, B; C on a triple), the same number on the passenger then the driver side (default 3).
+  A B-double takes 12, a B-triple 18. Width and leading zeros carry on. Any seal can
+  be corrected, and a trailer's seals can be taken back to be handed out again. The run
+  prints on the sheet in Part A and as a seal record.

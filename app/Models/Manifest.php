@@ -95,6 +95,14 @@ class Manifest extends Model
     }
 
     /**
+     * @return HasMany<ManifestSeal, $this>
+     */
+    public function seals(): HasMany
+    {
+        return $this->hasMany(ManifestSeal::class);
+    }
+
+    /**
      * @return HasMany<ManifestItem, $this>
      */
     public function manifestItems(): HasMany

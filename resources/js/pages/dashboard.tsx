@@ -2,6 +2,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     Camera,
+    Lock,
     LayoutDashboard,
     Map as MapIcon,
     PackageOpen,
@@ -143,6 +144,23 @@ export default function Dashboard() {
                                     <p className="text-muted-foreground">
                                         Drop a camera card and file it by
                                         trailer
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
+
+                        <Link
+                            href="/admin/seals"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                        >
+                            <Lock className="size-14" strokeWidth={1.5} />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">Seals</p>
+                                    <p className="text-muted-foreground">
+                                        Type the first number, every trailer
+                                        gets its seals
                                     </p>
                                 </div>
                                 <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
