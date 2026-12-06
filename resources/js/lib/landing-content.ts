@@ -9,9 +9,9 @@ import type { Media } from '@/components/landing/feature-media';
  * with timings from the floor before sending the link to anyone who will
  * quote them, then set `showIllustrativeNote` to false.
  *
- * Clips: drop an .mp4/.webm (best, tiny, autoplays muted) or .gif into
- * public/landing/ and set `src` to `/landing/<file>`. Until then each
- * feature shows a labelled placeholder describing what to record.
+ * Clips: public/landing/*.gif, recorded from the demo data by
+ * scripts/landing-clips (see its README). A feature without a `src` shows a
+ * labelled placeholder instead.
  */
 export const showIllustrativeNote = true;
 
@@ -19,7 +19,7 @@ export const hero = {
     eyebrow: 'freightOps',
     title: 'Scan it. Load it. Done.',
     subtitle:
-        'A freight operations app built around the people on the floor: faster scans, fewer mistakes, and no more walking paperwork across the yard.',
+        'A freight operations app built around the people on the floor, on a tablet: faster scans, must-travel freight nobody misses, dangerous goods placed exactly, and no more walking paperwork across the yard.',
 };
 
 export const stats: {
@@ -68,32 +68,34 @@ export const features: Feature[] = [
         id: 'scan',
         title: 'Scan without leaving the screen',
         benefit:
-            'No more page-and-OK for every pallet. A quick callout shows who sent it, who it is for and where, then gets out of the way.',
+            'No more page-and-OK for every pallet. A quick callout shows who sent it, who it is for and where, then gets out of the way, so the loader keeps moving.',
         points: [
-            'Sender, receiver and suburb at a glance: "that\'s Mission Foods, that\'s Coles"',
-            'Wrong-bay pallet? Put it back in the breezeway or take it to the right bay, and it is recorded either way',
+            'Sender, receiver and suburb at a glance',
+            'Wrong-bay pallet? Put it back or take it to the right bay, and it is recorded either way',
             'Works through patchy signal and never double-counts a retried scan',
+            'Built for a tablet: every control in reach, nothing to scroll',
         ],
         media: {
-            alt: 'A pallet being scanned with the sender and receiver callout',
-            shotList:
-                'Screen-record 3 scans in a row: callout appears, fades, next scan. Show the wrong-bay prompt once.',
+            src: '/landing/scan.gif',
+            alt: 'Pallets being scanned onto a trailer, each with a quick sender and receiver callout',
+            shotList: 'Three scans in a row.',
         },
     },
     {
-        id: 'priority',
-        title: 'Priority flags, not holding lanes',
+        id: 'must-travel',
+        title: 'Must-travel freight that nobody can miss',
         benefit:
-            'Stock replenishment can wait for the important freight, with no double handling and no extra lanes.',
+            'Paste a column of connote numbers and every loader hears about it. Priority freight goes to the top of the list, and anything not yet in the bay is chased, not forgotten.',
         points: [
-            'A small flag on the pallet says what can wait and what takes precedence',
-            'Nothing slows the loader down: it is a reminder, not a blocker',
-            'Split consignments are tracked once, so loaders are not nagged about a split they already accepted',
+            'Scalers paste straight from a spreadsheet; loaders just get the alert',
+            'Each connote shows its state: loaded, ready in the bay, elsewhere, missing, or not found',
+            'Flagged pallets jump to the top of Next up, with an alert on the trailer',
+            'Replaces holding lanes: no extra lanes, no double handling',
         ],
         media: {
-            alt: 'A held-back flag on a scanned pallet',
-            shotList:
-                'Scan a held-back pallet (amber flag), then a priority one. Show the split-consignment page briefly.',
+            src: '/landing/must-travel.gif',
+            alt: 'Pasting connote numbers, then the must-travel list appearing on a trailer',
+            shotList: 'Paste connotes, then open the list on a trailer.',
         },
     },
     {
@@ -102,99 +104,100 @@ export const features: Feature[] = [
         benefit:
             'Know exactly where every DG pallet sits, and stop clashes before the trailer leaves.',
         points: [
-            'A trailer map with exact DG positions',
+            'A top-and-floor trailer map with numbered rows: tap the spot, done',
             'DG and food clashes caught at the scan, with an alert to scalers',
             'Over a tonne of declared DG? The trailer is flagged so the placards get added or flipped',
-            'Drivers with a DG licence are shown to loaders on the manifest',
+            'Optional A/B/C trailer labels for crews who want them, tucked away until needed',
         ],
         media: {
-            alt: 'The trailer map with dangerous goods positions and the over-a-tonne banner',
-            shotList:
-                'Open the DG map, place a pallet, trigger the clash warning, then show the red "over 1 t" banner.',
+            src: '/landing/dg.gif',
+            alt: 'Placing dangerous goods pallets on the top and floor trailer map',
+            shotList: 'Place DG pallets on the map.',
         },
     },
     {
         id: 'damage',
         title: 'Damage and faults, recorded on the spot',
         benefit:
-            'Broken pallets, label problems and trailer faults are reported in seconds with photos, and the right people hear immediately.',
+            'Broken pallets, label problems and trailer faults are reported in seconds, and the right people hear immediately.',
         points: [
-            'Freight damage and trailer faults captured with photos',
+            'Scan the pallet, say what happened, done',
             'Scalers are notified straight away, not at the end of shift',
             'Mistaken IBC flag? One tap undoes it',
         ],
         media: {
-            alt: 'Reporting a damaged pallet and the scaler notification',
-            shotList:
-                'Report a damaged pallet with a photo on one device; show the notification arriving on the scaler screen.',
+            src: '/landing/damage.gif',
+            alt: 'Reporting a damaged pallet by scanning it and choosing what happened',
+            shotList: 'Report a damaged pallet.',
         },
     },
     {
         id: 'equipment',
         title: 'Equipment counted accurately',
         benefit:
-            'Red and blue pallets, cages and other ancillary equipment recorded against each trailer, so nothing goes missing.',
+            'Red and blue pallets, straps, chains and other equipment recorded against each trailer, so nothing goes missing.',
         points: [
+            'Big +1, +5 and +10 buttons: counting a dozen straps is one tap',
+            'Two columns on a tablet, so the whole list fits without scrolling',
             'Counts feed straight into the movement summary',
-            'The paper sheet nobody wants to copy out is generated for you',
         ],
         media: {
-            alt: 'Recording equipment on a trailer',
-            shotList:
-                'Tap through the equipment counts, then show the movement summary they appear on.',
+            src: '/landing/equipment.gif',
+            alt: 'Counting straps, chains and pallets on the equipment screen',
+            shotList: 'Count equipment.',
         },
     },
     {
-        id: 'deadline',
-        title: 'A close deadline everyone can see',
+        id: 'photos',
+        title: 'Trailer photos sorted for you',
         benefit:
-            'Departure time is always in front of the crew, and scalers are warned when a trailer is at risk of missing it.',
+            'Drop in a camera card and photos group themselves into trailers by the time they were taken. Check, save, and they join the paperwork pack.',
         points: [
-            'Countdown to departure on the loader and admin screens',
-            'At-risk trailers raise an alert before they miss the window',
-            'Automated manifest notes keep the next shift in the picture',
+            'A pause in the photos starts a new trailer; no filing by hand',
+            'Nothing is uploaded until you press Save',
+            'Phone-sized photos are fine',
         ],
         media: {
-            alt: 'The departure countdown and an at-risk alert',
-            shotList:
-                'Show the countdown badge turning amber then red, and the at-risk notification appearing.',
+            src: '/landing/photos.gif',
+            alt: 'Dropping photos in, picking trailers, and saving them to the packs',
+            shotList: 'Import and save photos.',
         },
     },
     {
         id: 'admin',
         title: 'An admin side that talks to the floor',
         benefit:
-            'Click any manifest and see everything: connotes, sender to receiver, depart time, driver or contractor, who is loading right now.',
+            'Open any manifest and see everything: connotes, sender to receiver, depart time, driver or contractor, who is loading right now.',
         points: [
             'Send a quick message to every loader currently on that trailer',
-            'Scalers are told when an IBC needs a big EIP sticker or a pallet is set aside',
+            'Departure countdown and at-risk alerts, before a trailer misses its window',
             'One live view of what is ready, held and at risk',
         ],
         media: {
-            alt: 'The admin manifest page and a broadcast reaching loaders',
-            shotList:
-                'Open a manifest in admin, tap a quick message, cut to the loader screen where the toast lands.',
+            src: '/landing/admin.gif',
+            alt: 'The operations overview, a manifest, and a message to the loaders',
+            shotList: 'Open a manifest and message loaders.',
         },
     },
     {
         id: 'paperwork',
         title: 'Paperwork to the office with one tap',
         benefit:
-            'Close the manifest, check the forms, press send. The office gets the pack and the walk across the yard disappears.',
+            'Check the forms, press send. The office gets the pack and the walk across the yard disappears.',
         points: [
             'A checklist shows what is in order before it goes',
             'The packet is one clean printable page',
             'Supervisors and admins are told the moment it lands',
         ],
         media: {
+            src: '/landing/paperwork.gif',
             alt: 'Sending the paperwork pack to the office',
-            shotList:
-                'Close a manifest, show the paperwork checklist, press Send, then show the pack arriving for the office.',
+            shotList: 'Send paperwork.',
         },
     },
 ];
 
 export const closing = {
     title: 'Time, accuracy, and less of the annoying stuff',
-    body: 'Every screen is built to make the job quicker and the freight more accurate. That saves time, and time is money.',
+    body: 'Every screen is built to make the job quicker and the freight more accurate. The live demo moves freight all day, so there is always a trailer to try.',
 };

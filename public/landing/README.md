@@ -1,6 +1,6 @@
 # Landing page clips
 
-Drop short looping clips here and point to them from
+These GIFs are made by `scripts/landing-clips` (see its README) and used from
 `resources/js/lib/landing-content.ts` (`media.src`, e.g. `/landing/scan-flow.mp4`).
 
 - Prefer `.mp4` or `.webm`: a few seconds, no audio, under ~2 MB each. They autoplay muted and loop.
