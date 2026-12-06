@@ -21,7 +21,7 @@ uses(TestCase::class, RefreshDatabase::class);
 function overviewData(): array
 {
     return test()->actingAs(User::factory()->scaler()->create())
-        ->getJson(route('admin.operations.data'))
+        ->getJson(route('admin.operations.data', ['origin' => '']))
         ->assertOk()
         ->json('data');
 }
@@ -42,10 +42,51 @@ it('rejects an operator, but allows a scaler, supervisor and admin', function ()
     }
 });
 
-it('omits closed manifests', function () {
-    Manifest::factory()->create(['status' => 'closed', 'closed_at' => now()]);
+it('keeps a closed manifest on the list, marked closed and after the open ones', function () {
+    Manifest::factory()->create(['status' => 'closed', 'closed_at' => now(), 'manifest_number' => 'A-CLOSED']);
+    Manifest::factory()->create(['status' => 'open', 'manifest_number' => 'Z-OPEN']);
 
-    expect(overviewData()['manifests'])->toBeEmpty();
+    expect(collect(overviewData()['manifests'])->map(fn ($row) => [$row['manifest_number'], $row['status']])->all())
+        ->toBe([['Z-OPEN', 'open'], ['A-CLOSED', 'closed']]);
+});
+
+it('filters by depot, destination and day, starting at yesterday and today at the home depot', function () {
+    config(['freight.home_depot_code' => 'MEL']);
+    $mel = Depot::factory()->create(['code' => 'MEL']);
+    $syd = Depot::factory()->create(['code' => 'SYD']);
+    $adl = Depot::factory()->create(['code' => 'ADL']);
+    $make = function (Depot $origin, Depot $destination, string $date, string $number) {
+        $manifest = Manifest::factory()->create(['depot_id' => $origin->getKey(), 'service_date' => $date, 'manifest_number' => $number]);
+        $manifest->destinations()->attach($destination, ['is_primary' => true]);
+    };
+    $today = now(config('freight.timezone'))->toDateString();
+    $yesterday = now(config('freight.timezone'))->subDay()->toDateString();
+    $make($mel, $syd, $today, 'MEL-SYD-NOW');
+    $make($mel, $adl, $yesterday, 'MEL-ADL-YEST');
+    $make($mel, $syd, now(config('freight.timezone'))->subDays(5)->toDateString(), 'MEL-SYD-OLD');
+    $make($adl, $syd, $today, 'ADL-SYD-NOW');
+    $scaler = User::factory()->scaler()->create();
+    $numbers = fn (array $query) => collect(test()->actingAs($scaler)->getJson(route('admin.operations.data', $query))->json('data.manifests'))->pluck('manifest_number')->sort()->values()->all();
+
+    expect($numbers([]))->toBe(['MEL-ADL-YEST', 'MEL-SYD-NOW'])
+        ->and($numbers(['destination' => 'SYD']))->toBe(['MEL-SYD-NOW'])
+        ->and($numbers(['origin' => 'ADL']))->toBe(['ADL-SYD-NOW'])
+        ->and($numbers(['from' => now(config('freight.timezone'))->subDays(7)->toDateString()]))->toBe(['MEL-ADL-YEST', 'MEL-SYD-NOW', 'MEL-SYD-OLD']);
+});
+
+it('lets a scaler close any manifest from the overview and put it back', function () {
+    $manifest = Manifest::factory()->create(['status' => 'open']);
+    $scaler = User::factory()->scaler()->create();
+
+    test()->actingAs($scaler)->postJson(route('loading.manifest.close', $manifest), ['acknowledged' => true])->assertOk();
+    expect($manifest->refresh()->status)->toBe('closed');
+
+    test()->actingAs($scaler)->postJson(route('admin.manifests.reopen', $manifest))->assertOk()->assertJsonPath('data.status', 'open');
+    $manifest->refresh();
+    expect($manifest->status)->toBe('open')
+        ->and($manifest->closed_at)->toBeNull();
+
+    test()->actingAs(User::factory()->create())->postJson(route('admin.manifests.reopen', $manifest))->assertForbidden();
 });
 
 it('reports an open manifest\'s reconciliation and dg progress', function () {

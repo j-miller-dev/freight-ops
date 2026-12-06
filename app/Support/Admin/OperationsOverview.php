@@ -34,10 +34,10 @@ class OperationsOverview
      *     trailer_faults: list<array<string, mixed>>,
      * }
      */
-    public function summary(): array
+    public function summary(?OperationsFilters $filters = null): array
     {
         return [
-            'manifests' => $this->manifests(),
+            'manifests' => $this->manifests($filters ?? OperationsFilters::defaults()),
             'exceptions' => $this->exceptions(),
             'trailer_faults' => $this->trailerFaults(),
         ];
@@ -46,12 +46,18 @@ class OperationsOverview
     /**
      * @return list<array<string, mixed>>
      */
-    private function manifests(): array
+    private function manifests(OperationsFilters $filters): array
     {
+        // Open and closed alike, for the days and places asked for: a closed trailer stays visible, marked.
         $manifests = Manifest::query()
-            ->where('status', 'open')
+            ->whereDate('service_date', '>=', $filters->from)
+            ->whereDate('service_date', '<=', $filters->to)
+            ->when($filters->origin !== '', fn ($query) => $query->whereHas('depot', fn ($depot) => $depot->where('code', $filters->origin)))
+            ->when($filters->destination !== '', fn ($query) => $query->whereHas('destinations', fn ($depot) => $depot->where('depots.code', $filters->destination)))
             ->with(['trailer:id,name', 'destinations:id,code'])
+            ->orderByRaw("status = 'closed'")
             ->orderBy('departs_at')
+            ->orderBy('manifest_number')
             ->get();
 
         if ($manifests->isEmpty()) {
@@ -88,6 +94,8 @@ class OperationsOverview
             $rows[] = [
                 'id' => $manifest->getKey(),
                 'manifest_number' => $manifest->manifest_number,
+                'status' => $manifest->status,
+                'service_date' => $manifest->service_date->toDateString(),
                 'trailer_name' => $manifest->trailer?->name,
                 'destination_codes' => $manifest->destinations->pluck('code')->all(),
                 'departs_at' => $manifest->departs_at?->toISOString(),

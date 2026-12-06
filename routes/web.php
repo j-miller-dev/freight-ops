@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
 use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
 use App\Http\Controllers\Admin\ListPhotoInboxController;
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
+use App\Http\Controllers\Admin\ReopenManifestController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
 use App\Http\Controllers\Admin\SearchConnotesController;
 use App\Http\Controllers\Admin\SendManifestBroadcastController;
@@ -51,6 +52,7 @@ use App\Http\Controllers\Loading\ReportUnscannableFreightController;
 use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
 use App\Http\Controllers\Loading\SearchLabelConnoteController;
 use App\Http\Controllers\Loading\ShowDepotManifestsController;
+use App\Http\Controllers\Loading\ShowDgMapController;
 use App\Http\Controllers\Loading\ShowLabelsController;
 use App\Http\Controllers\Loading\ShowLoadingChecklistController;
 use App\Http\Controllers\Loading\ShowManifestConsignmentController;
@@ -189,6 +191,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('loading/manifests/{manifest}/checklist', StoreLoadingChecklistController::class)
         ->name('loading.manifest.checklist.store');
 
+    Route::get('loading/manifests/{manifest}/dg-map', ShowDgMapController::class)
+        ->name('loading.manifest.dg-map');
+
     Route::get('loading/manifests/{manifest}/movement-summary', ShowMovementSummaryController::class)
         ->name('loading.manifest.movement-summary');
 
@@ -275,6 +280,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('admin/yard-map', StoreYardLocationController::class)->name('admin.yard-map.store');
     Route::patch('admin/yard-map/{location}', UpdateYardLocationController::class)->name('admin.yard-map.update');
 
+    Route::post('admin/manifests/{manifest}/reopen', ReopenManifestController::class)->name('admin.manifests.reopen');
     Route::get('admin/operations', ShowOperationsOverviewController::class)->name('admin.operations');
     Route::get('admin/operations/data', OperationsOverviewDataController::class)->name('admin.operations.data');
 

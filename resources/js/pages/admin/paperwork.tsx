@@ -57,6 +57,7 @@ type Props = {
             ready: boolean;
             optional: boolean;
             detail: string;
+            href?: string;
         }[];
         sent: { at: string; by: string | null } | null;
     };
@@ -280,9 +281,20 @@ export default function ManifestPaperworkPacket({
                                               : 'text-warning',
                                     )}
                                 />
-                                <span className="font-medium">
-                                    {document.label}
-                                </span>
+                                {document.href ? (
+                                    <a
+                                        href={document.href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="font-medium underline"
+                                    >
+                                        {document.label}
+                                    </a>
+                                ) : (
+                                    <span className="font-medium">
+                                        {document.label}
+                                    </span>
+                                )}
                                 <span className="text-muted-foreground">
                                     {document.detail}
                                 </span>

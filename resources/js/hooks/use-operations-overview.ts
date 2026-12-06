@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePolling } from '@/hooks/use-polling';
 import { getJson } from '@/lib/http';
-import type { OperationsSummary } from '@/types/admin';
+import type { OperationsFilters, OperationsSummary } from '@/types/admin';
 
 const POLL_MS = 30_000;
-const URL = '/admin/operations/data';
+const BASE = '/admin/operations/data';
+
+function urlFor(filters: OperationsFilters): string {
+    return `${BASE}?${new URLSearchParams({ ...filters }).toString()}`;
+}
 
 /** The operations overview, refreshed on an interval so it stays current without being reopened. */
-export function useOperationsOverview(initial: OperationsSummary) {
+export function useOperationsOverview(
+    initial: OperationsSummary,
+    filters: OperationsFilters,
+) {
     const [summary, setSummary] = useState(initial);
     const active = useRef(true);
 
@@ -19,17 +26,18 @@ export function useOperationsOverview(initial: OperationsSummary) {
         };
     }, []);
 
-    usePolling(() => {
-        getJson<{ data: OperationsSummary }>(URL)
-            .then((json) => active.current && setSummary(json.data))
-            .catch(() => undefined);
-    }, POLL_MS);
-
     const refresh = useCallback(() => {
-        getJson<{ data: OperationsSummary }>(URL)
+        getJson<{ data: OperationsSummary }>(urlFor(filters))
             .then((json) => active.current && setSummary(json.data))
             .catch(() => undefined);
-    }, []);
+    }, [filters]);
+
+    usePolling(refresh, POLL_MS);
+
+    // A different filter shows its manifests straight away, not at the next poll.
+    useEffect(() => {
+        refresh();
+    }, [refresh]);
 
     return { summary, refresh };
 }

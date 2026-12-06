@@ -2,6 +2,8 @@
 export type OverviewManifest = {
     id: string;
     manifest_number: string;
+    status: string;
+    service_date: string;
     trailer_name: string | null;
     destination_codes: string[];
     departs_at: string | null;
@@ -44,3 +46,12 @@ export type OperationsSummary = {
     exceptions: OverviewException[];
     trailer_faults: OverviewTrailerFault[];
 };
+
+export type OperationsFilters = {
+    origin: string;
+    destination: string;
+    from: string;
+    to: string;
+};
+
+export type OverviewDepot = { code: string; name: string };
