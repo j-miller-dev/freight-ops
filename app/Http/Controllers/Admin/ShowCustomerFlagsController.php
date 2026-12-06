@@ -44,7 +44,7 @@ class ShowCustomerFlagsController extends Controller
             ->limit(60)
             ->get()
             ->reject(fn ($row): bool => in_array(mb_strtolower((string) $row->sender_name), $flagged, true))
-            ->map(fn ($row): array => ['sender_name' => (string) $row->sender_name, 'consignments' => (int) $row->consignments])
+            ->map(fn ($row): array => ['sender_name' => (string) $row->sender_name, 'consignments' => (int) $row->getAttribute('consignments')])
             ->take(20)
             ->values()
             ->all();

@@ -50,9 +50,10 @@ class ShowManifestPaperworkController extends Controller
             ->with('handlingUnit:id,barcode,consignment_id', 'handlingUnit.consignment:id,connote_number')
             ->orderBy('created_at')
             ->get() as $photo) {
+            $unit = $photo->handlingUnit;
             $damagePhotos[] = [
                 'id' => $photo->getKey(),
-                'label' => 'Freight '.($photo->handlingUnit?->consignment?->connote_number ?? $photo->handlingUnit?->barcode ?? ''),
+                'label' => 'Freight '.$unit->consignment->connote_number,
                 'taken_at' => ($photo->taken_at ?? $photo->created_at)?->toISOString(),
                 'url' => route('admin.handling-unit-photos.show', $photo, false),
             ];

@@ -12,13 +12,13 @@ use App\Models\CustomerFlag;
 class CustomerFlags
 {
     /**
-     * @param  list<string|null>  $senders
+     * @param  array<mixed>  $senders
      * @return array<string, CustomerFlag> keyed by the lowercase sender name
      */
     public function forSenders(array $senders): array
     {
         $names = array_values(array_unique(array_filter(array_map(
-            fn (?string $name): string => mb_strtolower(trim((string) $name)),
+            fn (mixed $name): string => mb_strtolower(trim(is_string($name) ? $name : '')),
             $senders,
         ))));
 
@@ -37,7 +37,7 @@ class CustomerFlags
 
     public function levelOf(?CustomerFlag $flag): CustomerFlagLevel
     {
-        return $flag?->level ?? CustomerFlagLevel::Standard;
+        return $flag->level ?? CustomerFlagLevel::Standard;
     }
 
     /** Minutes in the depot before freight for this customer is overdue. */
