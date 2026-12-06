@@ -193,6 +193,10 @@ export type NextUpRow = {
     tier: PriorityTier;
     reasons: string[];
     waiting_minutes: number;
+    // The customer's flag: priority, or stock that can wait. Null for an ordinary customer.
+    customer_flag: 'priority' | 'can_wait' | null;
+    // Waited longer than this customer's allowance.
+    overdue: boolean;
 };
 
 export type NextUpList = {

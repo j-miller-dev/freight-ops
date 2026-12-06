@@ -7,6 +7,7 @@ use App\Models\Consignment;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\MustTravel;
+use App\Support\Priority\CustomerFlags;
 use App\Support\Priority\PriorityCalculator;
 use App\Support\Priority\PriorityFacts;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,6 +27,7 @@ class NextUp
     public function __construct(
         private readonly ManifestConsignmentBoard $board,
         private readonly PriorityCalculator $calculator,
+        private readonly CustomerFlags $customerFlags,
     ) {}
 
     /**
@@ -72,14 +74,19 @@ class NextUp
             ? (int) round(now()->diffInSeconds($manifest->departs_at, false) / 60)
             : null;
 
+        $customerFlags = $this->customerFlags->forSenders($candidates->pluck('sender_name')->all());
+
         $mustTravel = MustTravel::query()
             ->whereIn('connote_number', $candidates->pluck('connote_number'))
             ->pluck('connote_number')
             ->flip();
 
         $rows = $candidates
-            ->map(function (Consignment $consignment) use ($waiting, $flags, $minutesToDeparture, $mustTravel): array {
+            ->map(function (Consignment $consignment) use ($waiting, $flags, $minutesToDeparture, $mustTravel, $customerFlags): array {
                 $firstSeen = $waiting[$consignment->getKey()] ?? null;
+                $customerFlag = $customerFlags[mb_strtolower(trim((string) $consignment->sender_name))] ?? null;
+                $level = $this->customerFlags->levelOf($customerFlag);
+                $waitingMinutes = $firstSeen === null ? 0 : (int) round(now()->diffInSeconds($firstSeen, true) / 60);
                 $priority = $this->calculator->score(new PriorityFacts(
                     serviceCode: $consignment->service_code,
                     minutesToDeparture: $minutesToDeparture,
@@ -89,6 +96,7 @@ class NextUp
                     minutesWaiting: $firstSeen === null
                         ? null
                         : (int) round(now()->diffInSeconds($firstSeen, true) / 60),
+                    customerLevel: $level->value === 'standard' ? null : $level->value,
                 ));
 
                 return [
@@ -105,7 +113,9 @@ class NextUp
                     'score' => $priority->score,
                     'tier' => $priority->tier,
                     'reasons' => $priority->reasons,
-                    'waiting_minutes' => $firstSeen === null ? 0 : (int) round(now()->diffInSeconds($firstSeen, true) / 60),
+                    'waiting_minutes' => $waitingMinutes,
+                    'customer_flag' => $level->value === 'standard' ? null : $level->value,
+                    'overdue' => $firstSeen !== null && $waitingMinutes >= $this->customerFlags->overdueAfterMinutes($customerFlag),
                 ];
             })
             ->sort(fn (array $a, array $b): int => [$b['must_travel'], $b['score'], $b['waiting_minutes'], $a['connote_number']]

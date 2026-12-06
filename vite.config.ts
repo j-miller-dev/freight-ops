@@ -37,7 +37,8 @@ export default defineConfig({
                 runtimeCaching: [
                     {
                         // Inertia page requests — network first, fall back to cache
-                        urlPattern: ({ request }) => request.mode === 'navigate',
+                        urlPattern: ({ request }) =>
+                            request.mode === 'navigate',
                         handler: 'NetworkFirst',
                         options: {
                             cacheName: 'inertia-pages',
@@ -61,15 +62,27 @@ export default defineConfig({
                 name: 'Freight Ops',
                 short_name: 'FreightOps',
                 description: 'Warehouse tablet operations',
-                theme_color: '#111827',
-                background_color: '#111827',
+                // The app's teal, so the start-up screen matches rather than flashing a dark one.
+                theme_color: '#0f766e',
+                background_color: '#0f766e',
                 display: 'standalone',
                 orientation: 'landscape',
                 icons: [
                     {
-                        src: '/apple-touch-icon.png',
-                        sizes: '180x180',
+                        src: '/pwa-192.png',
+                        sizes: '192x192',
                         type: 'image/png',
+                    },
+                    {
+                        src: '/pwa-512.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                    },
+                    {
+                        src: '/pwa-maskable-512.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                        purpose: 'maskable',
                     },
                 ],
             },

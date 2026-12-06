@@ -971,3 +971,18 @@ applies one figure to everything.
   before or the day of. Open manifests come first; closed ones stay on the list, greyed and marked CLOSED.
   Every row has a Close or Reopen button: closing from here records what was outstanding (same record as a close
   with warnings); reopening puts the manifest back to open and notes who reopened it in `close_summary`.
+
+## Customer flags, damage photos, app icon
+
+- **Customer flags** (`admin/flags`, scalers, supervisors and admins): a customer (the sender on the label) is
+  Priority, Standard (no flag), or Can wait (stock freight that can sit for a few days). A new customer can be
+  handed a priority flag in a few taps. Priority adds points in the loader's next-up score and a gold badge;
+  can-wait takes points off and shows a quiet grey badge, so it is subtly last, never hidden. Freight turns
+  **overdue (red)** when it has waited past the customer's allowance (defaults priority 6h, standard 24h, stock
+  48h, or the days set; an override per customer). Must travel still goes first of all, then express service,
+  priority customers, standard, and stock. This sits beside the per-consignment "hold back" and the must-travel list.
+- **Damage photos.** Photos of damaged freight and trailer faults appear as thumbnails on the operations overview
+  and in the manifest pack ("Damage and fault photos"). The phone photo link can also choose photos from the
+  gallery, for a broken camera.
+- **App icon.** The installed app and its start-up screen use the freightOps chevrons on the app's teal, not the
+  framework's default logo.

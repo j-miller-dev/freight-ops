@@ -26,6 +26,11 @@ class PriorityCalculator
         120 => 10,
     ];
 
+    /** A customer an admin has flagged as priority goes ahead; stock freight steps back. */
+    private const PRIORITY_CUSTOMER_POINTS = 25;
+
+    private const CAN_WAIT_POINTS = -15;
+
     /** Part of the order is already on this trailer: finish it. */
     private const FINISH_SPLIT_POINTS = 20;
 
@@ -49,6 +54,14 @@ class PriorityCalculator
 
         if ($service !== 'STANDARD') {
             $reasons[] = ucfirst(strtolower($service)).' service';
+        }
+
+        if ($facts->customerLevel === 'priority') {
+            $score += self::PRIORITY_CUSTOMER_POINTS;
+            $reasons[] = 'Priority customer';
+        } elseif ($facts->customerLevel === 'can_wait') {
+            $score += self::CAN_WAIT_POINTS;
+            $reasons[] = 'Stock freight: can wait';
         }
 
         if ($facts->minutesToDeparture !== null) {
@@ -78,7 +91,7 @@ class PriorityCalculator
             $reasons[] = "Waiting {$hours}h in the depot";
         }
 
-        $score = min($score, 100);
+        $score = max(0, min($score, 100));
 
         return new PriorityScore($score, $this->tier($score), $reasons);
     }

@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\HandlingUnitPhoto;
 use App\Models\Manifest;
+use App\Models\ManifestItem;
+use App\Models\TrailerFault;
 use App\Models\TrailerPhoto;
 use App\Support\Loading\DgWeight;
 use App\Support\Loading\ManifestPaperwork;
@@ -39,7 +42,38 @@ class ShowManifestPaperworkController extends Controller
             ];
         }
 
+        // Photos of damaged freight on this trailer and of trailer faults reported on it, filed with the pack.
+        $damagePhotos = [];
+
+        foreach (HandlingUnitPhoto::query()
+            ->whereIn('handling_unit_id', ManifestItem::query()->where('manifest_id', $manifest->getKey())->select('handling_unit_id'))
+            ->with('handlingUnit:id,barcode,consignment_id', 'handlingUnit.consignment:id,connote_number')
+            ->orderBy('created_at')
+            ->get() as $photo) {
+            $unit = $photo->handlingUnit;
+            $damagePhotos[] = [
+                'id' => $photo->getKey(),
+                'label' => 'Freight '.$unit->consignment->connote_number,
+                'taken_at' => ($photo->taken_at ?? $photo->created_at)?->toISOString(),
+                'url' => route('admin.handling-unit-photos.show', $photo, false),
+            ];
+        }
+
+        foreach (TrailerFault::query()
+            ->where('manifest_id', $manifest->getKey())
+            ->whereNotNull('photo_path')
+            ->orderBy('created_at')
+            ->get() as $fault) {
+            $damagePhotos[] = [
+                'id' => $fault->getKey(),
+                'label' => 'Trailer fault: '.$fault->category->label(),
+                'taken_at' => $fault->created_at?->toISOString(),
+                'url' => route('admin.trailer-faults.photo', $fault, false),
+            ];
+        }
+
         return Inertia::render('admin/paperwork', [
+            'damage_photos' => $damagePhotos,
             'summary' => $summary->for($manifest),
             'paperwork' => $paperwork->for($manifest),
             'dg_weight' => $dgWeight->for($manifest),

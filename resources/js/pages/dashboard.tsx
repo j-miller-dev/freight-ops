@@ -8,6 +8,7 @@ import {
     PackageOpen,
     Printer,
     Search,
+    Star,
     Truck,
     Siren,
 } from 'lucide-react';
@@ -144,6 +145,25 @@ export default function Dashboard() {
                                     <p className="text-muted-foreground">
                                         Drop a camera card and file it by
                                         trailer
+                                    </p>
+                                </div>
+                                <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                            </div>
+                        </Link>
+
+                        <Link
+                            href="/admin/flags"
+                            className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                        >
+                            <Star className="size-14" strokeWidth={1.5} />
+                            <div className="flex items-end justify-between">
+                                <div>
+                                    <p className="text-3xl font-bold">
+                                        Customer flags
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        Priority customers and stock that can
+                                        wait
                                     </p>
                                 </div>
                                 <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
