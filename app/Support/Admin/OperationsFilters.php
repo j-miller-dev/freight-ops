@@ -45,8 +45,8 @@ final class OperationsFilters
         }
 
         return new self(
-            // An empty origin means every depot.
-            $request->query->has('origin') ? $code($request->query('origin'), $defaults->origin) : $defaults->origin,
+            // An origin that is sent but empty means every depot. (Empty strings arrive as null.)
+            $request->query->has('origin') ? $code($request->query('origin') ?? '', '') : $defaults->origin,
             $code($request->query('destination'), ''),
             $from,
             $to,
