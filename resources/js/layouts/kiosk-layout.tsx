@@ -16,6 +16,7 @@ import { UserMenuContent } from '@/components/user-menu-content';
 import Wordmark from '@/components/wordmark';
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { hasSeenTour, markTourSeen } from '@/hooks/use-tour-seen';
+import { rememberPlace } from '@/lib/last-place';
 import { onAuthExpired } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { dashboard } from '@/routes';
@@ -77,6 +78,13 @@ function KioskShell({ children }: { children: ReactNode }) {
     const [tourOpen, setTourOpen] = useState(() => !hasSeenTour(role));
 
     useEffect(() => onAuthExpired(() => setSessionExpired(true)), []);
+
+    // Remember the trailer or place list this loader is on, so signing back in after a break returns here.
+    useEffect(() => {
+        if (auth.user.username) {
+            rememberPlace(auth.user.username, url.split('?')[0]);
+        }
+    }, [url, auth.user.username]);
 
     useEffect(() => {
         if (tourOpen) {

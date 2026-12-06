@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { getJson } from '@/lib/http';
+import { lastPlaceFor } from '@/lib/last-place';
 import {
     getRememberedUsername,
     rememberUsername,
@@ -25,6 +27,34 @@ type Props = {
           }[]
         | null;
 };
+
+// A loader signing back in after a break goes straight back to the trailer they
+// were on, or the list for that place if it has since closed, rather than
+// starting again from the home screen.
+async function resumeLoading(
+    page: { props: { auth?: { user?: { role?: string } | null } } },
+    username: string,
+): Promise<void> {
+    if (page.props.auth?.user?.role !== 'operator') {
+        return;
+    }
+
+    const place = lastPlaceFor(username);
+
+    if (place === null) {
+        return;
+    }
+
+    try {
+        const json = await getJson<{ data: { url: string } }>(
+            `/loading/resume?to=${encodeURIComponent(place)}`,
+        );
+
+        router.visit(json.data.url);
+    } catch {
+        // Stay on the home screen; the loader finds their place from there.
+    }
+}
 
 export default function Login({ status, demoLogins }: Props) {
     const [remembered] = useState(getRememberedUsername);
@@ -49,8 +79,11 @@ export default function Login({ status, demoLogins }: Props) {
 
         rememberUsername(form.data.username.trim());
 
+        const username = form.data.username.trim();
+
         form.post('/login/pin', {
             onFinish: () => form.reset('pin'),
+            onSuccess: (page) => void resumeLoading(page, username),
         });
     }
 
@@ -147,10 +180,20 @@ export default function Login({ status, demoLogins }: Props) {
                                     className="h-auto flex-col gap-0.5 py-3"
                                     disabled={form.processing}
                                     onClick={() => {
-                                        router.post('/login/pin', {
-                                            username: demo.username,
-                                            pin: demo.pin,
-                                        });
+                                        router.post(
+                                            '/login/pin',
+                                            {
+                                                username: demo.username,
+                                                pin: demo.pin,
+                                            },
+                                            {
+                                                onSuccess: (page) =>
+                                                    void resumeLoading(
+                                                        page,
+                                                        demo.username,
+                                                    ),
+                                            },
+                                        );
                                     }}
                                 >
                                     <span className="text-base font-semibold">
