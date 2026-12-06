@@ -923,8 +923,8 @@ applies one figure to everything.
 
 - The sheet now has every part of the paper Linehaul Movement Summary: Part A
   details, Part B loads and outbound/inbound pallet and ancillary equipment
-  counts, Part C compliance checks, Part D office checklist, night log times
-  and who completed it. It is the page at `loading/manifests/{manifest}/movement-summary`.
+  counts, Part C compliance checks, night log times and who completed Parts B
+  and C. Part D (the office's administration checklist) is left off: the office does it. It is the page at `loading/manifests/{manifest}/movement-summary`.
 - The app's own figures fill it in fresh each time (origin, destination, contractor name,
   driver, trailer rego, config, manifest number, date, ETD, equipment counts,
   seals, loading finished and dispatched times). Dangerous goods rows answer Y

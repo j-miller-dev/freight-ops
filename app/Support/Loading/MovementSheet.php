@@ -29,16 +29,6 @@ class MovementSheet
         ['c_dg_envelope', 'Dangerous Goods transit envelope & load diagram'],
     ];
 
-    /** Part D rows: key, wording. */
-    public const DOCUMENTS = [
-        ['d_safe_to_travel', 'Linehaul Equipment Safe to Travel Checklist'],
-        ['d_direct_drop', 'Linehaul Direct Drop Pallet Record'],
-        ['d_safe_driving', 'Safe Driving Plan'],
-        ['d_dg_checklist', 'Dangerous Goods Loading and Compliance Checklist'],
-        ['d_dg_envelope', 'Dangerous Goods transit envelope with load diagram'],
-        ['d_weighbridge', 'Weighbridge Docket to travel with load'],
-    ];
-
     public function __construct(
         private readonly ManifestEquipmentCounts $equipment,
         private readonly SealBatches $seals,
@@ -55,7 +45,7 @@ class MovementSheet
             'origin', 'destination', 'carrier', 'driver', 'prime_mover', 'weighbridge', 'depart_date', 'etd',
             'lsd_cost', 'rego_a', 'rego_b', 'config', 'manifest_no', 'seal_numbers', 'phone', 'direct_drop',
             'night_load_completion', 'night_manifest_ready', 'night_paperwork_collected', 'night_depart_time',
-            'parts_bc_by', 'part_d_by',
+            'parts_bc_by',
         ];
 
         foreach ([1, 2, 3] as $load) {
@@ -77,7 +67,7 @@ class MovementSheet
             $keys[] = "eq_in_{$item->value}";
         }
 
-        foreach ([...self::COMPLIANCE, ...self::DOCUMENTS] as [$key]) {
+        foreach (self::COMPLIANCE as [$key]) {
             $keys[] = $key;
             $keys[] = "{$key}_comment";
         }
@@ -123,8 +113,6 @@ class MovementSheet
             'night_depart_time' => $this->stamp($manifest->closed_at),
             'c_dg_checklist' => $dgAnswer,
             'c_dg_envelope' => $dgAnswer,
-            'd_dg_checklist' => $dgAnswer,
-            'd_dg_envelope' => $dgAnswer,
         ];
 
         foreach ([1, 2, 3] as $load) {
@@ -156,7 +144,6 @@ class MovementSheet
                 return ['key' => $item->value, 'code' => $code, 'label' => $label];
             }, TrailerEquipment::sheetOrder()),
             'compliance' => array_map(fn (array $row): array => ['key' => $row[0], 'label' => $row[1]], self::COMPLIANCE),
-            'documents' => array_map(fn (array $row): array => ['key' => $row[0], 'label' => $row[1]], self::DOCUMENTS),
             'seals' => $manifest->seals
                 ->sortBy(fn ($seal): string => sprintf('%02d-%d-%02d', $seal->unit, (int) array_search($seal->side, SealBatches::SIDES, true), $seal->position))
                 ->map(fn ($seal): array => [

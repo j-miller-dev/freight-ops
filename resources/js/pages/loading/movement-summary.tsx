@@ -20,7 +20,6 @@ type Sheet = {
     pallets_loaded: number;
     equipment: EquipmentRow[];
     compliance: Line[];
-    documents: Line[];
     seals: SealRow[];
 };
 
@@ -495,15 +494,6 @@ export default function MovementSummary({ summary, sheet, canEdit }: Props) {
                         'Indicate required documents completed in full and are compliant',
                     )}
 
-                    <p className={PART}>
-                        Part D: Outbound Freight Office / Administration
-                        Checklist
-                    </p>
-                    {checks(
-                        sheet.documents,
-                        'The following documents included with outbound load paperwork',
-                    )}
-
                     <div className="mt-4 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
                         <Table>
                             <thead>
@@ -543,7 +533,6 @@ export default function MovementSummary({ summary, sheet, canEdit }: Props) {
                                 k="parts_bc_by"
                                 label="Parts B & C completed by"
                             />
-                            <Field k="part_d_by" label="Part D completed by" />
                         </div>
                     </div>
 

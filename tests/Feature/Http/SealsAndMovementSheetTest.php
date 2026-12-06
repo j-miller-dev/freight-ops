@@ -125,7 +125,6 @@ it('fills the movement sheet from the manifest, with seals and dangerous goods a
             ->where('sheet.auto.eq_out_angles', '4')
             ->where('sheet.auto.pal_out_dunnage_chep', '2')
             ->where('sheet.auto.c_dg_checklist', 'Y')
-            ->where('sheet.auto.d_dg_envelope', 'Y')
             ->where('sheet.pallets_loaded', 1)
             ->has('sheet.seals', 12)
             ->where('canEdit', true));
