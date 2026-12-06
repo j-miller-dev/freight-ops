@@ -47,7 +47,7 @@ class ShowPhotoImportController extends Controller
 
             $identifiers = [];
 
-            foreach ([$manifest->trailer_registration, $manifest->trailer?->registration, $manifest->trailer?->name] as $identifier) {
+            foreach ([$manifest->trailer_registration, $manifest->trailer_registration_b, $manifest->trailer?->registration, $manifest->trailer?->name] as $identifier) {
                 if (is_string($identifier) && trim($identifier) !== '' && ! in_array($identifier, $identifiers, true)) {
                     $identifiers[] = $identifier;
                 }

@@ -36,7 +36,7 @@ it('shows the trailer, equipment and finish state on the manifest page', functio
             ->where('equipment.red_pallets', 3)
             ->where('equipment.blue_pallets', 0)
             ->where('finished', null)
-            ->has('equipment_items', count(TrailerEquipment::cases())));
+            ->has('equipment_items', count(TrailerEquipment::loaderOrder())));
 });
 
 it('lists the trailer on each manifest', function () {

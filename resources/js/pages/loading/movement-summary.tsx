@@ -390,10 +390,8 @@ export default function MovementSummary({ summary, sheet, canEdit }: Props) {
                         <Field k="depart_date" label="Depart date" />
                         <Field k="etd" label="ETD" />
                         <Field k="lsd_cost" label="Manual LSD cost $" />
-                        <Field
-                            k="trailer_dolly"
-                            label="Trailer & dolly equip"
-                        />
+                        <Field k="rego_a" label="Trailer A rego" />
+                        <Field k="rego_b" label="Trailer B rego" />
                         <Field k="config" label="Config" />
                         <Field k="phone" label="Phone" />
                         <Field k="manifest_no" label="Manifest no." />

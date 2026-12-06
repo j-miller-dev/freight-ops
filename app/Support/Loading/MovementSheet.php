@@ -53,7 +53,7 @@ class MovementSheet
     {
         $keys = [
             'origin', 'destination', 'carrier', 'driver', 'prime_mover', 'weighbridge', 'depart_date', 'etd',
-            'lsd_cost', 'trailer_dolly', 'config', 'manifest_no', 'seal_numbers', 'phone', 'direct_drop',
+            'lsd_cost', 'rego_a', 'rego_b', 'config', 'manifest_no', 'seal_numbers', 'phone', 'direct_drop',
             'night_load_completion', 'night_manifest_ready', 'night_paperwork_collected', 'night_depart_time',
             'parts_bc_by', 'part_d_by',
         ];
@@ -113,7 +113,8 @@ class MovementSheet
             'phone' => (string) $manifest->driver_phone,
             'depart_date' => $manifest->service_date->format('j/n/y'),
             'etd' => $this->clock($manifest->departs_at),
-            'trailer_dolly' => (string) ($manifest->trailer_registration ?? $manifest->trailer?->registration),
+            'rego_a' => (string) ($manifest->trailer_registration ?? $manifest->trailer?->registration),
+            'rego_b' => (string) $manifest->trailer_registration_b,
             'config' => $manifest->trailer_type->label(),
             'manifest_no' => $manifest->manifest_number,
             'seal_numbers' => $this->seals->rangeLabel($manifest->seals),

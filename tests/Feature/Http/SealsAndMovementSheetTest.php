@@ -102,7 +102,7 @@ it('fills the movement sheet from the manifest, with seals and dangerous goods a
     $trailer = Trailer::factory()->create(['registration' => 'W42163', 'owner' => 'contractor', 'operator_name' => 'Malwa Tow']);
     $manifest = Manifest::factory()->create([
         'depot_id' => $origin->getKey(), 'trailer_id' => $trailer->getKey(), 'manifest_number' => 'MEL-ADL-261207-1',
-        'service_date' => '2026-12-07', 'trailer_type' => TrailerType::BDouble, 'driver_name' => 'Sam Driver', 'status' => 'open',
+        'service_date' => '2026-12-07', 'trailer_type' => TrailerType::BDouble, 'driver_name' => 'Sam Driver', 'status' => 'open', 'trailer_registration_b' => 'W42164',
     ]);
     $manifest->destinations()->attach($adl, ['is_primary' => true]);
     $manifest->equipment()->create(['item' => 'angles', 'quantity' => 4]);
@@ -117,7 +117,8 @@ it('fills the movement sheet from the manifest, with seals and dangerous goods a
             ->where('sheet.auto.destination', 'ADL')
             ->where('sheet.auto.carrier', 'Malwa Tow')
             ->where('sheet.auto.driver', 'Sam Driver')
-            ->where('sheet.auto.trailer_dolly', 'W42163')
+            ->where('sheet.auto.rego_a', 'W42163')
+            ->where('sheet.auto.rego_b', 'W42164')
             ->where('sheet.auto.manifest_no', 'MEL-ADL-261207-1')
             ->where('sheet.auto.depart_date', '7/12/26')
             ->where('sheet.auto.seal_numbers', '079985 - 079996')
@@ -155,4 +156,13 @@ it('lets a scaler change any field and put the app\'s figure back, and nobody el
         ->assertInertia(fn (Assert $page) => $page->missing('sheet.saved.driver')->where('sheet.saved.weighbridge', '38200'));
 
     $this->actingAs($scaler)->putJson($url, ['data' => ['not_a_field' => 'x']])->assertUnprocessable();
+});
+
+it('stores the second trailer rego on the manifest, not just the sheet', function () {
+    $manifest = sealManifest();
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs($scaler)->putJson(route('loading.manifest.movement-sheet.update', $manifest), ['data' => ['rego_b' => ' W42164 ']])->assertOk();
+
+    expect($manifest->refresh()->trailer_registration_b)->toBe('W42164');
 });

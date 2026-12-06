@@ -34,8 +34,8 @@ enum TrailerEquipment: string
     public function label(): string
     {
         return match ($this) {
-            self::RedPallets => 'Red pallets',
-            self::BluePallets => 'Blue pallets',
+            self::RedPallets => 'Loscam pallets',
+            self::BluePallets => 'CHEP pallets',
             self::Ausbinders => 'Ausbinders',
             self::Binders => 'Binders (other)',
             self::Cages => 'Cages',
@@ -82,6 +82,28 @@ enum TrailerEquipment: string
             self::OtherEquipment => ['', 'Other'],
             self::RedPallets, self::BluePallets => null,
         };
+    }
+
+    /**
+     * What a loader counts, the everyday items first. The paper form's "Other"
+     * row is typed on the sheet, not counted on the trailer.
+     *
+     * @return list<self>
+     */
+    public static function loaderOrder(): array
+    {
+        $main = [self::BluePallets, self::RedPallets, self::Angles, self::Straps, self::Ratchets];
+        $rest = array_filter(
+            self::cases(),
+            fn (self $item): bool => ! in_array($item, $main, true) && $item !== self::OtherEquipment,
+        );
+
+        return [...$main, ...array_values($rest)];
+    }
+
+    public function isEveryday(): bool
+    {
+        return in_array($this, [self::BluePallets, self::RedPallets, self::Angles, self::Straps, self::Ratchets], true);
     }
 
     /**

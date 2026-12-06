@@ -38,6 +38,7 @@ function FinishBody({
     // Starts from what has been counted so far and is only sent on Finish.
     const [draft, setDraft] = useState(counts);
     const [busy, setBusy] = useState(false);
+    const [showMore, setShowMore] = useState(false);
 
     function change(key: string, delta: number) {
         setDraft((current) => ({
@@ -72,17 +73,29 @@ function FinishBody({
             )}
 
             <div className="grid gap-2 sm:grid-cols-2">
-                {items.map((item) => (
-                    <Stepper
-                        key={item.key}
-                        label={item.label}
-                        value={draft[item.key] ?? 0}
-                        swatch={SWATCH[item.key]}
-                        disabled={busy}
-                        onChange={(delta) => change(item.key, delta)}
-                    />
-                ))}
+                {items
+                    .filter((item) => item.main || showMore)
+                    .map((item) => (
+                        <Stepper
+                            key={item.key}
+                            label={item.label}
+                            value={draft[item.key] ?? 0}
+                            swatch={SWATCH[item.key]}
+                            disabled={busy}
+                            onChange={(delta) => change(item.key, delta)}
+                        />
+                    ))}
             </div>
+            {items.some((item) => !item.main) && (
+                <button
+                    type="button"
+                    onClick={() => setShowMore((current) => !current)}
+                    aria-expanded={showMore}
+                    className="h-11 w-full rounded-2xl border text-sm font-medium"
+                >
+                    {showMore ? 'Hide more equipment' : 'More equipment'}
+                </button>
+            )}
 
             <Button
                 size="xl"

@@ -286,7 +286,7 @@ function description(item: Item): string {
         return `Class ${item.data.dg_classes.join(', ')} is on this trailer with food`;
     }
 
-    return `${item.data.manifest_number} · ${item.data.finished_by} · ${item.data.pallets_loaded} pallets · red ${item.data.equipment.red_pallets ?? 0} / blue ${item.data.equipment.blue_pallets ?? 0}`;
+    return `${item.data.manifest_number} · ${item.data.finished_by} · ${item.data.pallets_loaded} pallets · CHEP ${item.data.equipment.blue_pallets ?? 0} / Loscam ${item.data.equipment.red_pallets ?? 0}`;
 }
 
 // A bell for scalers, supervisors and admins: trailers the loaders have just

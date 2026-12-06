@@ -37,6 +37,16 @@ class UpdateMovementSheetController extends Controller
         $data = $sheet->data ?? [];
 
         foreach ($validated['data'] as $key => $value) {
+            // The second trailer's rego belongs to the manifest, so the photo organiser can match it too.
+            if ($key === 'rego_b') {
+                if ($value !== null) {
+                    $manifest->trailer_registration_b = trim($value) === '' ? null : trim($value);
+                    $manifest->save();
+                }
+
+                continue;
+            }
+
             if ($value === null) {
                 unset($data[$key]);
             } else {

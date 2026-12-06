@@ -25,13 +25,13 @@ class ManifestEquipmentCounts
     }
 
     /**
-     * @return list<array{key: string, label: string}>
+     * @return list<array{key: string, label: string, main: bool}>
      */
     public static function items(): array
     {
         return array_map(
-            fn (TrailerEquipment $item): array => ['key' => $item->value, 'label' => $item->label()],
-            TrailerEquipment::cases(),
+            fn (TrailerEquipment $item): array => ['key' => $item->value, 'label' => $item->label(), 'main' => $item->isEveryday()],
+            TrailerEquipment::loaderOrder(),
         );
     }
 }

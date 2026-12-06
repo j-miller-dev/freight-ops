@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import Stepper from '@/components/loading/stepper';
 import {
     Dialog,
@@ -28,6 +29,10 @@ export default function EquipmentDialog({
     counts,
     onAdjust,
 }: Props) {
+    const [showMore, setShowMore] = useState(false);
+    const main = items.filter((item) => item.main);
+    const more = items.filter((item) => !item.main);
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-h-[96dvh] overflow-y-auto sm:max-w-3xl">
@@ -40,7 +45,7 @@ export default function EquipmentDialog({
                 </DialogHeader>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                    {items.map((item) => (
+                    {main.map((item) => (
                         <Stepper
                             key={item.key}
                             label={item.label}
@@ -50,6 +55,43 @@ export default function EquipmentDialog({
                         />
                     ))}
                 </div>
+
+                {more.length > 0 && (
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => setShowMore((current) => !current)}
+                            aria-expanded={showMore}
+                            className="flex h-12 items-center justify-between rounded-2xl border px-4 text-left font-medium"
+                        >
+                            More equipment
+                            <span className="text-sm text-muted-foreground">
+                                {more.reduce(
+                                    (total, item) =>
+                                        total + (counts[item.key] ?? 0),
+                                    0,
+                                ) > 0
+                                    ? 'some counted · '
+                                    : ''}
+                                {showMore ? 'Hide' : 'Show'}
+                            </span>
+                        </button>
+                        {showMore && (
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                {more.map((item) => (
+                                    <Stepper
+                                        key={item.key}
+                                        label={item.label}
+                                        value={counts[item.key] ?? 0}
+                                        onChange={(delta) =>
+                                            onAdjust(item.key, delta)
+                                        }
+                                    />
+                                ))}
+                            </div>
+                        )}
+                    </>
+                )}
             </DialogContent>
         </Dialog>
     );

@@ -935,9 +935,13 @@ applies one figure to everything.
 - Equipment now lists the form's items (angle, ausbinder, binders, cage, chain, coil
   rack, timber, cross bar, gate, hand ratchet, mezzanine floor and headboard, pipe rack,
   ply/corflute/masonite, pogo pole, strap, tarp, other). Red and blue pallets feed
-  "dunnage pallets used": **blue = CHEP, red = Loscam**. Confirm that mapping.
+  "dunnage pallets used": **blue = CHEP, red = Loscam** (confirmed). The loader screen
+  counts CHEP, Loscam, angles, straps and ratchets first, with everything else under
+  "More equipment". The form's "Other" row is typed on the sheet, not counted by the loader.
+- The second trailer's rego is stored on the manifest (`trailer_registration_b`), entered on the
+  sheet, and also used by the photo organiser to match photos.
 - Not filled by the app (typed on the sheet): prime mover, weighbridge, LSD cost,
-  second trailer rego, inbound counts, the Y/N answers other than DG, ETAs.
+  inbound counts, the Y/N answers other than DG, ETAs.
 - **Seals.** `admin/seals`: type the first number from the box and every open
   trailer on the day without seals gets its run, in departure order: per trailer unit
   (A, B; C on a triple), the same number on the passenger then the driver side (default 3).
