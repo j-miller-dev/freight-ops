@@ -1,4 +1,5 @@
 import { Check, Copy, Loader2, Scissors, TriangleAlert, X } from 'lucide-react';
+import TrailerPicker from '@/components/photos/trailer-picker';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type {
@@ -80,30 +81,14 @@ export default function PhotoGroupCard({
                         {timesFromFile && ' (some times are file dates)'}
                     </p>
                 </div>
-                <select
+                <TrailerPicker
+                    key={manifestId}
+                    manifests={manifests}
                     value={manifestId}
-                    onChange={(event) => onManifest(event.target.value)}
                     disabled={locked}
-                    aria-label={`Trailer for group ${index + 1}`}
-                    className={cn(
-                        'h-10 min-w-56 rounded-md border bg-background px-3 text-sm',
-                        manifestId === '' && 'border-warning',
-                    )}
-                >
-                    <option value="">Choose the trailer…</option>
-                    {manifests.map((manifest) => (
-                        <option key={manifest.id} value={manifest.id}>
-                            {manifest.label}
-                            {manifest.destination
-                                ? ` · ${manifest.destination}`
-                                : ''}{' '}
-                            · {manifest.manifest_number}
-                            {manifest.photo_count > 0
-                                ? ` (${manifest.photo_count} already)`
-                                : ''}
-                        </option>
-                    ))}
-                </select>
+                    label={`Trailer for group ${index + 1}`}
+                    onChange={onManifest}
+                />
                 {onMergeUp && (
                     <Button
                         type="button"

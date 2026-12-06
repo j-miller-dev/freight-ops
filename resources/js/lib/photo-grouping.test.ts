@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { groupShots, sortShots } from './photo-grouping';
+import {
+    breaksFromNumberPhotos,
+    groupShots,
+    mergeAdjacentGroups,
+    sortShots,
+} from './photo-grouping';
 
 const at = (minute: number) => Date.UTC(2026, 11, 7, 6, minute);
 const shot = (id: string, minute: number | null) => ({
@@ -70,5 +75,84 @@ describe('groupShots', () => {
 
     it('handles no photos', () => {
         expect(groupShots([], 10)).toEqual([]);
+    });
+});
+
+describe('breaksFromNumberPhotos', () => {
+    // Seconds apart, so photographers' real speed: two trailers back to back, no pause.
+    const secs = (id: string, seconds: number) => ({
+        id,
+        name: `${id}.jpg`,
+        takenAt: Date.UTC(2026, 11, 7, 6, 0, seconds),
+    });
+    const run = sortShots([
+        secs('num1', 0),
+        secs('a', 12),
+        secs('b', 24),
+        secs('num2', 36),
+        secs('c', 48),
+    ]);
+
+    it('starts a new trailer at each number photo when it is shot first', () => {
+        const breaks = breaksFromNumberPhotos(
+            run,
+            new Set(['num1', 'num2']),
+            'first',
+        );
+        const groups = groupShots(run, 10, breaks);
+
+        expect(groups.map((g) => g.map((s) => s.id))).toEqual([
+            ['num1', 'a', 'b'],
+            ['num2', 'c'],
+        ]);
+    });
+
+    it('starts the next trailer after the number photo when it is shot last', () => {
+        const last = sortShots([
+            secs('a', 0),
+            secs('num1', 12),
+            secs('b', 24),
+            secs('num2', 36),
+        ]);
+        const breaks = breaksFromNumberPhotos(
+            last,
+            new Set(['num1', 'num2']),
+            'last',
+        );
+        const groups = groupShots(last, 10, breaks);
+
+        expect(groups.map((g) => g.map((s) => s.id))).toEqual([
+            ['a', 'num1'],
+            ['b', 'num2'],
+        ]);
+    });
+
+    it('does nothing when no number photo was recognised', () => {
+        expect(breaksFromNumberPhotos(run, new Set(), 'first').size).toBe(0);
+    });
+});
+
+describe('mergeAdjacentGroups', () => {
+    const groups = [
+        [shot('a', 0)],
+        [shot('b', 1)],
+        [shot('c', 2)],
+        [shot('d', 3)],
+    ];
+    const keys: Record<string, string> = { a: 'T1', b: 'T1', c: '', d: '' };
+    const keyOf = (group: { id: string }[]) => keys[group[0].id];
+
+    it('joins neighbours that are the same trailer', () => {
+        const merged = mergeAdjacentGroups(groups, keyOf);
+
+        expect(merged.map((g) => g.map((s) => s.id))).toEqual([
+            ['a', 'b'],
+            ['c'],
+            ['d'],
+        ]);
+    });
+
+    it('never joins runs that have no trailer yet', () => {
+        expect(mergeAdjacentGroups(groups, () => '')).toHaveLength(4);
     });
 });

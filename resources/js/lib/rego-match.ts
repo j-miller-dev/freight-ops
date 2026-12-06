@@ -73,6 +73,53 @@ function scoreWithin(text: string, plate: string): number {
 }
 
 /**
+ * One trailer can carry several numbers in a single field ("LH43061 / LH43062"
+ * for the A and B trailers). Splits those apart; a plate written with spaces
+ * ("YV 56 RP") is left whole.
+ */
+export function splitIdentifiers(value: string | null): string[] {
+    if (!value) {
+        return [];
+    }
+
+    return value
+        .split(/\s*(?:[/,&+;|]|\band\b)\s*/i)
+        .map((part) => part.trim())
+        .filter((part) => normalisePlate(part).length >= 3);
+}
+
+/**
+ * A linehaul number like "LH43062" is often painted without its letters, as
+ * just "43062". Returns those digits, or null for anything else (plates such
+ * as "YV56RP" or "09148S" have no bare form).
+ */
+export function bareNumber(identifier: string): string | null {
+    const match = identifier.trim().match(/^[A-Za-z]{1,3}[\s-]?(\d{5,6})$/);
+
+    return match ? match[1] : null;
+}
+
+/** How well the digits-only form of a number appears as a word of its own in the text. */
+function bareScore(text: string, bare: string): number {
+    const wanted = normalisePlate(bare);
+    let best = 0;
+
+    for (const word of text.split(/[^A-Za-z0-9]+/)) {
+        const folded = normalisePlate(word);
+
+        if (
+            folded.length >= wanted.length - 1 &&
+            folded.length <= wanted.length + 1
+        ) {
+            // Slightly under a full match: bare digits are less certain than letters and digits.
+            best = Math.max(best, similarity(folded, wanted) * 0.95);
+        }
+    }
+
+    return best;
+}
+
+/**
  * Which known trailer rego the text read off a photo most likely is. Only the
  * regos on today's manifests are candidates, which is what makes a rough read
  * usable. Returns null when nothing is close enough, or when two trailers
@@ -94,17 +141,19 @@ export function bestRegoMatch(
     for (const candidate of candidates) {
         let best: RegoMatch | null = null;
 
-        for (const identifier of candidate.identifiers) {
-            const plate = normalisePlate(identifier ?? '');
+        for (const raw of candidate.identifiers) {
+            for (const identifier of splitIdentifiers(raw)) {
+                const plate = normalisePlate(identifier);
+                let score = scoreWithin(haystack, plate);
+                const bare = bareNumber(identifier);
 
-            if (plate.length < 3) {
-                continue;
-            }
+                if (bare !== null) {
+                    score = Math.max(score, bareScore(text, bare));
+                }
 
-            const score = scoreWithin(haystack, plate);
-
-            if (best === null || score > best.score) {
-                best = { id: candidate.id, matched: identifier ?? '', score };
+                if (best === null || score > best.score) {
+                    best = { id: candidate.id, matched: identifier, score };
+                }
             }
         }
 
