@@ -986,3 +986,13 @@ applies one figure to everything.
   gallery, for a broken camera.
 - **App icon.** The installed app and its start-up screen use the freightOps chevrons on the app's teal, not the
   framework's default logo.
+
+## Load PUD picker and signing back in
+
+- The place picker lists only places with an open trailer today, each tile showing how many trailers and when the
+  next leaves. Soonest first (or A to Z), this device's last few places pinned on top, and once there are more than
+  eight, a row of big letters to jump to a place: a tap or two, no pages. The manifest list for a place is one
+  scrolling list (open trailers first, closed greyed), with no paging arrows.
+- Signing back in after a break takes an operator straight to the trailer they were on. If it has closed, they land
+  on the list for the same place (the next trailer is right there). The device remembers the last loading page for 16
+  hours, for the same username; everything else starts at the home screen. Resolved by `loading/resume`.

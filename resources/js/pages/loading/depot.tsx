@@ -1,9 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
-import { ChevronLeft, ChevronRight, Lock, RefreshCw } from 'lucide-react';
+import { ChevronRight, Lock, RefreshCw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AlertError from '@/components/alert-error';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
+import { rememberDepot } from '@/lib/last-place';
 import { cn } from '@/lib/utils';
 
 type Destination = {
@@ -27,8 +28,6 @@ type Props = {
     destination: Destination;
 };
 
-const PAGE_SIZE = 5;
-
 // service_date arrives as an ISO timestamp; only the calendar day matters, and
 // parsing it as a full instant would shift it across timezones.
 function formatServiceDate(value: string): string {
@@ -42,9 +41,13 @@ export default function LoadingDepot({ destination }: Props) {
     const [manifests, setManifests] = useState<Manifest[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const [page, setPage] = useState(0);
     const [includeYesterday, setIncludeYesterday] = useState(false);
     const [refreshKey, setRefreshKey] = useState(0);
+
+    // This place goes to the top of the loader's picker next time.
+    useEffect(() => {
+        rememberDepot({ id: destination.id, code: destination.code });
+    }, [destination.id, destination.code]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -94,11 +97,12 @@ export default function LoadingDepot({ destination }: Props) {
         return () => controller.abort();
     }, [destination.id, includeYesterday, refreshKey]);
 
-    const pageCount = Math.max(1, Math.ceil(manifests.length / PAGE_SIZE));
-    const currentPage = Math.min(page, pageCount - 1);
-    const visible = manifests.slice(
-        currentPage * PAGE_SIZE,
-        (currentPage + 1) * PAGE_SIZE,
+    // Open trailers first, soonest to leave first; closed ones sit below, greyed. One scrolling list: no pages.
+    const ordered = [...manifests].sort(
+        (a, b) =>
+            Number(b.status === 'open') - Number(a.status === 'open') ||
+            (a.departs_at ?? '9999').localeCompare(b.departs_at ?? '9999') ||
+            a.manifest_number.localeCompare(b.manifest_number),
     );
 
     return (
@@ -129,7 +133,6 @@ export default function LoadingDepot({ destination }: Props) {
                     className="h-11 rounded-full"
                     onClick={() => {
                         setIncludeYesterday((value) => !value);
-                        setPage(0);
                     }}
                 >
                     Include yesterday
@@ -145,7 +148,7 @@ export default function LoadingDepot({ destination }: Props) {
             )}
 
             <ul className="space-y-3">
-                {visible.map((manifest) => {
+                {ordered.map((manifest) => {
                     const open = manifest.status === 'open';
                     const content = (
                         <>
@@ -230,34 +233,6 @@ export default function LoadingDepot({ destination }: Props) {
                     );
                 })}
             </ul>
-
-            {pageCount > 1 && (
-                <div className="mt-6 flex items-center justify-between gap-4">
-                    <Button
-                        variant="warning"
-                        size="touch"
-                        onClick={() => setPage(currentPage - 1)}
-                        disabled={currentPage === 0}
-                        aria-label="Previous page"
-                    >
-                        <ChevronLeft /> Prev
-                    </Button>
-
-                    <p className="text-muted-foreground tabular-nums">
-                        {currentPage + 1} of {pageCount}
-                    </p>
-
-                    <Button
-                        variant="warning"
-                        size="touch"
-                        onClick={() => setPage(currentPage + 1)}
-                        disabled={currentPage >= pageCount - 1}
-                        aria-label="Next page"
-                    >
-                        Next <ChevronRight />
-                    </Button>
-                </div>
-            )}
         </>
     );
 }
