@@ -7,7 +7,6 @@ use App\Enums\TrailerOwner;
 use App\Enums\TrailerType;
 use App\Enums\UserRole;
 use App\Models\Depot;
-use App\Models\HoldingRule;
 use App\Models\Location;
 use App\Models\Trailer;
 use App\Models\User;
@@ -16,20 +15,13 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Everything the demo freight stands on: depots, a bay for each place, the
- * holding lanes and rules, and a few trailers. Safe to run any number of times.
+ * Everything the demo freight stands on: depots, a bay for each place and
+ * a few trailers. Safe to run any number of times.
  */
 class PrepareDemoYard
 {
-    public const HOLDING_SENDERS = [
-        'Summit Pool & Garden' => 2,
-        'Parkside Building Supplies' => 3,
-        'Harbourline Hardware' => 4,
-        'Ironbark Timber' => 5,
-    ];
-
     /**
-     * @return array{home: Depot, depots: array<string, Depot>, lanes: array<int, Location>, trailers: list<Trailer>, loader: User}
+     * @return array{home: Depot, depots: array<string, Depot>, trailers: list<Trailer>, loader: User}
      */
     public function handle(): array
     {
@@ -60,22 +52,6 @@ class PrepareDemoYard
                     ['name' => "{$name} bay", 'type' => LocationType::Bay, 'destination_depot_id' => $depot->getKey(), 'is_active' => true],
                 );
             }
-        }
-
-        $lanes = [];
-
-        foreach (range(1, 5) as $lane) {
-            $lanes[$lane] = Location::query()->updateOrCreate(
-                ['depot_id' => $home->getKey(), 'code' => "HOLD{$lane}"],
-                ['name' => "Holding lane {$lane}", 'type' => LocationType::HoldingArea, 'lane' => $lane, 'is_active' => true],
-            );
-        }
-
-        foreach (self::HOLDING_SENDERS as $sender => $baseLane) {
-            HoldingRule::query()->firstOrCreate(
-                ['sender_name' => $sender],
-                ['max_hold_days' => $baseLane >= 4 ? 3 : 2, 'base_lane' => $baseLane, 'reason' => 'Store replenishment, not urgent', 'is_active' => true],
-            );
         }
 
         $trailers = [];
@@ -111,6 +87,6 @@ class PrepareDemoYard
             ],
         );
 
-        return ['home' => $home, 'depots' => $depots, 'lanes' => $lanes, 'trailers' => $trailers, 'loader' => $loader];
+        return ['home' => $home, 'depots' => $depots, 'trailers' => $trailers, 'loader' => $loader];
     }
 }

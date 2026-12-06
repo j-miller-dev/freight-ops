@@ -74,8 +74,7 @@ export type LoadCategoryOption = {
     kind: 'dg' | 'other';
 };
 
-export type ConsignmentState =
-    'complete' | 'ready' | 'not_ready' | 'held' | 'elsewhere';
+export type ConsignmentState = 'complete' | 'ready' | 'not_ready' | 'elsewhere';
 
 export type ConsignmentRow = {
     id: string;
@@ -90,9 +89,6 @@ export type ConsignmentRow = {
     split: boolean;
     split_manifests: string[];
     in_bay: number;
-    // Waiting in a holding lane on purpose, and which lanes.
-    held: number;
-    held_lanes: string[];
     not_in_bay: number;
     bay_code: string | null;
     state: ConsignmentState;
@@ -105,7 +101,6 @@ export type PieceState =
     | 'this_trailer'
     | 'other_trailer'
     | 'in_bay'
-    | 'held'
     | 'elsewhere'
     | 'not_scanned_in';
 
@@ -184,7 +179,7 @@ export type NextUpList = {
         bay_code: string | null;
         total: number;
         shown: number;
-        // Held back or in a holding lane: deliberately not loadable.
+        // Held back: deliberately not loadable.
         held_count: number;
         departs_at: string | null;
     };

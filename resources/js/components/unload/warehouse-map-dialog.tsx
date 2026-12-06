@@ -57,8 +57,7 @@ export default function WarehouseMapDialog() {
 
                 <ul className="space-y-2 text-sm">
                     <Planned icon={<Palette className="size-5" />}>
-                        Colour-coded areas: bays, holding lanes, docks and
-                        walkways.
+                        Colour-coded areas: bays, docks and walkways.
                     </Planned>
                     <Planned icon={<Maximize2 className="size-5" />}>
                         Pinch or tap to zoom into any area.

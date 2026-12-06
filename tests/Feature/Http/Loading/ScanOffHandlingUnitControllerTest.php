@@ -84,18 +84,6 @@ it('takes a pallet off the manifest and puts it back in its bay', function () {
         ->and($event->metadata['to_location_code'])->toBe($bay->code);
 });
 
-it('marks a pallet as held when it goes back to a holding lane', function () {
-    $destination = Depot::factory()->create();
-    $manifest = scanOffManifest($destination);
-    $lane = Location::factory()->create(['type' => LocationType::HoldingArea]);
-    $pallet = loadedOn($manifest, $destination, $lane);
-
-    $this->actingAs(User::factory()->create())
-        ->postJson(route('loading.scan-off', $manifest), scanOffPayload($pallet))
-        ->assertOk()
-        ->assertJsonPath('data.status', 'held');
-});
-
 it('finds the last bay from the movement history when the pallet has no location', function () {
     $destination = Depot::factory()->create();
     $manifest = scanOffManifest($destination);

@@ -24,17 +24,9 @@ use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
 use App\Http\Controllers\Loading\UpdateManifestTrailerController;
 use App\Http\Controllers\Loading\UpdateManifestUnitLabelsController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\Unload\CancelReleaseRunController;
 use App\Http\Controllers\Unload\ConfirmHandlingUnitDropController;
 use App\Http\Controllers\Unload\DirectHandlingUnitController;
-use App\Http\Controllers\Unload\JoinReleaseRunController;
-use App\Http\Controllers\Unload\LeaveReleaseRunController;
-use App\Http\Controllers\Unload\ListHoldingLanesController;
-use App\Http\Controllers\Unload\ListReleaseRunsController;
-use App\Http\Controllers\Unload\ReleaseHandlingUnitController;
-use App\Http\Controllers\Unload\ReleaseHoldingLaneController;
 use App\Http\Controllers\Unload\ShowBayBoardController;
-use App\Http\Controllers\Unload\ShowHoldingLaneController;
 use App\Http\Controllers\Unload\SimulateUnloadScanController;
 use App\Http\Controllers\Unload\UnloadController;
 use Illuminate\Http\Request;
@@ -63,6 +55,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
 
     Route::get('loading', LoadingController::class)
         ->name('loading.index');
@@ -133,14 +126,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('unload', UnloadController::class)->name('unload.index');
     Route::get('unload/consignments/{consignment}/bay-board', ShowBayBoardController::class)->name('unload.bay-board');
-    Route::get('unload/holding-lanes', ListHoldingLanesController::class)->name('unload.holding-lanes');
-    Route::get('unload/holding-lanes/{location}', ShowHoldingLaneController::class)->name('unload.holding-lanes.show');
-    Route::post('unload/pallets/{handlingUnit}/release', ReleaseHandlingUnitController::class)->name('unload.pallets.release');
-    Route::get('unload/release-runs', ListReleaseRunsController::class)->name('unload.release-runs');
-    Route::post('unload/release-runs', ReleaseHoldingLaneController::class)->name('unload.release-runs.store');
-    Route::post('unload/release-runs/{releaseRun}/join', JoinReleaseRunController::class)->name('unload.release-runs.join');
-    Route::post('unload/release-runs/{releaseRun}/leave', LeaveReleaseRunController::class)->name('unload.release-runs.leave');
-    Route::post('unload/release-runs/{releaseRun}/cancel', CancelReleaseRunController::class)->name('unload.release-runs.cancel');
     Route::get('unload/simulate-scan', SimulateUnloadScanController::class)->name('unload.simulate-scan');
     Route::post('unload/direction', DirectHandlingUnitController::class)->name('unload.direction');
     Route::post('unload/confirm', ConfirmHandlingUnitDropController::class)->name('unload.confirm');

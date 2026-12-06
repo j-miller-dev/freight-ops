@@ -4,16 +4,9 @@ import { useOutbox } from '@/hooks/use-outbox';
 import type { FlushCallbacks } from '@/hooks/use-outbox';
 import { getJson, HttpError, postJson } from '@/lib/http';
 
-export type LaneOption = {
-    location_id: string;
-    code: string;
-    lane: number | null;
-};
-
 export type ConsignmentProgress = {
     item_count: number;
     in_bay: number;
-    held: number;
     all_placed: boolean;
 };
 
@@ -33,14 +26,9 @@ export type BayDirection = {
         location_id: string;
         code: string;
         name: string;
-        is_holding: boolean;
-        max_hold_days: number | null;
-        lane: number | null;
     };
     reason: string;
     progress: ConsignmentProgress;
-    suggested_lane: number | null;
-    alternatives: LaneOption[];
 };
 
 type Stage = 'idle' | 'directed' | 'dropped';
@@ -57,8 +45,6 @@ export function useUnloadRunner() {
     const [direction, setDirection] = useState<BayDirection | null>(null);
     const [busy, setBusy] = useState(false);
     const [simulating, setSimulating] = useState(false);
-    // Set when the suggested lane is full and the runner picks another.
-    const [override, setOverride] = useState<LaneOption | null>(null);
     const [error, setError] = useState('');
     // One event id per drop-off attempt, so tapping Confirm again after a
     // dropped connection can never record the move twice.
@@ -84,7 +70,6 @@ export function useUnloadRunner() {
             );
 
             pendingRef.current = null;
-            setOverride(null);
             setDirection(data);
             setStage('directed');
         } catch (lookupError) {
@@ -189,8 +174,7 @@ export function useUnloadRunner() {
                     kind: 'unload_confirm',
                     client_event_id: drop.clientEventId,
                     barcode: direction.barcode,
-                    location_id:
-                        override?.location_id ?? direction.bay.location_id,
+                    location_id: direction.bay.location_id,
                     occurred_at: drop.occurredAt,
                     acknowledged_warnings: [],
                     queued: !navigator.onLine,
@@ -214,7 +198,6 @@ export function useUnloadRunner() {
         // A drop still waiting to send keeps its place in the queue.
         pendingRef.current = null;
         setQueued(false);
-        setOverride(null);
         setBarcode('');
         setDirection(null);
         setStage('idle');
@@ -226,8 +209,6 @@ export function useUnloadRunner() {
         setBarcode,
         stage,
         direction,
-        override,
-        chooseLane: setOverride,
         busy,
         simulating,
         error,

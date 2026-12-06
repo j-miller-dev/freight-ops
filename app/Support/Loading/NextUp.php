@@ -3,7 +3,6 @@
 namespace App\Support\Loading;
 
 use App\Enums\EventType;
-use App\Enums\LocationType;
 use App\Models\Consignment;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
@@ -15,8 +14,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What a loader could put on this trailer right now, most urgent first, with
- * the reason for each. Only freight that is actually ready: sitting in the
- * trailer's bay, not on another trailer, and not held back or in a holding lane.
+ * most urgent first, with the reason for each. Only freight that is actually ready: sitting in the
+ * trailer's bay, not on another trailer, and not held back.
  */
 class NextUp
 {
@@ -162,8 +161,8 @@ class NextUp
     }
 
     /**
-     * Freight for this trailer that is deliberately not loadable: held back, or
-     * waiting in a holding lane. Anything already in the list is not counted.
+     * Freight for this trailer that is deliberately not loadable because it is
+     * held back. Anything already in the list is not counted.
      *
      * @param  list<string>  $listedIds
      */
@@ -174,14 +173,8 @@ class NextUp
         return Consignment::query()
             ->whereIn('destination_depot_id', $destinationIds)
             ->whereNotIn('id', $listedIds)
-            ->where(fn (Builder $held) => $held
-                ->where(fn (Builder $backed) => $backed
-                    ->whereNotNull('held_back_at')
-                    ->whereHas('handlingUnits', fn (Builder $unit) => $unit->doesntHave('manifestItem')))
-                ->orWhereHas('handlingUnits', fn (Builder $unit) => $unit
-                    ->doesntHave('manifestItem')
-                    ->whereHas('currentLocation', fn (Builder $location) => $location
-                        ->where('type', LocationType::HoldingArea))))
+            ->whereNotNull('held_back_at')
+            ->whereHas('handlingUnits', fn (Builder $unit) => $unit->doesntHave('manifestItem'))
             ->count();
     }
 }

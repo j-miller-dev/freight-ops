@@ -29,7 +29,7 @@ export function php<T>(code: string): T {
 
 /**
  * The next clean pallet from the suite's own seed (E2E-0001 and up): pending,
- * unplaced, not on any manifest, from a sender with no holding rule, bound for
+ * unplaced, not on any manifest, bound for
  * Sydney, so scanning it raises no warnings.
  */
 export function cleanPallet(skip = 0): { barcode: string; sender: string } {
@@ -91,21 +91,27 @@ export function manifestItemsFor(barcode: string): number {
     `);
 }
 
-export function addHoldingRule(sender: string): void {
+/** Stops the Sydney bay collecting Sydney freight and puts a new one in. */
+export function moveBay(): void {
     php<boolean>(`
-        App\\Models\\HoldingRule::factory()->create([
-            'sender_name' => '${sender.replace(/'/g, "\\'")}',
-            'base_lane' => 3,
-            'is_active' => true,
+        $old = App\\Models\\Location::query()->where('code', 'SYD02')->firstOrFail();
+        App\\Models\\Location::factory()->create([
+            'depot_id' => $old->depot_id,
+            'code' => 'SYD99',
+            'destination_depot_id' => $old->destination_depot_id,
         ]);
+        $old->forceFill(['destination_depot_id' => null])->save();
 
         return true;
     `);
 }
 
-export function removeHoldingRule(sender: string): void {
+export function restoreBay(): void {
     php<boolean>(`
-        App\\Models\\HoldingRule::where('sender_name', '${sender.replace(/'/g, "\\'")}')->delete();
+        $new = App\\Models\\Location::query()->where('code', 'SYD99')->firstOrFail();
+        App\\Models\\Location::query()->where('code', 'SYD02')
+            ->update(['destination_depot_id' => $new->destination_depot_id]);
+        $new->forceFill(['is_active' => false, 'destination_depot_id' => null])->save();
 
         return true;
     `);

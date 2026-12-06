@@ -25,28 +25,6 @@ type ManifestFinishedItem = {
     };
 };
 
-type HoldingLaneOverdueItem = {
-    id: string;
-    read: boolean;
-    created_at: string | null;
-    type: 'App\\Notifications\\HoldingLaneOverdue';
-    data: {
-        handling_unit_id: string;
-        barcode: string;
-        connote_number: string | null;
-        lane_code: string;
-        reasons: string[];
-    };
-};
-
-type HoldingLanesFullItem = {
-    id: string;
-    read: boolean;
-    created_at: string | null;
-    type: 'App\\Notifications\\HoldingLanesFull';
-    data: Record<string, never>;
-};
-
 type HandlingUnitExceptionReportedItem = {
     id: string;
     read: boolean;
@@ -66,42 +44,13 @@ type HandlingUnitExceptionReportedItem = {
     };
 };
 
-type ReleaseRunLateItem = {
-    id: string;
-    read: boolean;
-    created_at: string | null;
-    type: 'App\\Notifications\\ReleaseRunLate';
-    data: {
-        release_run_id: string;
-        destination_code: string;
-        remaining: number;
-    };
-};
-
-type Item =
-    | ReleaseRunLateItem
-    | ManifestFinishedItem
-    | HoldingLaneOverdueItem
-    | HoldingLanesFullItem
-    | HandlingUnitExceptionReportedItem;
+type Item = ManifestFinishedItem | HandlingUnitExceptionReportedItem;
 
 type Payload = { data: Item[]; unread_count: number };
 
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
-    if (item.type === 'App\\Notifications\\ReleaseRunLate') {
-        return `${item.data.destination_code} freight was not run in time`;
-    }
-
-    if (item.type === 'App\\Notifications\\HoldingLanesFull') {
-        return 'Holding lanes are full';
-    }
-
-    if (item.type === 'App\\Notifications\\HoldingLaneOverdue') {
-        return `${item.data.lane_code} has an overdue pallet`;
-    }
-
     if (item.type === 'App\\Notifications\\HandlingUnitExceptionReported') {
         return `Exception: ${item.data.category_label}`;
     }
@@ -110,24 +59,6 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
-    if (item.type === 'App\\Notifications\\ReleaseRunLate') {
-        return `${item.data.remaining} ${item.data.remaining === 1 ? 'pallet' : 'pallets'} still to move`;
-    }
-
-    if (item.type === 'App\\Notifications\\HoldingLanesFull') {
-        return 'Freight is going to the bays. Release a lane to make room.';
-    }
-
-    if (item.type === 'App\\Notifications\\HoldingLaneOverdue') {
-        return [
-            item.data.barcode,
-            item.data.connote_number,
-            item.data.reasons[0],
-        ]
-            .filter(Boolean)
-            .join(' · ');
-    }
-
     if (item.type === 'App\\Notifications\\HandlingUnitExceptionReported') {
         return [
             item.data.barcode,
@@ -143,8 +74,8 @@ function description(item: Item): string {
 }
 
 // A bell for scalers, supervisors and admins: trailers the loaders have just
-// finished, and holding lanes that have gone overdue. Polled, so it needs no
-// extra infrastructure.
+// finished and pallets flagged as exceptions. Polled, so it needs no extra
+// infrastructure.
 export default function NotificationBell() {
     const [items, setItems] = useState<Item[]>([]);
     const [unread, setUnread] = useState(0);
@@ -206,10 +137,6 @@ export default function NotificationBell() {
 
         if (item.type === 'App\\Notifications\\ManifestLoadingFinished') {
             router.visit(`/loading/manifests/${item.data.manifest_id}`);
-        } else if (
-            item.type !== 'App\\Notifications\\HandlingUnitExceptionReported'
-        ) {
-            router.visit('/unload');
         }
     }
 
@@ -255,8 +182,8 @@ export default function NotificationBell() {
 
                 {items.length === 0 ? (
                     <p className="px-4 py-8 text-center text-sm text-muted-foreground">
-                        Nothing yet. You will see a trailer finish or a holding
-                        lane go overdue here as soon as it happens.
+                        Nothing yet. You will see a trailer finish here as soon
+                        as it happens.
                     </p>
                 ) : (
                     <ul className="max-h-96 overflow-y-auto">

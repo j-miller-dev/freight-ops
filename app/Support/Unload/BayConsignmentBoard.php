@@ -37,10 +37,9 @@ class BayConsignmentBoard
             ->first();
 
         // Consignments with at least one pallet sitting in that bay.
-        $inBay = $this->placedCounts($destinationId, LocationType::Bay, $destinationId);
+        $inBay = $this->placedCounts($destinationId);
         $consignmentIds = array_values(array_unique([...array_keys($inBay), (string) $consignment->id]));
 
-        $held = $this->placedCounts($destinationId, LocationType::HoldingArea, null, $consignmentIds);
         $loaded = $this->loadedCounts($consignmentIds);
 
         $pills = Consignment::query()
@@ -49,7 +48,6 @@ class BayConsignmentBoard
             ->map(fn (Consignment $row): array => self::pill(
                 $row,
                 $inBay[$row->getKey()] ?? 0,
-                $held[$row->getKey()] ?? 0,
                 $loaded[$row->getKey()] ?? 0,
             ));
 
@@ -82,12 +80,12 @@ class BayConsignmentBoard
     /**
      * @return array<string, mixed>
      */
-    private static function pill(Consignment $consignment, int $inBay, int $held, int $loaded): array
+    private static function pill(Consignment $consignment, int $inBay, int $loaded): array
     {
         $total = max(1, $consignment->item_count);
         // Anything already on a trailer has left the yard: it is neither here
         // nor missing, so it does not count as "still out there".
-        $outThere = max(0, $consignment->item_count - $inBay - $held - $loaded);
+        $outThere = max(0, $consignment->item_count - $inBay - $loaded);
 
         return [
             'id' => $consignment->getKey(),
@@ -95,32 +93,25 @@ class BayConsignmentBoard
             'sender_name' => $consignment->sender_name,
             'item_count' => $consignment->item_count,
             'in_bay' => $inBay,
-            'held' => $held,
             'loaded' => $loaded,
             'out_there' => $outThere,
-            'placed_share' => ($inBay + $held) / $total,
+            'placed_share' => $inBay / $total,
         ];
     }
 
     /**
-     * Pallets (not on a trailer) sitting in locations of one type, per consignment.
+     * Pallets (not on a trailer) sitting in the destination's bay, per consignment.
      *
-     * @param  list<string>|null  $consignmentIds  limit to these consignments
      * @return array<string, int>
      */
-    private function placedCounts(
-        string $destinationId,
-        LocationType $type,
-        ?string $bayDestinationId,
-        ?array $consignmentIds = null,
-    ): array {
+    private function placedCounts(string $destinationId): array
+    {
         return HandlingUnit::query()
             ->join('locations', 'locations.id', '=', 'handling_units.current_location_id')
             ->join('consignments', 'consignments.id', '=', 'handling_units.consignment_id')
             ->where('consignments.destination_depot_id', $destinationId)
-            ->where('locations.type', $type)
-            ->when($bayDestinationId !== null, fn ($query) => $query->where('locations.destination_depot_id', $bayDestinationId))
-            ->when($consignmentIds !== null, fn ($query) => $query->whereIn('handling_units.consignment_id', $consignmentIds))
+            ->where('locations.type', LocationType::Bay)
+            ->where('locations.destination_depot_id', $destinationId)
             ->whereDoesntHave('manifestItem')
             ->groupBy('handling_units.consignment_id')
             ->selectRaw('handling_units.consignment_id as consignment_id, count(*) as total')

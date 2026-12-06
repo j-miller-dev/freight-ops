@@ -165,9 +165,8 @@ it('leaves out freight that is not ready for this trailer', function () {
         ->assertJsonPath('meta.held_count', 0);
 });
 
-it('excludes held-back and holding-lane freight and counts it', function () {
+it('excludes held-back freight and counts it', function () {
     ['manifest' => $manifest, 'destination' => $destination, 'bay' => $bay] = nextUpYard();
-    $lane = Location::factory()->create(['code' => 'HOLD2', 'type' => LocationType::HoldingArea]);
     $admin = User::factory()->create();
 
     nextUpPiece(nextUpConsignment($destination, ['connote_number' => 'READY']), 1, $bay);
@@ -175,17 +174,9 @@ it('excludes held-back and holding-lane freight and counts it', function () {
     $heldBack = nextUpConsignment($destination, ['connote_number' => 'HELD-BACK', 'held_back_at' => now(), 'held_back_by' => $admin->getKey()]);
     nextUpPiece($heldBack, 1, $bay);
 
-    $inLane = nextUpConsignment($destination, ['connote_number' => 'IN-LANE']);
-    nextUpPiece($inLane, 1, $lane, ['current_status' => HandlingUnitStatus::Held]);
-
-    // Some pieces held and some ready: the ready ones are listed, and it is not counted as held.
-    $mixed = nextUpConsignment($destination, ['connote_number' => 'MIXED', 'item_count' => 2]);
-    nextUpPiece($mixed, 1, $bay);
-    nextUpPiece($mixed, 2, $lane, ['current_status' => HandlingUnitStatus::Held]);
-
     nextUpGet($manifest)
-        ->assertJsonPath('data.*.connote_number', ['MIXED', 'READY'])
-        ->assertJsonPath('meta.held_count', 2);
+        ->assertJsonPath('data.*.connote_number', ['READY'])
+        ->assertJsonPath('meta.held_count', 1);
 });
 
 it('shows the tier and ignores the departure when the manifest has none', function () {

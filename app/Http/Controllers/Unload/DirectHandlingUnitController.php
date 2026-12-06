@@ -24,12 +24,6 @@ class DirectHandlingUnitController extends Controller
 
         $direction = $director->direct($handlingUnit);
 
-        return response()->json([
-            'data' => DirectionPayload::for(
-                $handlingUnit,
-                $direction,
-                $direction->isHolding ? $director->lanesWithRoom($handlingUnit) : null,
-            ),
-        ]);
+        return response()->json(['data' => DirectionPayload::for($handlingUnit, $direction)]);
     }
 }

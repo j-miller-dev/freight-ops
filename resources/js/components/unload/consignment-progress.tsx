@@ -3,7 +3,6 @@ import { cn } from '@/lib/utils';
 type Props = {
     itemCount: number;
     inBay: number;
-    held: number;
     loaded?: number;
     bayCode: string;
     // The pallet in hand is not counted yet; say what it will make.
@@ -15,13 +14,12 @@ type Props = {
 export default function ConsignmentProgress({
     itemCount,
     inBay,
-    held,
     loaded = 0,
     bayCode,
     placing = false,
 }: Props) {
-    const outThere = Math.max(0, itemCount - inBay - held - loaded);
-    const share = itemCount > 0 ? (inBay + held) / itemCount : 0;
+    const outThere = Math.max(0, itemCount - inBay - loaded);
+    const share = itemCount > 0 ? inBay / itemCount : 0;
     const complete = outThere === 0;
 
     return (
@@ -53,7 +51,7 @@ export default function ConsignmentProgress({
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={itemCount}
-                aria-valuenow={inBay + held}
+                aria-valuenow={inBay}
             >
                 <div
                     className={cn(
@@ -67,7 +65,6 @@ export default function ConsignmentProgress({
             <p className="text-sm text-muted-foreground">
                 {[
                     outThere > 0 ? `${outThere} still out there` : null,
-                    held > 0 ? `${held} held` : null,
                     loaded > 0 ? `${loaded} already loaded` : null,
                     placing && !complete ? `this one makes ${inBay + 1}` : null,
                 ]

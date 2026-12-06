@@ -50,27 +50,11 @@ class HandlingUnit extends Model
     }
 
     /**
-     * @return HasMany<ReleaseRunItem, $this>
-     */
-    public function releaseRunItems(): HasMany
-    {
-        return $this->hasMany(ReleaseRunItem::class);
-    }
-
-    /**
      * @return HasMany<OperationalEvent, $this>
      */
     public function operationalEvents(): HasMany
     {
         return $this->hasMany(OperationalEvent::class);
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function releasedFromHoldBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'released_from_hold_by');
     }
 
     /**
@@ -94,7 +78,6 @@ class HandlingUnit extends Model
             'current_status' => HandlingUnitStatus::class,
             'piece_number' => 'integer',
             'is_food' => 'boolean',
-            'released_from_hold_at' => 'datetime',
         ];
     }
 }
