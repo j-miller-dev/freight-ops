@@ -3,10 +3,13 @@
 namespace App\Providers;
 
 use App\Contracts\ManifestSource;
+use App\Enums\UserRole;
 use App\ManifestSources\FixtureManifestSource;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -31,6 +34,13 @@ class AppServiceProvider extends ServiceProvider
             URL::forceScheme('https');
         }
         $this->configureDefaults();
+
+        // Not tied to any one model, unlike everything else in app/Policies.
+        Gate::define('viewOperationsBoard', fn (User $user): bool => in_array(
+            $user->role,
+            UserRole::trailerAlertRoles(),
+            true,
+        ));
     }
 
     /**

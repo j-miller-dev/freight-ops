@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { ArrowRight, Check, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import DgDiamond from '@/components/loading/dg-diamond';
 import { Button } from '@/components/ui/button';
@@ -39,9 +39,12 @@ type Props = {
     justLoaded: DgItem | null;
     autoOpen: boolean;
     onAutoOpenChange: (value: boolean) => void;
+    canVerify: boolean;
+    // Resolves true once verified.
+    onVerify: (item: DgItem) => Promise<boolean>;
 };
 
-const SIDES: TrailerPosition['side'][] = ['P', 'D'];
+const SIDES: TrailerPosition['side'][] = ['D', 'P'];
 // Top first, so the map reads like looking at a stack from the side.
 const LEVELS: TrailerPosition['level'][] = [2, 1];
 
@@ -66,8 +69,11 @@ export default function TrailerMapDialog({
     justLoaded,
     autoOpen,
     onAutoOpenChange,
+    canVerify,
+    onVerify,
 }: Props) {
     const [saving, setSaving] = useState(false);
+    const [verifying, setVerifying] = useState(false);
     const unitCount = trailer.rows.length;
 
     async function save(item: DgItem, position: TrailerPosition | null) {
@@ -79,6 +85,12 @@ export default function TrailerMapDialog({
         if (saved && position && justLoaded && item.id === justLoaded.id) {
             onOpenChange(false);
         }
+    }
+
+    async function verify(item: DgItem) {
+        setVerifying(true);
+        await onVerify(item);
+        setVerifying(false);
     }
 
     function tapCell(position: TrailerPosition) {
@@ -130,52 +142,64 @@ export default function TrailerMapDialog({
                     )}
                 </DialogHeader>
 
-                <div className="grid gap-6 md:grid-cols-[auto_1fr]">
+                <div className="space-y-6">
                     <div>
-                        <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
-                            ▲ Front of vehicle
+                        <p className="mb-2 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                            Front of vehicle <ArrowRight className="size-3" />
                         </p>
 
-                        <div className="flex flex-wrap items-start justify-center gap-3">
-                            {trailer.rows.map((rowCount, unitIndex) => (
-                                <div
-                                    key={unitIndex}
-                                    className="rounded-xl border bg-muted/40 p-2"
-                                >
-                                    <p className="mb-1 text-center text-xs font-semibold">
-                                        {unitName(unitCount, unitIndex)}
-                                    </p>
+                        <div className="space-y-3">
+                            {trailer.rows.map((rowCount, unitIndex) => {
+                                const rows = Array.from(
+                                    { length: rowCount },
+                                    (_, i) => i + 1,
+                                );
 
-                                    <div className="grid grid-cols-[1.25rem_3.5rem_3.5rem] items-center gap-1">
-                                        <span />
-                                        {SIDES.map((side) => (
-                                            <span
-                                                key={side}
-                                                className="text-center text-[10px] font-medium text-muted-foreground uppercase"
+                                return (
+                                    <div
+                                        key={unitIndex}
+                                        className="rounded-xl border bg-muted/40 p-2"
+                                    >
+                                        <p className="mb-1 text-xs font-semibold">
+                                            {unitName(unitCount, unitIndex)}
+                                        </p>
+
+                                        <div className="overflow-x-auto pb-1">
+                                            <div
+                                                className="grid items-center gap-1"
+                                                style={{
+                                                    gridTemplateColumns: `3rem repeat(${rowCount}, 3.5rem)`,
+                                                }}
                                             >
-                                                {side === 'D'
-                                                    ? 'Driver'
-                                                    : 'Pass.'}
-                                            </span>
-                                        ))}
+                                                <span />
+                                                {rows.map((row) => (
+                                                    <span
+                                                        key={row}
+                                                        className="text-center text-[10px] text-muted-foreground tabular-nums"
+                                                    >
+                                                        {row}
+                                                    </span>
+                                                ))}
 
-                                        {Array.from(
-                                            { length: rowCount },
-                                            (_, i) => i + 1,
-                                        ).map((row) => (
-                                            <RowCells
-                                                key={row}
-                                                row={row}
-                                                unit={unitIndex + 1}
-                                                items={items}
-                                                active={active}
-                                                disabled={saving || !active}
-                                                onTap={tapCell}
-                                            />
-                                        ))}
+                                                {SIDES.map((side) => (
+                                                    <SideLane
+                                                        key={side}
+                                                        side={side}
+                                                        unit={unitIndex + 1}
+                                                        rows={rows}
+                                                        items={items}
+                                                        active={active}
+                                                        disabled={
+                                                            saving || !active
+                                                        }
+                                                        onTap={tapCell}
+                                                    />
+                                                ))}
+                                            </div>
+                                        </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
 
                         {!trailer.confirmed && (
@@ -218,10 +242,29 @@ export default function TrailerMapDialog({
                                         : 'Not placed yet'}
                                 </p>
 
+                                {active.verified ? (
+                                    <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-success">
+                                        <ShieldCheck className="size-4 shrink-0" />
+                                        Verified by {active.verified_by}
+                                    </p>
+                                ) : (
+                                    canVerify && (
+                                        <Button
+                                            variant="success"
+                                            className="mt-2 h-10 rounded-xl"
+                                            disabled={verifying}
+                                            onClick={() => void verify(active)}
+                                        >
+                                            <ShieldCheck />
+                                            Verify DG
+                                        </Button>
+                                    )
+                                )}
+
                                 {active.position && (
                                     <Button
                                         variant="outline"
-                                        className="mt-2 h-10 rounded-xl"
+                                        className="mt-2 ml-2 h-10 rounded-xl"
                                         disabled={saving}
                                         onClick={() => void save(active, null)}
                                     >
@@ -270,6 +313,12 @@ export default function TrailerMapDialog({
                                                         : 'Not placed'}
                                                 </span>
                                             </span>
+                                            {item.verified && (
+                                                <ShieldCheck
+                                                    className="size-4 shrink-0 text-success"
+                                                    aria-label="DG verified"
+                                                />
+                                            )}
                                         </button>
                                     </li>
                                 ))}
@@ -317,16 +366,21 @@ export default function TrailerMapDialog({
     );
 }
 
-function RowCells({
-    row,
+// One side (driver or passenger) of one unit, running the full length of the
+// trailer left to right - a lane a loader can read straight across instead
+// of hunting through a tall list of rows.
+function SideLane({
+    side,
     unit,
+    rows,
     items,
     active,
     disabled,
     onTap,
 }: {
-    row: number;
+    side: TrailerPosition['side'];
     unit: number;
+    rows: number[];
     items: DgItem[];
     active: DgItem | null;
     disabled: boolean;
@@ -334,12 +388,12 @@ function RowCells({
 }) {
     return (
         <>
-            <span className="text-right text-[10px] text-muted-foreground tabular-nums">
-                {row}
+            <span className="text-[10px] font-medium text-muted-foreground uppercase">
+                {side === 'D' ? 'Driver' : 'Pass.'}
             </span>
 
-            {SIDES.map((side) => (
-                <div key={side} className="flex flex-col gap-0.5">
+            {rows.map((row) => (
+                <div key={row} className="flex flex-col gap-0.5">
                     {LEVELS.map((level) => {
                         const position: TrailerPosition = {
                             unit,
@@ -363,7 +417,7 @@ function RowCells({
                                 aria-label={`Row ${row}, ${sideName(side)}, ${levelName(level)}${occupant ? `, class ${occupant.dg_class}` : ''}`}
                                 className={cn(
                                     'flex items-center justify-center rounded-md border text-[9px] text-muted-foreground transition-colors',
-                                    level === 2 ? 'h-6 border-dashed' : 'h-8',
+                                    level === 2 ? 'h-7 border-dashed' : 'h-9',
                                     occupant
                                         ? 'bg-card'
                                         : 'bg-card/60 hover:border-primary hover:bg-primary/10 disabled:opacity-50',
@@ -375,9 +429,9 @@ function RowCells({
                                         cls={occupant.dg_class}
                                         size={level === 2 ? 20 : 24}
                                     />
-                                ) : level === 2 ? (
-                                    'top'
-                                ) : null}
+                                ) : (
+                                    levelName(level)
+                                )}
                             </button>
                         );
                     })}

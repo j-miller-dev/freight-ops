@@ -1,9 +1,11 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import {
     Boxes,
     Camera,
     CameraOff,
     CircleCheck,
+    ClipboardCheck,
+    EllipsisVertical,
     Keyboard,
     ListChecks,
     ListOrdered,
@@ -13,6 +15,7 @@ import {
     Siren,
     Truck,
     TriangleAlert,
+    Wrench,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -21,12 +24,19 @@ import ActionRail, { RailButton } from '@/components/loading/action-rail';
 import CloseManifestDialog from '@/components/loading/close-manifest-dialog';
 import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
+import DgPlacardBanner from '@/components/loading/dg-placard-banner';
+import DriverBadge from '@/components/loading/driver-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
+import LoadingChecklistDialog from '@/components/loading/loading-checklist-dialog';
+import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import MustTravelSheet from '@/components/loading/must-travel-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
 import PresenceChips from '@/components/loading/presence-chips';
+import RelocateMismatchedDialog from '@/components/loading/relocate-mismatched-dialog';
+import type { RelocatePrompt } from '@/components/loading/relocate-mismatched-dialog';
 import ReportDamageDialog from '@/components/loading/report-damage-dialog';
+import ReportTrailerFaultDialog from '@/components/loading/report-trailer-fault-dialog';
 import ScanFeedback from '@/components/loading/scan-feedback';
 import ScanOffFeedback from '@/components/loading/scan-off-feedback';
 import TrailerAlerts, {
@@ -34,6 +44,7 @@ import TrailerAlerts, {
 } from '@/components/loading/trailer-alerts';
 import TrailerDialog from '@/components/loading/trailer-dialog';
 import TrailerMapDialog from '@/components/loading/trailer-map-dialog';
+import TrailerPhotosDialog from '@/components/loading/trailer-photos-dialog';
 import UnitHeadsUpDialog from '@/components/loading/unit-heads-up-dialog';
 import UnitLabelDialog from '@/components/loading/unit-label-dialog';
 import UnitStrip from '@/components/loading/unit-strip';
@@ -44,13 +55,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { useDgMapAutoOpen } from '@/hooks/use-dg-map-auto-open';
+import { useDgOverCallout } from '@/hooks/use-dg-over-callout';
 import { useEquipment } from '@/hooks/use-equipment';
+import { useFlagIbc } from '@/hooks/use-flag-ibc';
 import { useManifestMustTravels } from '@/hooks/use-manifest-must-travels';
 import { useManifestPresence } from '@/hooks/use-manifest-presence';
 import { useManifestScanOff } from '@/hooks/use-manifest-scan-off';
 import { useManifestScanner } from '@/hooks/use-manifest-scanner';
 import type { WarningPrompt } from '@/hooks/use-manifest-scanner';
 import { useManifestSummary } from '@/hooks/use-manifest-summary';
+import { useRelocateMismatched } from '@/hooks/use-relocate-mismatched';
+import { useSimpleMode } from '@/hooks/use-simple-mode';
 import { useUnitNoticeToasts } from '@/hooks/use-unit-notice-toasts';
 import {
     deleteJson,
@@ -91,6 +106,7 @@ type Props = {
     bay_code: string | null;
     trailer_types: TrailerTypeOption[];
     trailer: TrailerInfo | null;
+    driver: { name: string | null; dg_licence: boolean };
     finished: FinishedState;
     closed: ClosedState;
     can_close: boolean;
@@ -105,16 +121,38 @@ export default function LoadingManifest({
     load_categories: loadCategories,
     trailer_types: trailerTypes,
     trailer: trailerInfoProp,
+    driver,
     finished: initialFinished,
     closed: initialClosed,
     can_close: canClose,
     equipment: initialEquipment,
     equipment_items: equipmentItems,
 }: Props) {
+    const { auth } = usePage().props;
+    const [simpleMode, setSimpleMode] = useSimpleMode(auth.user.role ?? '');
+    const [moreOpen, setMoreOpen] = useState(false);
     const scanner = useManifestScanner(manifest.id);
+    const ibcFlag = useFlagIbc(manifest.id);
+    const relocateMismatched = useRelocateMismatched(manifest.id);
+    const [relocatePrompt, setRelocatePrompt] = useState<RelocatePrompt | null>(
+        null,
+    );
     const videoRef = useRef<HTMLVideoElement>(null);
     const removal = useManifestScanOff(manifest.id);
-    const { others, notices, entryNotices } = useManifestPresence(manifest.id);
+    const { others, incoming, notices, entryNotices } = useManifestPresence(
+        manifest.id,
+    );
+
+    // A message from the scaler or admin: a callout that stays until dismissed.
+    useEffect(() => {
+        incoming?.forEach((message) => {
+            toast.info(`Message from ${message.sender}`, {
+                description: message.message,
+                duration: Infinity,
+                closeButton: true,
+            });
+        });
+    }, [incoming]);
     const [headsUpSeen, setHeadsUpSeen] = useState(false);
     const [scanOffMode, setScanOffMode] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -139,6 +177,7 @@ export default function LoadingManifest({
         scanner.result,
     );
     useUnitNoticeToasts(notices, summary.segregation);
+    useDgOverCallout(summary.dg_weight);
     const trailerInfo =
         trailerTypes.find((type) => type.value === trailer) ?? trailerTypes[0];
 
@@ -183,6 +222,9 @@ export default function LoadingManifest({
                   proper_shipping_name: scanned.properShippingName ?? null,
                   connote_number: scanned.connoteNumber ?? '',
                   position: null,
+                  verified: false,
+                  verified_by: null,
+                  verified_at: null,
               })
             : null;
     const dgItems =
@@ -207,6 +249,9 @@ export default function LoadingManifest({
     const [finishOpen, setFinishOpen] = useState(false);
     const [equipmentOpen, setEquipmentOpen] = useState(false);
     const [reportDamageOpen, setReportDamageOpen] = useState(false);
+    const [reportFaultOpen, setReportFaultOpen] = useState(false);
+    const [photosOpen, setPhotosOpen] = useState(false);
+    const [checklistOpen, setChecklistOpen] = useState(false);
     const [status, setStatus] = useState(manifest.status);
     const [closedState, setClosedState] = useState(initialClosed);
     const [closeOpen, setCloseOpen] = useState(false);
@@ -367,6 +412,21 @@ export default function LoadingManifest({
         }
     }
 
+    async function verifyDg(item: DgItem): Promise<boolean> {
+        try {
+            await postJson(
+                `/loading/manifests/${manifest.id}/pallets/${item.id}/verify-dg`,
+            );
+            await refresh();
+
+            return true;
+        } catch (error) {
+            toast.error((error as Error).message);
+
+            return false;
+        }
+    }
+
     async function confirmPlacementClash() {
         if (!placementClash) {
             return;
@@ -386,6 +446,48 @@ export default function LoadingManifest({
         }
 
         setPlacing(false);
+    }
+
+    // A destination-mismatch warning, declined: ask where the pallet is
+    // actually headed instead of just leaving it recorded where it isn't.
+    function declineMismatch() {
+        const warning = scanner.warning;
+
+        if (warning?.code === 'destination_mismatch') {
+            setRelocatePrompt({
+                barcode: warning.barcode,
+                destinationCode: String(
+                    warning.details?.destination_code ?? '',
+                ),
+                destinationName: warning.details?.destination_name
+                    ? String(warning.details.destination_name)
+                    : null,
+            });
+        }
+
+        scanner.dismissWarning();
+    }
+
+    async function relocateMismatchedPallet(choice: 'dock' | 'bay') {
+        if (!relocatePrompt) {
+            return;
+        }
+
+        const result = await relocateMismatched.relocate(
+            relocatePrompt.barcode,
+            choice,
+        );
+
+        if (result) {
+            toast.success(
+                choice === 'dock'
+                    ? `Back at the dock (${result.locationCode}).`
+                    : `Moved to ${result.locationCode}.`,
+            );
+            setRelocatePrompt(null);
+        } else if (relocateMismatched.error) {
+            toast.error(relocateMismatched.error);
+        }
     }
 
     async function finishLoading(equipment: EquipmentCounts): Promise<boolean> {
@@ -473,18 +575,29 @@ export default function LoadingManifest({
                         : '/loading'
                 }
                 actions={
-                    <DepartureBadge departsAt={manifest.departs_at} compact />
+                    <div className="flex flex-wrap items-center justify-end gap-2">
+                        <DriverBadge
+                            name={driver.name}
+                            dgLicence={driver.dg_licence}
+                        />
+                        <DepartureBadge
+                            departsAt={manifest.departs_at}
+                            compact
+                        />
+                    </div>
                 }
             />
 
             <div className="flex flex-col gap-4 md:flex-row md:items-start">
                 <ActionRail>
-                    <RailButton
-                        icon={ListChecks}
-                        label="Consignments"
-                        badge={`${summary.consignments_complete}/${summary.consignments_total}`}
-                        onClick={() => setConsignmentsOpen(true)}
-                    />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={ListChecks}
+                            label="Consignments"
+                            badge={`${summary.consignments_complete}/${summary.consignments_total}`}
+                            onClick={() => setConsignmentsOpen(true)}
+                        />
+                    )}
                     <RailButton
                         icon={Siren}
                         label="Must travel"
@@ -495,12 +608,14 @@ export default function LoadingManifest({
                             setMustTravelOpen(true);
                         }}
                     />
-                    <RailButton
-                        icon={ListOrdered}
-                        label="Next up"
-                        onClick={() => setNextUpOpen(true)}
-                        disabled={closed}
-                    />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={ListOrdered}
+                            label="Next up"
+                            onClick={() => setNextUpOpen(true)}
+                            disabled={closed}
+                        />
+                    )}
                     <RailButton
                         icon={PackageMinus}
                         label={scanOffActive ? 'Done' : 'Scan off'}
@@ -515,11 +630,18 @@ export default function LoadingManifest({
                         disabled={closed}
                     />
                     <RailButton
-                        icon={Truck}
-                        label={trailerInfo.label}
-                        onClick={() => setTrailerOpen(true)}
-                        disabled={closed}
+                        icon={Wrench}
+                        label="Trailer fault"
+                        onClick={() => setReportFaultOpen(true)}
                     />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={Truck}
+                            label={trailerInfo.label}
+                            onClick={() => setTrailerOpen(true)}
+                            disabled={closed}
+                        />
+                    )}
                     <RailButton
                         icon={TriangleAlert}
                         label="DG map"
@@ -534,11 +656,35 @@ export default function LoadingManifest({
                         onClick={() => setMapOpen(true)}
                         disabled={summary.dg_items.length === 0}
                     />
+                    {!simpleMode && (
+                        <RailButton
+                            icon={Boxes}
+                            label="Equipment"
+                            onClick={() => setEquipmentOpen(true)}
+                            disabled={closed}
+                        />
+                    )}
                     <RailButton
-                        icon={Boxes}
-                        label="Equipment"
-                        onClick={() => setEquipmentOpen(true)}
-                        disabled={closed}
+                        icon={Camera}
+                        label="Photos"
+                        badge={summary.photos_count || undefined}
+                        onClick={() => setPhotosOpen(true)}
+                    />
+                    <RailButton
+                        icon={ClipboardCheck}
+                        label="Checklist"
+                        tone={
+                            summary.checklist_exceptions_count > 0
+                                ? 'danger'
+                                : 'default'
+                        }
+                        badge={summary.checklist_exceptions_count || undefined}
+                        onClick={() => setChecklistOpen(true)}
+                    />
+                    <RailButton
+                        icon={EllipsisVertical}
+                        label="More"
+                        onClick={() => setMoreOpen(true)}
                     />
                     {status === 'open' && !finished && (
                         <RailButton
@@ -589,6 +735,8 @@ export default function LoadingManifest({
                             </p>
                         )}
                     </div>
+
+                    <DgPlacardBanner dgWeight={summary.dg_weight} />
 
                     <ClashBanner summary={summary} />
 
@@ -804,6 +952,30 @@ export default function LoadingManifest({
                                     result={scanner.result}
                                     error={scanner.error}
                                     scanning={busy}
+                                    ibc={
+                                        scanner.result?.handlingUnitId
+                                            ? {
+                                                  flagged: ibcFlag.flagged.has(
+                                                      scanner.result
+                                                          .handlingUnitId,
+                                                  ),
+                                                  busy:
+                                                      ibcFlag.busyId ===
+                                                      scanner.result
+                                                          .handlingUnitId,
+                                                  onFlag: () =>
+                                                      void ibcFlag.flag(
+                                                          scanner.result!
+                                                              .handlingUnitId!,
+                                                      ),
+                                                  onUnflag: () =>
+                                                      void ibcFlag.unflag(
+                                                          scanner.result!
+                                                              .handlingUnitId!,
+                                                      ),
+                                              }
+                                            : undefined
+                                    }
                                 />
                             )}
 
@@ -861,6 +1033,12 @@ export default function LoadingManifest({
                 onOpenChange={setReportDamageOpen}
             />
 
+            <ReportTrailerFaultDialog
+                manifestId={manifest.id}
+                open={reportFaultOpen}
+                onOpenChange={setReportFaultOpen}
+            />
+
             <FinishDialog
                 open={finishOpen}
                 onOpenChange={setFinishOpen}
@@ -895,6 +1073,8 @@ export default function LoadingManifest({
                 justLoaded={autoOpen ? justLoaded : null}
                 autoOpen={mapAutoOpen}
                 onAutoOpenChange={setMapAutoOpen}
+                canVerify={canClose}
+                onVerify={verifyDg}
             />
 
             <MustTravelSheet
@@ -917,6 +1097,23 @@ export default function LoadingManifest({
                 onOpenChange={setConsignmentsOpen}
             />
 
+            <MoreActionsSheet
+                open={moreOpen}
+                onOpenChange={setMoreOpen}
+                trailerLabel={trailerInfo.label}
+                consignmentsBadge={`${summary.consignments_complete}/${summary.consignments_total}`}
+                nextUpDisabled={closed}
+                trailerDisabled={closed}
+                equipmentDisabled={closed}
+                onConsignments={() => setConsignmentsOpen(true)}
+                onNextUp={() => setNextUpOpen(true)}
+                onTrailer={() => setTrailerOpen(true)}
+                onEquipment={() => setEquipmentOpen(true)}
+                movementSummaryHref={`/loading/manifests/${manifest.id}/movement-summary`}
+                simple={simpleMode}
+                onSimpleChange={setSimpleMode}
+            />
+
             <UnitLabelDialog
                 unit={labelUnit}
                 options={loadCategories}
@@ -928,7 +1125,15 @@ export default function LoadingManifest({
                 warning={scanner.warning}
                 busy={scanner.scanning}
                 onConfirm={scanner.confirmWarning}
-                onCancel={scanner.dismissWarning}
+                onCancel={declineMismatch}
+            />
+
+            <RelocateMismatchedDialog
+                prompt={relocatePrompt}
+                busy={relocateMismatched.busy}
+                onOpenChange={(open) => !open && setRelocatePrompt(null)}
+                onBay={() => void relocateMismatchedPallet('bay')}
+                onDock={() => void relocateMismatchedPallet('dock')}
             />
 
             <WarningDialog
@@ -947,7 +1152,26 @@ export default function LoadingManifest({
                 consignmentsTotal={summary.consignments_total}
                 consignmentsComplete={summary.consignments_complete}
                 loadingFinished={finished !== null}
+                dgTotal={summary.dg_total}
+                dgVerified={summary.dg_verified_count}
+                photosCount={summary.photos_count}
+                checklistSubmitted={summary.checklist_submitted}
                 onClose={closeManifest}
+            />
+
+            <TrailerPhotosDialog
+                open={photosOpen}
+                onOpenChange={setPhotosOpen}
+                manifestId={manifest.id}
+                manifestNumber={manifest.manifest_number}
+                onPhotosChanged={refresh}
+            />
+
+            <LoadingChecklistDialog
+                manifestId={manifest.id}
+                open={checklistOpen}
+                onOpenChange={setChecklistOpen}
+                onSubmitted={refresh}
             />
         </>
     );

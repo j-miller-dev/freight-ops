@@ -40,6 +40,11 @@ class ShowManifestController extends Controller
                 'manifest_items_count',
             ]) + ['trailer_type' => $manifest->trailer_type->value],
             'trailer' => $manifest->trailer?->only(['id', 'name', 'owner', 'operator_name']),
+            // Loaders need to know whether bulk dangerous goods can go on this trailer.
+            'driver' => [
+                'name' => $manifest->driver_name,
+                'dg_licence' => $manifest->driver_dg_licence,
+            ],
             'finished' => $manifest->loading_finished_at === null ? null : [
                 'at' => $manifest->loading_finished_at->toISOString(),
                 'by' => $manifest->finishedBy?->name,

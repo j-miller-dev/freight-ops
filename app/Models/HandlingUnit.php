@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\HandlingUnitStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\HandlingUnitFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 /**
  * @property HandlingUnitStatus $current_status
  * @property bool $is_food
+ * @property CarbonInterface|null $ibc_flagged_at
+ * @property int|null $dg_quantity_kg
  */
 class HandlingUnit extends Model
 {
@@ -50,6 +53,14 @@ class HandlingUnit extends Model
     }
 
     /**
+     * @return HasMany<HandlingUnitPhoto, $this>
+     */
+    public function photos(): HasMany
+    {
+        return $this->hasMany(HandlingUnitPhoto::class);
+    }
+
+    /**
      * @return HasMany<OperationalEvent, $this>
      */
     public function operationalEvents(): HasMany
@@ -78,6 +89,8 @@ class HandlingUnit extends Model
             'current_status' => HandlingUnitStatus::class,
             'piece_number' => 'integer',
             'is_food' => 'boolean',
+            'dg_quantity_kg' => 'integer',
+            'ibc_flagged_at' => 'datetime',
         ];
     }
 }

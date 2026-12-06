@@ -4,15 +4,18 @@ use App\Exceptions\Loading\ClientEventConflict;
 use App\Exceptions\Loading\ConsignmentSplit;
 use App\Exceptions\Loading\DestinationMismatch;
 use App\Exceptions\Loading\HandlingUnitAlreadyAssigned;
+use App\Exceptions\Loading\HandlingUnitNotDg;
 use App\Exceptions\Loading\HandlingUnitNotOnManifest;
 use App\Exceptions\Loading\ManifestNotOpen;
 use App\Exceptions\Loading\ManifestNotReadyToClose;
+use App\Exceptions\Loading\NoDockConfigured;
 use App\Exceptions\Loading\NoExceptionAreaConfigured;
 use App\Exceptions\Loading\SegregationClash;
 use App\Exceptions\Unload\DirectionChanged;
 use App\Exceptions\Unload\HandlingUnitAlreadyLoaded;
 use App\Exceptions\Unload\NoBayForDestination;
 use App\Exceptions\Unload\UnloadEventConflict;
+use App\Http\Middleware\BlockAccountChangesOnDemo;
 use App\Http\Middleware\BlockRegistrationWhenDisabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -35,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->web(append: [
             BlockRegistrationWhenDisabled::class,
+            BlockAccountChangesOnDemo::class,
             HandleAppearance::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
@@ -45,7 +49,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // the default HTML/redirect error handling; only the scan/list/simulate
         // endpoints behind them speak JSON.
         $isLoadingApi = fn (Request $request): bool => $request->routeIs('loading.*')
-            && ! $request->routeIs('loading.index', 'loading.depot', 'loading.manifest');
+            && ! $request->routeIs('loading.index', 'loading.depot', 'loading.manifest', 'loading.labels', 'loading.manifest.movement-summary');
         $isUnloadApi = fn (Request $request): bool => $request->routeIs('unload.*')
             && ! $request->routeIs('unload.index');
 
@@ -89,7 +93,16 @@ return Application::configure(basePath: dirname(__DIR__))
                         'consignments_total' => $exception->consignmentsTotal,
                         'consignments_complete' => $exception->consignmentsComplete,
                         'loading_finished' => $exception->loadingFinished,
+                        'dg_total' => $exception->dgTotal,
+                        'dg_verified' => $exception->dgVerified,
+                        'photos_taken' => $exception->photosTaken,
                     ],
+                ],
+
+                $exception instanceof HandlingUnitNotDg => [
+                    'code' => 'handling_unit_not_dg',
+                    'message' => $exception->getMessage(),
+                    'status' => 422,
                 ],
 
                 $exception instanceof DestinationMismatch => [
@@ -158,6 +171,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 $exception instanceof NoExceptionAreaConfigured => [
                     'code' => 'no_exception_area_configured',
+                    'message' => $exception->getMessage(),
+                    'status' => 422,
+                    'details' => ['depot_code' => $exception->depot->code],
+                ],
+
+                $exception instanceof NoDockConfigured => [
+                    'code' => 'no_dock_configured',
                     'message' => $exception->getMessage(),
                     'status' => 422,
                     'details' => ['depot_code' => $exception->depot->code],

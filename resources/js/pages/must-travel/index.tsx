@@ -39,9 +39,9 @@ export default function MustTravelPage() {
     const refresh = useCallback(async () => {
         try {
             const [list, suggested] = await Promise.all([
-                getJson<{ data: MustTravelRow[] }>('/must-travels/data'),
+                getJson<{ data: MustTravelRow[] }>('/admin/must-travels/data'),
                 getJson<{ data: MustTravelSuggestion[] }>(
-                    '/must-travels/suggestions',
+                    '/admin/must-travels/suggestions',
                 ),
             ]);
             setRows(list.data);
@@ -68,7 +68,7 @@ export default function MustTravelPage() {
         try {
             const { data } = await postJson<{
                 data: { added: number; not_found: string[] };
-            }>('/must-travels', {
+            }>('/admin/must-travels', {
                 connotes: value,
                 note: withNote.trim() || null,
             });
@@ -103,7 +103,7 @@ export default function MustTravelPage() {
 
         try {
             await Promise.all(
-                ids.map((id) => deleteJson(`/must-travels/${id}`)),
+                ids.map((id) => deleteJson(`/admin/must-travels/${id}`)),
             );
         } catch (removeError) {
             setError((removeError as Error).message);

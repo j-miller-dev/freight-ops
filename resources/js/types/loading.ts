@@ -16,6 +16,9 @@ export type DgItem = {
     proper_shipping_name: string | null;
     connote_number: string;
     position: TrailerPosition | null;
+    verified: boolean;
+    verified_by: string | null;
+    verified_at: string | null;
 };
 
 export type TrailerTypeOption = {
@@ -26,13 +29,26 @@ export type TrailerTypeOption = {
     confirmed: boolean;
 };
 
+export type DgWeight = {
+    kg: number;
+    undeclared: number;
+    threshold_kg: number;
+    over: boolean;
+};
+
 export type ManifestSummary = {
     loaded_count: number;
     consignments_total: number;
     consignments_complete: number;
     dg: { class: string; count: number }[];
     dg_items: DgItem[];
+    dg_total: number;
+    dg_verified_count: number;
+    dg_weight: DgWeight;
     food_count: number;
+    photos_count: number;
+    checklist_submitted: boolean;
+    checklist_exceptions_count: number;
     segregation: Segregation;
 };
 

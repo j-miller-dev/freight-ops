@@ -1,38 +1,78 @@
 <?php
 
+use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
+use App\Http\Controllers\Admin\OperationsOverviewDataController;
+use App\Http\Controllers\Admin\ResolveTrailerFaultController;
+use App\Http\Controllers\Admin\SearchConnotesController;
+use App\Http\Controllers\Admin\SendManifestBroadcastController;
+use App\Http\Controllers\Admin\SendManifestPaperworkController;
+use App\Http\Controllers\Admin\ShowAdminManifestController;
+use App\Http\Controllers\Admin\ShowAdminTrailerPhotoController;
+use App\Http\Controllers\Admin\ShowAdminYardMapController;
+use App\Http\Controllers\Admin\ShowConnoteReconciliationController;
+use App\Http\Controllers\Admin\ShowHandlingUnitPhotoController;
+use App\Http\Controllers\Admin\ShowManifestPaperworkController;
+use App\Http\Controllers\Admin\ShowOperationsOverviewController;
+use App\Http\Controllers\Admin\ShowPhotoImportController;
+use App\Http\Controllers\Admin\ShowTrailerFaultPhotoController;
+use App\Http\Controllers\Admin\StoreBulkTrailerPhotoController;
+use App\Http\Controllers\Admin\StoreYardLocationController;
+use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
+use App\Http\Controllers\Admin\UpdateManifestDriverController;
+use App\Http\Controllers\Admin\UpdateYardLocationController;
 use App\Http\Controllers\Auth\PinLoginController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
 use App\Http\Controllers\Loading\CloseManifestController;
+use App\Http\Controllers\Loading\DestroyTrailerPhotoController;
 use App\Http\Controllers\Loading\FinishManifestLoadingController;
+use App\Http\Controllers\Loading\FlagHandlingUnitIbcController;
 use App\Http\Controllers\Loading\ListAvailableManifestsController;
 use App\Http\Controllers\Loading\ListManifestConsignmentsController;
 use App\Http\Controllers\Loading\ListManifestMustTravelsController;
 use App\Http\Controllers\Loading\ListNextUpController;
+use App\Http\Controllers\Loading\ListTrailerPhotosController;
 use App\Http\Controllers\Loading\LoadHandlingUnitController;
 use App\Http\Controllers\Loading\LoadingController;
 use App\Http\Controllers\Loading\ManifestPresenceController;
 use App\Http\Controllers\Loading\ManifestSummaryController;
+use App\Http\Controllers\Loading\PrintHandlingUnitLabelController;
+use App\Http\Controllers\Loading\RelocateMismatchedHandlingUnitController;
 use App\Http\Controllers\Loading\ReportHandlingUnitExceptionController;
 use App\Http\Controllers\Loading\ScanOffHandlingUnitController;
+use App\Http\Controllers\Loading\SearchLabelConnoteController;
 use App\Http\Controllers\Loading\ShowDepotManifestsController;
+use App\Http\Controllers\Loading\ShowLabelsController;
+use App\Http\Controllers\Loading\ShowLoadingChecklistController;
 use App\Http\Controllers\Loading\ShowManifestConsignmentController;
 use App\Http\Controllers\Loading\ShowManifestController;
+use App\Http\Controllers\Loading\ShowMovementSummaryController;
+use App\Http\Controllers\Loading\ShowTrailerPhotoController;
 use App\Http\Controllers\Loading\SimulateHandlingUnitScanController;
 use App\Http\Controllers\Loading\SimulateScanOffController;
+use App\Http\Controllers\Loading\StoreLoadingChecklistController;
+use App\Http\Controllers\Loading\StoreTrailerFaultController;
+use App\Http\Controllers\Loading\StoreTrailerPhotoController;
+use App\Http\Controllers\Loading\UnflagHandlingUnitIbcController;
 use App\Http\Controllers\Loading\UpdateConsignmentHoldBackController;
 use App\Http\Controllers\Loading\UpdateManifestItemPositionController;
 use App\Http\Controllers\Loading\UpdateManifestTrailerController;
 use App\Http\Controllers\Loading\UpdateManifestUnitLabelsController;
+use App\Http\Controllers\Loading\VerifyManifestDgController;
 use App\Http\Controllers\MustTravel\DeleteMustTravelController;
 use App\Http\Controllers\MustTravel\ListMustTravelsController;
 use App\Http\Controllers\MustTravel\ListMustTravelSuggestionsController;
 use App\Http\Controllers\MustTravel\ShowMustTravelPageController;
 use App\Http\Controllers\MustTravel\StoreMustTravelsController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Photos\ShowPhotoLinkController;
+use App\Http\Controllers\Photos\ShowPhotoRequestController;
+use App\Http\Controllers\Photos\StorePhotoLinkUploadController;
+use App\Http\Controllers\Photos\StorePhotoRequestController;
 use App\Http\Controllers\Unload\ConfirmHandlingUnitDropController;
 use App\Http\Controllers\Unload\DirectHandlingUnitController;
 use App\Http\Controllers\Unload\ShowBayBoardController;
+use App\Http\Controllers\Unload\ShowYardMapController;
 use App\Http\Controllers\Unload\SimulateUnloadScanController;
 use App\Http\Controllers\Unload\UnloadController;
 use Illuminate\Http\Request;
@@ -41,6 +81,14 @@ use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
 Route::get('/', HomeController::class)->name('home');
+
+// A public, send-it-as-a-link overview of the app. No sign-in, no data.
+Route::inertia('overview', 'overview')->name('overview');
+
+// A phone opens this from a QR code to add photos to one trailer or pallet.
+// Looking is open (it only says whether the link is good); uploading needs sign-in.
+Route::get('p/{token}', ShowPhotoLinkController::class)->middleware('throttle:60,1')->name('photo-link.show');
+Route::post('p/{token}/photo', StorePhotoLinkUploadController::class)->middleware(['auth', 'throttle:30,1'])->name('photo-link.upload');
 
 // Touched before a silent re-login so a fresh session and CSRF cookie exist.
 Route::get('session/ping', fn () => response()->noContent())->name('session.ping');
@@ -58,16 +106,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', fn () => Inertia::render('dashboard'))
         ->name('dashboard');
 
+    Route::post('photo-requests', StorePhotoRequestController::class)->name('photo-requests.store');
+    Route::get('photo-requests/{photoRequest}', ShowPhotoRequestController::class)->name('photo-requests.show');
+
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
-    Route::get('must-travels', ShowMustTravelPageController::class)->name('must-travels.page');
-    Route::get('must-travels/data', ListMustTravelsController::class)->name('must-travels.index');
-    Route::get('must-travels/suggestions', ListMustTravelSuggestionsController::class)->name('must-travels.suggestions');
-    Route::delete('must-travels/{mustTravel}', DeleteMustTravelController::class)->name('must-travels.destroy');
+    Route::get('admin/must-travels', ShowMustTravelPageController::class)->name('must-travels.page');
+    Route::get('admin/must-travels/data', ListMustTravelsController::class)->name('must-travels.index');
+    Route::get('admin/must-travels/suggestions', ListMustTravelSuggestionsController::class)->name('must-travels.suggestions');
+    Route::delete('admin/must-travels/{mustTravel}', DeleteMustTravelController::class)->name('must-travels.destroy');
     Route::get('loading/manifests/{manifest}/must-travels', ListManifestMustTravelsController::class)->name('loading.manifest.must-travels');
-    Route::post('must-travels', StoreMustTravelsController::class)->name('must-travels.store');
+    Route::post('admin/must-travels', StoreMustTravelsController::class)->name('must-travels.store');
 
     Route::get('loading', LoadingController::class)
         ->name('loading.index');
@@ -96,8 +147,37 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('loading/manifests/{manifest}/trailer', UpdateManifestTrailerController::class)
         ->name('loading.manifest.trailer');
 
+    Route::post('loading/manifests/{manifest}/pallets/{handlingUnit}/ibc', FlagHandlingUnitIbcController::class)
+        ->name('loading.manifest.ibc');
+    Route::delete('loading/manifests/{manifest}/pallets/{handlingUnit}/ibc', UnflagHandlingUnitIbcController::class)
+        ->name('loading.manifest.ibc.clear');
+
     Route::patch('loading/manifests/{manifest}/pallets/{handlingUnit}/position', UpdateManifestItemPositionController::class)
         ->name('loading.manifest.position');
+
+    Route::post('loading/manifests/{manifest}/pallets/{handlingUnit}/verify-dg', VerifyManifestDgController::class)
+        ->name('loading.manifest.verify-dg');
+
+    Route::get('loading/manifests/{manifest}/photos', ListTrailerPhotosController::class)
+        ->name('loading.manifest.photos.index');
+
+    Route::post('loading/manifests/{manifest}/photos', StoreTrailerPhotoController::class)
+        ->name('loading.manifest.photos.store');
+
+    Route::get('loading/manifests/{manifest}/photos/{trailerPhoto}', ShowTrailerPhotoController::class)
+        ->name('loading.manifest.photos.show');
+
+    Route::delete('loading/manifests/{manifest}/photos/{trailerPhoto}', DestroyTrailerPhotoController::class)
+        ->name('loading.manifest.photos.destroy');
+
+    Route::get('loading/manifests/{manifest}/checklist', ShowLoadingChecklistController::class)
+        ->name('loading.manifest.checklist.show');
+
+    Route::post('loading/manifests/{manifest}/checklist', StoreLoadingChecklistController::class)
+        ->name('loading.manifest.checklist.store');
+
+    Route::get('loading/manifests/{manifest}/movement-summary', ShowMovementSummaryController::class)
+        ->name('loading.manifest.movement-summary');
 
     Route::get('loading/manifests/{manifest}/consignments', ListManifestConsignmentsController::class)
         ->name('loading.manifest.consignments');
@@ -117,8 +197,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('loading/manifests/{manifest}/scan-off', ScanOffHandlingUnitController::class)
         ->name('loading.scan-off');
 
+    Route::post('loading/manifests/{manifest}/relocate-mismatched', RelocateMismatchedHandlingUnitController::class)
+        ->name('loading.relocate-mismatched');
+
     Route::post('loading/manifests/{manifest}/exceptions', ReportHandlingUnitExceptionController::class)
         ->name('loading.manifest.exceptions');
+
+    Route::post('loading/manifests/{manifest}/faults', StoreTrailerFaultController::class)
+        ->name('loading.manifest.faults.store');
 
     Route::get('loading/manifests/{manifest}/simulate-scan-off', SimulateScanOffController::class)
         ->name('loading.simulate-scan-off');
@@ -136,11 +222,50 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('loading/manifests', ListAvailableManifestsController::class)
         ->name('loading.manifests');
 
+    Route::get('loading/labels', ShowLabelsController::class)
+        ->name('loading.labels');
+
+    Route::post('loading/labels/search', SearchLabelConnoteController::class)
+        ->name('loading.labels.search');
+
+    Route::post('loading/pallets/{handlingUnit}/label', PrintHandlingUnitLabelController::class)
+        ->name('loading.pallets.label');
+
     Route::get('unload', UnloadController::class)->name('unload.index');
+    Route::get('unload/map', ShowYardMapController::class)->name('unload.map');
     Route::get('unload/consignments/{consignment}/bay-board', ShowBayBoardController::class)->name('unload.bay-board');
     Route::get('unload/simulate-scan', SimulateUnloadScanController::class)->name('unload.simulate-scan');
     Route::post('unload/direction', DirectHandlingUnitController::class)->name('unload.direction');
     Route::post('unload/confirm', ConfirmHandlingUnitDropController::class)->name('unload.confirm');
+
+    Route::get('admin/connotes', ShowConnoteReconciliationController::class)->name('admin.connotes');
+    Route::post('admin/connotes/search', SearchConnotesController::class)->name('admin.connotes.search');
+
+    Route::get('admin/photos', ShowPhotoImportController::class)->name('admin.photos');
+    Route::post('admin/photos', StoreBulkTrailerPhotoController::class)->name('admin.photos.store');
+    Route::get('admin/manifests/{manifest}/photos/{trailerPhoto}', ShowAdminTrailerPhotoController::class)->name('admin.manifests.photos.show');
+    Route::get('admin/handling-unit-photos/{handlingUnitPhoto}', ShowHandlingUnitPhotoController::class)->name('admin.handling-unit-photos.show');
+
+    Route::get('admin/yard-map', ShowAdminYardMapController::class)->name('admin.yard-map');
+    Route::post('admin/yard-map', StoreYardLocationController::class)->name('admin.yard-map.store');
+    Route::patch('admin/yard-map/{location}', UpdateYardLocationController::class)->name('admin.yard-map.update');
+
+    Route::get('admin/operations', ShowOperationsOverviewController::class)->name('admin.operations');
+    Route::get('admin/operations/data', OperationsOverviewDataController::class)->name('admin.operations.data');
+
+    Route::get('admin/manifests/{manifest}', ShowAdminManifestController::class)->name('admin.manifests.show');
+    Route::patch('admin/manifests/{manifest}/driver', UpdateManifestDriverController::class)->name('admin.manifests.driver');
+    Route::patch('admin/manifests/{manifest}/pallets/{handlingUnit}/dg-quantity', UpdateHandlingUnitDgQuantityController::class)->name('admin.manifests.dg-quantity');
+    Route::post('admin/manifests/{manifest}/dg-import', ImportManifestDgQuantitiesController::class)->name('admin.manifests.dg-import');
+    Route::get('admin/manifests/{manifest}/paperwork', ShowManifestPaperworkController::class)->name('admin.manifests.paperwork');
+    Route::post('admin/manifests/{manifest}/paperwork/send', SendManifestPaperworkController::class)->name('admin.manifests.paperwork.send');
+    Route::post('admin/manifests/{manifest}/broadcast', SendManifestBroadcastController::class)->name('admin.manifests.broadcast');
+
+    Route::post('admin/trailer-faults/{trailerFault}/resolve', ResolveTrailerFaultController::class)
+        ->name('admin.trailer-faults.resolve');
+
+    Route::get('admin/trailer-faults/{trailerFault}/photo', ShowTrailerFaultPhotoController::class)
+        ->name('admin.trailer-faults.photo');
 });
 
 require __DIR__.'/settings.php';

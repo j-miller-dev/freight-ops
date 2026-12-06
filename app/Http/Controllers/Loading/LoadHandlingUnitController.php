@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Loading;
 
+use App\Actions\Loading\AlertFoodNearDangerousGoods;
+use App\Actions\Loading\AlertManifestOverDgThreshold;
 use App\Actions\Loading\LoadHandlingUnit;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Loading\LoadHandlingUnitRequest;
@@ -18,6 +20,8 @@ class LoadHandlingUnitController extends Controller
         LoadHandlingUnitRequest $request,
         Manifest $manifest,
         LoadHandlingUnit $action,
+        AlertFoodNearDangerousGoods $foodDgAlert,
+        AlertManifestOverDgThreshold $dgThresholdAlert,
     ): JsonResponse {
         Gate::authorize('load', $manifest);
 
@@ -34,6 +38,18 @@ class LoadHandlingUnitController extends Controller
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),
             acknowledgedWarnings: $request->acknowledgedWarnings(),
         );
+
+        // Cheap to skip on the vast majority of scans that are neither side
+        // of the clash; the action itself re-checks the manifest's current
+        // state and dedupes, so a retried scan never double-alerts.
+        if ($handlingUnit->is_food || in_array($handlingUnit->dg_class, AlertFoodNearDangerousGoods::CLASHING_DG_CLASSES, true)) {
+            $foodDgAlert->handle($manifest, $request->user());
+        }
+
+        // A DG pallet that already has its quantity declared can tip the trailer over.
+        if ($handlingUnit->dg_class !== null) {
+            $dgThresholdAlert->handle($manifest, $request->user());
+        }
 
         $destinationIds = $manifest->destinations()->pluck('depots.id');
         $loadedCount = $manifest->manifestItems()->count();
@@ -52,11 +68,15 @@ class LoadHandlingUnitController extends Controller
                 'barcode' => $handlingUnit->barcode,
                 'piece_number' => $handlingUnit->piece_number,
                 'connote_number' => $handlingUnit->consignment->connote_number,
+                'sender_name' => $handlingUnit->consignment->sender_name,
+                'receiver_name' => $handlingUnit->consignment->receiver_name,
                 'dg_class' => $handlingUnit->dg_class,
                 'un_number' => $handlingUnit->un_number,
                 'proper_shipping_name' => $handlingUnit->proper_shipping_name,
                 'is_food' => $handlingUnit->is_food,
                 'must_travel' => MustTravel::query()->where('connote_number', $handlingUnit->consignment->connote_number)->exists(),
+                'held_back' => $handlingUnit->consignment->isHeldBack(),
+                'held_back_reason' => $handlingUnit->consignment->held_back_reason,
                 'loaded_at' => $manifestItem->loaded_at?->toISOString(),
                 'loader' => [
                     'id' => $request->user()->getKey(),

@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @property LocationType $type
  * @property int|null $capacity
+ * @property int|null $map_row
+ * @property int|null $map_col
+ * @property string|null $map_note
  */
 class Location extends Model
 {
@@ -42,6 +45,8 @@ class Location extends Model
             'type' => LocationType::class,
             'lane' => 'integer',
             'capacity' => 'integer',
+            'map_row' => 'integer',
+            'map_col' => 'integer',
             'is_active' => 'boolean',
         ];
     }

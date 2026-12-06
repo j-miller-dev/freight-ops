@@ -131,7 +131,7 @@ class SydneyFreightSeeder extends Seeder
     {
         // Minutes until each trailer departs; the last one has already left.
         $departures = [25, 100, 180, 300, 420, 540, -120];
-        $trailers = [TrailerType::BDouble, TrailerType::BDouble, TrailerType::BTriple, TrailerType::BDouble, TrailerType::ADouble, TrailerType::BDouble, TrailerType::BDouble];
+        $trailers = [TrailerType::BDouble, TrailerType::BDouble, TrailerType::BTriple, TrailerType::BDouble, TrailerType::Other, TrailerType::BDouble, TrailerType::BDouble];
         $fleet = $this->fleet();
         // Which trailer carries each manifest: the own fleet plus two contractors.
         $assigned = ['F-Ops 1', 'F-Ops 2', 'F-Ops 3', 'Russell Coight Transport', 'Dingo Creek Haulage', 'F-Ops 1', 'F-Ops 2'];
@@ -408,6 +408,7 @@ class SydneyFreightSeeder extends Seeder
                 'dg_class' => $dg[0] ?? null,
                 'un_number' => $dg[1] ?? null,
                 'proper_shipping_name' => $dg[2] ?? null,
+                'dg_quantity_kg' => isset($dg[0]) ? mt_rand(20, 250) : null,
                 'is_food' => in_array($sender, self::FOOD_SENDERS, true),
                 'current_status' => match (true) {
                     $manifest !== null => HandlingUnitStatus::Loaded,

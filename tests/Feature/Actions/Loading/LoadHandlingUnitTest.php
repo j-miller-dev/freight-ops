@@ -570,6 +570,73 @@ it('loads a split consignment pallet when the warning is acknowledged', function
         ->toBe(1);
 });
 
+it('does not re-warn for a further piece of an already-split consignment landing on the same manifest', function () {
+    $destination = Depot::factory()->create();
+    $manifests = Manifest::factory()->count(2)->create(['status' => 'open']);
+
+    foreach ($manifests as $manifest) {
+        $manifest->destinations()->attach($destination, ['is_primary' => true]);
+    }
+
+    $consignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 4,
+    ]);
+    $pallets = HandlingUnit::factory()->count(4)->for($consignment)->create();
+    $loader = User::factory()->create();
+    $action = app(LoadHandlingUnit::class);
+
+    // First piece: no conflict yet.
+    $action->handle(
+        manifest: $manifests[0],
+        handlingUnit: $pallets[0],
+        loader: $loader,
+        clientEventId: (string) Str::uuid(),
+        occurredAt: now()->subMinutes(3),
+    );
+
+    // Second piece onto a different manifest: this is the split, so it warns.
+    expect(fn () => $action->handle(
+        manifest: $manifests[1],
+        handlingUnit: $pallets[1],
+        loader: $loader,
+        clientEventId: (string) Str::uuid(),
+        occurredAt: now()->subMinutes(2),
+    ))->toThrow(ConsignmentSplit::class);
+
+    $action->handle(
+        manifest: $manifests[1],
+        handlingUnit: $pallets[1],
+        loader: $loader,
+        clientEventId: (string) Str::uuid(),
+        occurredAt: now()->subMinutes(2),
+        acknowledgedWarnings: [LoadWarningType::ConsignmentSplit],
+    );
+
+    // Third piece, also onto manifest[1]: already a known destination for
+    // this consignment, so no acknowledgement should be required.
+    $thirdLoaded = $action->handle(
+        manifest: $manifests[1],
+        handlingUnit: $pallets[2],
+        loader: $loader,
+        clientEventId: (string) Str::uuid(),
+        occurredAt: now()->subMinute(),
+    );
+
+    // Fourth piece, back onto manifest[0]: also already a known destination.
+    $fourthLoaded = $action->handle(
+        manifest: $manifests[0],
+        handlingUnit: $pallets[3],
+        loader: $loader,
+        clientEventId: (string) Str::uuid(),
+        occurredAt: now(),
+    );
+
+    expect($thirdLoaded->manifest_id)->toBe($manifests[1]->getKey())
+        ->and($fourthLoaded->manifest_id)->toBe($manifests[0]->getKey())
+        ->and($consignment->loadedCount())->toBe(4);
+});
+
 it('moves an assigned pallet to another manifest when acknowledged', function () {
     $destination = Depot::factory()->create();
 

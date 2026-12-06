@@ -29,6 +29,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Dangerous goods placard threshold
+    |--------------------------------------------------------------------------
+    |
+    | Above this many kilograms of dangerous goods on one trailer, scalers are
+    | prompted to check the placards. Counted from the quantity declared on the
+    | DG paperwork, not pallet weight. A single figure for every class: the real
+    | rules depend on class and packing, so this is a prompt, not a ruling.
+    |
+    */
+
+    'dg_placard_threshold_kg' => (int) env('FREIGHT_DG_PLACARD_THRESHOLD_KG', 1000),
+
+    /*
+    |--------------------------------------------------------------------------
     | Demo data
     |--------------------------------------------------------------------------
     |

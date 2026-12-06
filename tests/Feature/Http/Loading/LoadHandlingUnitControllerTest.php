@@ -8,8 +8,10 @@ use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\OperationalEvent;
 use App\Models\User;
+use App\Notifications\FoodNearDangerousGoods;
 use App\Support\FreightDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -67,6 +69,128 @@ it('loads a pallet through the HTTP endpoint', function () {
 
     expect(ManifestItem::query()->count())->toBe(1)
         ->and(OperationalEvent::query()->count())->toBe(1);
+});
+
+it('includes the sender and receiver so a loader can recognise the freight at a glance', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $consignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 1,
+        'sender_name' => 'Ixom',
+        'receiver_name' => 'Coles - Villawood',
+    ]);
+    $pallet = HandlingUnit::factory()->for($consignment)->create(['current_status' => HandlingUnitStatus::Pending]);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    )->assertCreated()
+        ->assertJsonPath('data.sender_name', 'Ixom')
+        ->assertJsonPath('data.receiver_name', 'Coles - Villawood');
+});
+
+it('reports sender and receiver as null when the consignment has none on file', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    )->assertCreated()
+        ->assertJsonPath('data.sender_name', null)
+        ->assertJsonPath('data.receiver_name', null);
+});
+
+it('flags a held-back consignment in the scan response without blocking the load', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+    $pallet->consignment->forceFill([
+        'held_back_at' => now(),
+        'held_back_by' => $loader->getKey(),
+        'held_back_reason' => 'Routine stock replenishment',
+    ])->save();
+
+    $response = $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    );
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('data.held_back', true)
+        ->assertJsonPath('data.held_back_reason', 'Routine stock replenishment');
+
+    expect(ManifestItem::query()->count())->toBe(1);
+});
+
+it('reports held_back as false for ordinary freight', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+
+    $response = $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    );
+
+    $response
+        ->assertCreated()
+        ->assertJsonPath('data.held_back', false)
+        ->assertJsonPath('data.held_back_reason', null);
+});
+
+it('alerts scalers when a scanned dg pallet clashes with food already on the manifest', function () {
+    Notification::fake();
+    $loader = User::factory()->create();
+    $scaler = User::factory()->scaler()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+
+    $foodPallet = loadingPallet($destination);
+    $foodPallet->forceFill(['is_food' => true])->save();
+    ManifestItem::factory()->create([
+        'manifest_id' => $manifest->getKey(),
+        'handling_unit_id' => $foodPallet->getKey(),
+    ]);
+
+    $dgConsignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 1,
+    ]);
+    $dgPallet = HandlingUnit::factory()
+        ->for($dgConsignment)
+        ->create(['current_status' => HandlingUnitStatus::Pending, 'dg_class' => '8']);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        [...scanPayload($dgPallet), 'acknowledged_warnings' => ['segregation_clash']],
+    )->assertCreated();
+
+    Notification::assertSentTo([$scaler], FoodNearDangerousGoods::class);
+    Notification::assertNotSentTo([$loader], FoodNearDangerousGoods::class);
+});
+
+it('does not alert about an ordinary pallet with no dg or food', function () {
+    Notification::fake();
+    $loader = User::factory()->create();
+    $scaler = User::factory()->scaler()->create();
+    $destination = Depot::factory()->create();
+    $manifest = loadingManifest($destination);
+    $pallet = loadingPallet($destination);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $manifest),
+        scanPayload($pallet),
+    )->assertCreated();
+
+    Notification::assertNotSentTo([$scaler], FoodNearDangerousGoods::class);
 });
 
 it('returns an unassigned pending pallet for simulated scans', function () {
@@ -270,6 +394,41 @@ it('shows consignment split details', function () {
         ->assertJsonPath('error.details.conflicts.0.pallet_count', 1);
 });
 
+it('does not ask again for a further piece of an already-split consignment', function () {
+    $loader = User::factory()->create();
+    $destination = Depot::factory()->create();
+    $firstManifest = loadingManifest($destination);
+    $secondManifest = loadingManifest($destination);
+
+    $consignment = Consignment::factory()->create([
+        'destination_depot_id' => $destination->getKey(),
+        'item_count' => 3,
+    ]);
+    [$firstPallet, $secondPallet, $thirdPallet] = HandlingUnit::factory()
+        ->count(3)
+        ->for($consignment)
+        ->create(['current_status' => HandlingUnitStatus::Pending]);
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $firstManifest),
+        scanPayload($firstPallet),
+    )->assertCreated();
+
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $secondManifest),
+        [...scanPayload($secondPallet), 'acknowledged_warnings' => ['consignment_split']],
+    )->assertCreated();
+
+    // A third piece, also for $secondManifest: already an accepted
+    // destination for this consignment, so no warning this time.
+    $this->actingAs($loader)->postJson(
+        route('loading.scan', $secondManifest),
+        scanPayload($thirdPallet),
+    )->assertCreated();
+
+    expect(ManifestItem::query()->count())->toBe(3);
+});
+
 it('shows destination mismatch details', function () {
     $loader = User::factory()->create();
     $manifestDestination = Depot::factory()->create(['code' => 'SYD', 'name' => 'Sydney']);
@@ -310,23 +469,25 @@ it('counts only this consignment when reporting pallets on the selected manifest
         ]);
     }
 
+    // Nothing of this consignment is on the selected manifest yet, so the
+    // warning still fires (a piece already there would make this scan just
+    // another piece of an already-accepted split, not a new one).
     $consignment = Consignment::factory()->create([
         'destination_depot_id' => $destination->getKey(),
-        'item_count' => 3,
+        'item_count' => 2,
     ]);
-    [$onSelected, $onConflict, $toScan] = HandlingUnit::factory()
-        ->count(3)
+    [$onConflict, $toScan] = HandlingUnit::factory()
+        ->count(2)
         ->for($consignment)
         ->create(['current_status' => HandlingUnitStatus::Pending]);
 
-    ManifestItem::factory()->create(['manifest_id' => $selectedManifest->getKey(), 'handling_unit_id' => $onSelected->getKey()]);
     ManifestItem::factory()->create(['manifest_id' => $conflictManifest->getKey(), 'handling_unit_id' => $onConflict->getKey()]);
 
     $this->actingAs($loader)
         ->postJson(route('loading.scan', $selectedManifest), scanPayload($toScan))
         ->assertStatus(409)
         ->assertJsonPath('error.code', 'consignment_split')
-        ->assertJsonPath('error.details.on_selected_after_scan', 2);
+        ->assertJsonPath('error.details.on_selected_after_scan', 1);
 });
 
 it('shows segregation clash details', function () {

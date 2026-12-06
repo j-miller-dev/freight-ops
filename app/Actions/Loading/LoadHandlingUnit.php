@@ -171,7 +171,15 @@ class LoadHandlingUnit
 
             $consignmentSplit = $conflictingAssignments->isNotEmpty();
 
-            $consignmentSplitAcknowledged = in_array(
+            // Once a piece has already landed on this manifest, it is already
+            // visible on the split filter and was already accepted when that
+            // piece was scanned - a loader working through the rest of a
+            // known split should not be asked to confirm it again and again.
+            $thisManifestAlreadyHasAPiece = $consignment->manifestItems()
+                ->where('manifest_items.manifest_id', $lockedManifest->getKey())
+                ->exists();
+
+            $consignmentSplitAcknowledged = $thisManifestAlreadyHasAPiece || in_array(
                 LoadWarningType::ConsignmentSplit,
                 $acknowledgedWarnings,
                 true,

@@ -8,6 +8,7 @@ use App\Models\MustTravel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /** Takes a block of connote numbers copied straight out of a spreadsheet. */
@@ -18,7 +19,7 @@ class StoreMustTravelsController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         // Scalers, office staff (admin) and supervisors.
-        abort_unless($request->user()->receivesTrailerAlerts(), 403);
+        Gate::authorize('viewOperationsBoard');
 
         $validated = $request->validate([
             'connotes' => ['required', 'string', 'max:10000'],

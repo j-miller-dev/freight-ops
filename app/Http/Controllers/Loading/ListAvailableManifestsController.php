@@ -40,7 +40,7 @@ class ListAvailableManifestsController extends Controller
             ->get()
             ->sortBy(fn (Manifest $manifest): array => [
                 $manifest->status === 'open' ? 0 : 1,
-                $manifest->service_date?->toDateString(),
+                $manifest->service_date->toDateString(),
                 $manifest->manifest_number,
             ])
             ->values();

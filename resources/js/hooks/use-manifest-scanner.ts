@@ -11,6 +11,8 @@ export type ScanResult = {
     handlingUnitId?: string;
     barcode: string;
     connoteNumber?: string;
+    senderName?: string | null;
+    receiverName?: string | null;
     pieceNumber?: number;
     loader?: string;
     scannedAt?: string;
@@ -21,6 +23,8 @@ export type ScanResult = {
     properShippingName?: string | null;
     isFood?: boolean;
     mustTravel?: boolean;
+    heldBack?: boolean;
+    heldBackReason?: string | null;
 };
 
 export type WarningCode =
@@ -57,12 +61,16 @@ type SyncedResponse = {
     data: {
         handling_unit_id?: string;
         connote_number?: string;
+        sender_name?: string | null;
+        receiver_name?: string | null;
         piece_number?: number;
         dg_class?: string | null;
         un_number?: string | null;
         proper_shipping_name?: string | null;
         is_food?: boolean;
         must_travel?: boolean;
+        held_back?: boolean;
+        held_back_reason?: string | null;
         loader?: { name: string };
         loaded_at?: string;
         progress?: Progress;
@@ -99,12 +107,16 @@ export function useManifestScanner(manifestId: string) {
                 handlingUnitId: data.handling_unit_id,
                 barcode: entry.barcode,
                 connoteNumber: data.connote_number,
+                senderName: data.sender_name,
+                receiverName: data.receiver_name,
                 pieceNumber: data.piece_number,
                 dgClass: data.dg_class,
                 unNumber: data.un_number,
                 properShippingName: data.proper_shipping_name,
                 isFood: data.is_food,
                 mustTravel: data.must_travel,
+                heldBack: data.held_back,
+                heldBackReason: data.held_back_reason,
                 loader: data.loader?.name,
                 scannedAt: data.loaded_at,
                 progress: data.progress,
