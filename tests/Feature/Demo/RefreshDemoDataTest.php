@@ -184,27 +184,35 @@ it('starts a fresh set when the date rolls over', function () {
         ->and(Manifest::query()->where('source', 'demo')->count())->toBeGreaterThan($first);
 });
 
-it('gives testers a demo login, shown on the login page only on a demo deployment', function () {
+it('gives testers an operator and a scaler login, shown on the login page only on a demo deployment', function () {
     config(['freight.demo_data' => false]);
-    $this->get('/login')->assertInertia(fn ($page) => $page->where('demoLogin', null));
+    $this->get('/login')->assertInertia(fn ($page) => $page->where('demoLogins', null));
 
     config(['freight.demo_data' => true]);
-    $this->get('/login')->assertInertia(fn ($page) => $page->where('demoLogin.username', 'demo')->where('demoLogin.pin', '1234'));
+    $this->get('/login')->assertInertia(fn ($page) => $page
+        ->has('demoLogins', 2)
+        ->where('demoLogins.0.username', 'demo-operator')
+        ->where('demoLogins.1.username', 'demo')
+        ->where('demoLogins.1.pin', '1234'));
 
     demoAt('2026-12-07 12:00');
 
-    $this->postJson('/login/pin', ['username' => 'demo', 'pin' => '1234'])->assertOk();
+    expect(User::query()->where('username', 'demo-operator')->firstOrFail()->role->value)->toBe('operator')
+        ->and(User::query()->where('username', 'demo')->firstOrFail()->role->value)->toBe('scaler');
+
+    $this->postJson('/login/pin', ['username' => 'demo-operator', 'pin' => '1234'])->assertOk();
     $this->assertAuthenticated();
-    expect(User::query()->where('username', 'demo')->firstOrFail()->role->value)->toBe('scaler');
 });
 
-it('puts the demo pin back each refresh, so the hint stays true', function () {
+it('puts the demo pins back each refresh, so the hint stays true', function () {
     demoAt('2026-12-07 12:00');
-    User::query()->where('username', 'demo')->update(['pin' => bcrypt('9999')]);
+    User::query()->whereIn('username', ['demo', 'demo-operator'])->update(['pin' => bcrypt('9999')]);
 
     demoAt('2026-12-07 13:00');
 
     $this->postJson('/login/pin', ['username' => 'demo', 'pin' => '1234'])->assertOk();
+    $this->postJson('/logout')->assertSuccessful();
+    $this->postJson('/login/pin', ['username' => 'demo-operator', 'pin' => '1234'])->assertOk();
 });
 
 it('shows the early shift the depot\'s own manifests, not yesterday\'s', function () {

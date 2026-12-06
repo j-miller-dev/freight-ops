@@ -3,6 +3,7 @@ import { House, Siren, Truck, UserRound, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import DemoTabletFrame from '@/components/demo-tablet-frame';
 import NotificationBell from '@/components/notification-bell';
 import SessionExpiredDialog from '@/components/session-expired-dialog';
 import TourDialog from '@/components/tour-dialog';
@@ -56,6 +57,18 @@ const FOOTER_ITEMS: FooterItem[] = [
 ];
 
 export default function KioskLayout({ children }: { children: ReactNode }) {
+    const { auth, demoMode } = usePage<{ demoMode?: boolean }>().props;
+
+    return (
+        <DemoTabletFrame
+            enabled={Boolean(demoMode) && auth.user.role === 'operator'}
+        >
+            <KioskShell>{children}</KioskShell>
+        </DemoTabletFrame>
+    );
+}
+
+function KioskShell({ children }: { children: ReactNode }) {
     const { auth } = usePage().props;
     const { url } = usePage();
     const online = useOnlineStatus();

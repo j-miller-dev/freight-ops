@@ -1,5 +1,5 @@
-import { Head, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import PinPad from '@/components/pin-pad';
 import TextLink from '@/components/text-link';
@@ -15,12 +15,28 @@ import {
 type Props = {
     status?: string;
     // Set only on a demo deployment.
-    demoLogin?: { username: string; pin: string } | null;
+    demoLogins?:
+        | {
+              key: string;
+              label: string;
+              hint: string;
+              username: string;
+              pin: string;
+          }[]
+        | null;
 };
 
-export default function Login({ status, demoLogin }: Props) {
+export default function Login({ status, demoLogins }: Props) {
     const [remembered] = useState(getRememberedUsername);
     const form = useForm({ username: remembered, pin: '' });
+
+    // Signed out inside the demo tablet frame: show the login full-window.
+    useEffect(() => {
+        if (window.self !== window.top) {
+            window.top!.location.href = window.location.href;
+        }
+    }, []);
+
     const canSubmit =
         form.data.username.trim() !== '' &&
         form.data.pin.length >= 4 &&
@@ -119,32 +135,33 @@ export default function Login({ status, demoLogin }: Props) {
                     </p>
                 </div>
 
-                {demoLogin && (
+                {demoLogins && (
                     <div className="rounded-2xl border border-dashed bg-muted/40 p-4 text-center md:col-span-2">
-                        <p className="text-sm font-semibold">Demo login</p>
-                        <p className="mt-1 text-lg">
-                            Username{' '}
-                            <span className="font-mono font-bold">
-                                {demoLogin.username}
-                            </span>{' '}
-                            · PIN{' '}
-                            <span className="font-mono font-bold">
-                                {demoLogin.pin}
-                            </span>
-                        </p>
-                        <Button
-                            type="button"
-                            variant="outline"
-                            className="mt-3"
-                            onClick={() => {
-                                form.setData({
-                                    username: demoLogin.username,
-                                    pin: demoLogin.pin,
-                                });
-                            }}
-                        >
-                            Fill it in
-                        </Button>
+                        <p className="text-sm font-semibold">Try the demo as</p>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            {demoLogins.map((demo) => (
+                                <Button
+                                    key={demo.key}
+                                    type="button"
+                                    variant="outline"
+                                    className="h-auto flex-col gap-0.5 py-3"
+                                    disabled={form.processing}
+                                    onClick={() => {
+                                        router.post('/login/pin', {
+                                            username: demo.username,
+                                            pin: demo.pin,
+                                        });
+                                    }}
+                                >
+                                    <span className="text-base font-semibold">
+                                        {demo.label}
+                                    </span>
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                        {demo.hint}
+                                    </span>
+                                </Button>
+                            ))}
+                        </div>
                     </div>
                 )}
 

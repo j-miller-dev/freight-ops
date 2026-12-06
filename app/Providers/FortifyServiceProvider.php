@@ -6,6 +6,7 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -51,7 +52,9 @@ class FortifyServiceProvider extends ServiceProvider
         // at /login/password.
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
             'status' => $request->session()->get('status'),
-            'demoLogin' => config('freight.demo_data') ? config('freight.demo_login') : null,
+            'demoLogins' => config('freight.demo_data')
+                ? array_map(fn (array $login) => Arr::only($login, ['key', 'label', 'hint', 'username', 'pin']), config('freight.demo_logins'))
+                : null,
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
