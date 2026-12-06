@@ -102,12 +102,13 @@ class MovementSheet
             ->whereHas('handlingUnit', fn ($query) => $query->whereNotNull('dg_class'))
             ->exists();
         $dgAnswer = $hasDg ? 'Y' : 'NA';
-        $contractor = $manifest->trailer?->owner === TrailerOwner::Contractor;
+        $trailer = $manifest->trailer;
+        $carrier = $trailer !== null && $trailer->owner === TrailerOwner::Contractor ? (string) $trailer->operator_name : '';
 
         $auto = [
             'origin' => (string) $manifest->depot?->code,
             'destination' => (string) ($destinations[0] ?? ''),
-            'carrier' => $contractor ? (string) $manifest->trailer?->operator_name : '',
+            'carrier' => $carrier,
             'driver' => (string) $manifest->driver_name,
             'phone' => (string) $manifest->driver_phone,
             'depart_date' => $manifest->service_date->format('j/n/y'),
@@ -140,7 +141,7 @@ class MovementSheet
             $auto["eq_out_{$item->value}"] = (string) ($counts[$item->value] ?? 0);
         }
 
-        $saved = ManifestMovementSheet::query()->where('manifest_id', $manifest->getKey())->first()?->data ?? [];
+        $saved = ManifestMovementSheet::query()->where('manifest_id', $manifest->getKey())->first()->data ?? [];
 
         return [
             'manifest_id' => $manifest->getKey(),

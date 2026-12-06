@@ -31,12 +31,24 @@ class ShowSealsController extends Controller
             ->orderBy('manifest_number')
             ->get();
 
-        $rows = $manifests->map(function (Manifest $manifest) use ($batches, $paths): array {
+        $rows = [];
+
+        foreach ($manifests as $manifest) {
             $destination = $manifest->destinations()
                 ->orderByDesc('manifest_destinations.is_primary')
                 ->first(['depots.code']);
+            $seals = [];
 
-            return [
+            foreach ($manifest->seals->sortBy(fn ($seal): string => sprintf('%02d-%d-%02d', $seal->unit, (int) array_search($seal->side, SealBatches::SIDES, true), $seal->position)) as $seal) {
+                $seals[] = [
+                    'id' => $seal->getKey(),
+                    'unit' => SealBatches::unitLetter($seal->unit),
+                    'side' => $seal->side,
+                    'number' => $seal->number,
+                ];
+            }
+
+            $rows[] = [
                 'id' => $manifest->getKey(),
                 'manifest_number' => $manifest->manifest_number,
                 'label' => $paths->labelFor($manifest),
@@ -44,18 +56,9 @@ class ShowSealsController extends Controller
                 'trailer_type' => $manifest->trailer_type->label(),
                 'units' => $batches->units($manifest),
                 'status' => $manifest->status,
-                'seals' => $manifest->seals
-                    ->sortBy(fn ($seal): string => sprintf('%02d-%d-%02d', $seal->unit, (int) array_search($seal->side, SealBatches::SIDES, true), $seal->position))
-                    ->map(fn ($seal): array => [
-                        'id' => $seal->getKey(),
-                        'unit' => SealBatches::unitLetter($seal->unit),
-                        'side' => $seal->side,
-                        'number' => $seal->number,
-                    ])
-                    ->values()
-                    ->all(),
+                'seals' => $seals,
             ];
-        })->values();
+        }
 
         return Inertia::render('admin/seals', [
             'date' => $date,
