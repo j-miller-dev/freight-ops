@@ -14,7 +14,7 @@ uses(TestCase::class, RefreshDatabase::class);
 function dgMapManifest(string $status = 'open'): Manifest
 {
     $manifest = Manifest::factory()->create(['status' => $status, 'trailer_type' => 'b_double']);
-    $consignment = Consignment::factory()->create(['connote_number' => 'CN-DG-9']);
+    $consignment = Consignment::factory()->create(['connote_number' => 'CN-'.fake()->unique()->numerify('########')]);
     $dg = HandlingUnit::factory()->for($consignment)->create(['dg_class' => '8', 'un_number' => 'UN1760', 'proper_shipping_name' => 'Corrosive liquid']);
     $plain = HandlingUnit::factory()->for($consignment)->create(['dg_class' => null]);
     ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $dg->getKey(), 'trailer_unit' => 2, 'trailer_row' => 3, 'trailer_side' => 'D', 'trailer_level' => 2]);
