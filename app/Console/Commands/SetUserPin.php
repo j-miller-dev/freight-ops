@@ -18,7 +18,8 @@ class SetUserPin extends Command
 
     public function handle(): int
     {
-        $identifier = (string) $this->argument('user');
+        $identifier = $this->argument('user');
+        $identifier = is_string($identifier) ? $identifier : '';
 
         $user = User::query()
             ->where('email', $identifier)
@@ -31,9 +32,10 @@ class SetUserPin extends Command
             return self::FAILURE;
         }
 
-        $pin = $this->option('pin') ?? password('PIN (4 to 6 digits)');
+        $pin = $this->option('pin');
+        $pin = is_string($pin) && $pin !== '' ? $pin : password('PIN (4 to 6 digits)');
 
-        if (! preg_match('/^\d{4,6}$/', (string) $pin)) {
+        if (! preg_match('/^\d{4,6}$/', $pin)) {
             $this->error('A PIN is 4 to 6 digits.');
 
             return self::FAILURE;
@@ -41,7 +43,7 @@ class SetUserPin extends Command
 
         $username = $this->option('username');
 
-        if ($username !== null) {
+        if (is_string($username)) {
             $username = strtolower(trim($username));
 
             if (User::query()->where('username', $username)->whereKeyNot($user->getKey())->exists()) {
