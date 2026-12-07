@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Depot;
 use App\Models\Manifest;
 use App\Models\PhotoInboxItem;
 use App\Models\TrailerPhoto;
@@ -41,9 +42,12 @@ class ShowPhotoImportController extends Controller
         $rows = [];
 
         foreach ($manifests as $manifest) {
-            $destination = $manifest->destinations()
+            // Primary first: it names the trailer; all of them decide which hut it belongs to.
+            $destinations = $manifest->destinations()
                 ->orderByDesc('manifest_destinations.is_primary')
-                ->first(['depots.code']);
+                ->get(['depots.code'])
+                ->map(fn (Depot $depot): string => $depot->code)
+                ->all();
 
             $identifiers = [];
 
@@ -59,7 +63,8 @@ class ShowPhotoImportController extends Controller
                 'manifest_number' => $manifest->manifest_number,
                 'label' => $paths->labelFor($manifest),
                 'registration' => $manifest->trailer_registration ?? $manifest->trailer?->registration,
-                'destination' => $destination?->code,
+                'destination' => $destinations[0] ?? null,
+                'destinations' => array_values($destinations),
                 'trailer_type' => $manifest->trailer_type->label(),
                 'photo_count' => (int) ($counts[$manifest->getKey()] ?? 0),
             ];
@@ -68,6 +73,9 @@ class ShowPhotoImportController extends Controller
         return Inertia::render('admin/photo-import', [
             'date' => $date,
             'manifests' => $rows,
+            'depots' => Depot::query()->where('is_active', true)->orderBy('code')->get(['code', 'name'])
+                ->map(fn (Depot $depot): array => ['code' => $depot->code, 'name' => $depot->name])
+                ->all(),
             'inboxCount' => PhotoInboxItem::query()->count(),
         ]);
     }

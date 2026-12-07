@@ -11,11 +11,17 @@ import {
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import DestinationPicker from '@/components/destination-picker';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { useOperationsOverview } from '@/hooks/use-operations-overview';
 import { formatWeight } from '@/lib/format-weight';
 import { postJson } from '@/lib/http';
+import {
+    loadMyDestinations,
+    parseDestinations,
+    saveMyDestinations,
+} from '@/lib/my-destinations';
 import { cn } from '@/lib/utils';
 import type {
     OperationsFilters,
@@ -273,7 +279,12 @@ export default function AdminOperations({
     filters: OperationsFilters;
     depots: OverviewDepot[];
 }) {
-    const [filters, setFilters] = useState(initialFilters);
+    // A link that names places wins; otherwise this computer's own places.
+    const [filters, setFilters] = useState(() => ({
+        ...initialFilters,
+        destination:
+            initialFilters.destination || loadMyDestinations().join(','),
+    }));
     const { summary, refresh } = useOperationsOverview(initial, filters);
     const [resolvingId, setResolvingId] = useState<string | null>(null);
     const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -361,28 +372,17 @@ export default function AdminOperations({
                         ))}
                     </select>
                 </label>
-                <label className="text-sm">
-                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        Going to
-                    </span>
-                    <select
-                        value={filters.destination}
-                        onChange={(event) =>
-                            setFilters({
-                                ...filters,
-                                destination: event.target.value,
-                            })
-                        }
-                        className="h-10 rounded-md border bg-background px-3"
-                    >
-                        <option value="">Anywhere</option>
-                        {depots.map((depot) => (
-                            <option key={depot.code} value={depot.code}>
-                                {depot.code} · {depot.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                <DestinationPicker
+                    depots={depots}
+                    chosen={parseDestinations(filters.destination)}
+                    onChange={(codes) => {
+                        saveMyDestinations(codes);
+                        setFilters({
+                            ...filters,
+                            destination: codes.join(','),
+                        });
+                    }}
+                />
                 <label className="text-sm">
                     <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                         From day

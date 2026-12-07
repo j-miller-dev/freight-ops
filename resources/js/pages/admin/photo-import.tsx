@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { ScanText, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import DestinationPicker from '@/components/destination-picker';
 import PageHeader from '@/components/page-header';
 import ImportSettings from '@/components/photos/import-settings';
 import PhotoDropZone from '@/components/photos/photo-drop-zone';
@@ -10,6 +11,11 @@ import SaveOutcomes from '@/components/photos/save-outcomes';
 import type { Outcome } from '@/components/photos/save-outcomes';
 import { Button } from '@/components/ui/button';
 import { HttpError, deleteJson, getJson, postForm } from '@/lib/http';
+import {
+    goesTo,
+    loadMyDestinations,
+    saveMyDestinations,
+} from '@/lib/my-destinations';
 import {
     breaksFromNumberPhotos,
     groupShots,
@@ -29,6 +35,7 @@ import type {
 type Props = {
     date: string;
     manifests: ImportManifest[];
+    depots: { code: string; name: string }[];
     // Photos the depot's photo helper has sent that wait for a trailer.
     inboxCount: number;
 };
@@ -45,15 +52,39 @@ const UPLOADS_AT_ONCE = 3;
 // Drop a whole camera card of photos. They sort into trailers by when they
 // were taken and, if asked, by the plate in the photo; a person checks the
 // result and saves. Nothing is uploaded until Save.
-export default function PhotoImport({ date, manifests, inboxCount }: Props) {
+export default function PhotoImport({
+    date,
+    manifests: allManifests,
+    depots,
+    inboxCount,
+}: Props) {
+    // Only this hut's trailers are matched and offered.
+    const [myDestinations, setMyDestinations] = useState(loadMyDestinations);
+    const manifests = useMemo(
+        () =>
+            allManifests.filter((manifest) =>
+                goesTo(manifest.destinations, myDestinations),
+            ),
+        [allManifests, myDestinations],
+    );
     const [items, setItems] = useState<ImportItem[]>([]);
     const [gap, setGap] = useState(10);
     const [breaks, setBreaks] = useState<ReadonlySet<string>>(new Set());
     const [joins, setJoins] = useState<ReadonlySet<string>>(new Set());
     const [choice, setChoice] = useState<Record<string, string>>({});
-    const [suggestions, setSuggestions] = useState<
+    const [allSuggestions, setSuggestions] = useState<
         Record<string, PlateSuggestion>
     >({});
+    // A number read before the places were narrowed no longer counts.
+    const suggestions = useMemo(() => {
+        const mine = new Set(manifests.map((manifest) => manifest.id));
+
+        return Object.fromEntries(
+            Object.entries(allSuggestions).filter(([, suggestion]) =>
+                mine.has(suggestion.manifestId),
+            ),
+        );
+    }, [allSuggestions, manifests]);
     const [reading, setReading] = useState<{
         done: number;
         total: number;
@@ -116,7 +147,14 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
     }
 
     function manifestFor(group: ImportItem[]): string {
-        return choice[group[0].id] ?? suggestionFor(group)?.manifestId ?? '';
+        const picked = choice[group[0].id];
+
+        // A hand pick that the filter now hides is not saved unseen.
+        if (picked && manifests.some((manifest) => manifest.id === picked)) {
+            return picked;
+        }
+
+        return picked === '' ? '' : (suggestionFor(group)?.manifestId ?? '');
     }
 
     const assigned = groups.filter((group) => manifestFor(group) !== '');
@@ -446,7 +484,7 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
             {
                 preserveState: true,
                 preserveScroll: true,
-                only: ['date', 'manifests'],
+                only: ['date', 'manifests', 'depots'],
             },
         );
     }
@@ -462,6 +500,18 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
                 subtitle="Drop a camera card's photos. They sort into trailers; check them and save."
                 backHref="/dashboard"
             />
+
+            <div className="mb-4">
+                <DestinationPicker
+                    depots={depots}
+                    chosen={myDestinations}
+                    disabled={locked}
+                    onChange={(codes) => {
+                        saveMyDestinations(codes);
+                        setMyDestinations(codes);
+                    }}
+                />
+            </div>
 
             <ImportSettings
                 date={date}
@@ -485,7 +535,7 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
             />
 
             {outcomes && (
-                <SaveOutcomes outcomes={outcomes} manifests={manifests} />
+                <SaveOutcomes outcomes={outcomes} manifests={allManifests} />
             )}
 
             {items.length > 0 && (

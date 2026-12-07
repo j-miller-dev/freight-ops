@@ -6,6 +6,8 @@ export type ImportManifest = {
     // Every number this trailer might be photographed with: plate, name, fleet number.
     identifiers: string[];
     destination: string | null;
+    // Every place it drops at, for filtering to one hut's trailers.
+    destinations: string[];
     trailer_type: string;
     photo_count: number;
 };
