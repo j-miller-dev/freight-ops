@@ -79,6 +79,12 @@ export default function LoadingDepot({ destination }: Props) {
 
                 const json = await response.json();
                 setManifests(json.data);
+
+                // The tile showed because of a trailer still open from
+                // yesterday: show it rather than an empty list.
+                if (json.data.length === 0 && !includeYesterday) {
+                    setIncludeYesterday(true);
+                }
             } catch (fetchError) {
                 if ((fetchError as Error).name !== 'AbortError') {
                     setError(

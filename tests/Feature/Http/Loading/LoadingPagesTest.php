@@ -55,14 +55,15 @@ it('renders the scan page with the manifest and its primary destination', functi
             ->where('loader.id', $user->getKey()));
 });
 
-it('only offers places that have an open trailer today', function () {
+it('offers places that have an open trailer from today or yesterday, not older', function () {
     $this->travelTo('2026-12-07 01:00:00'); // midday Monday at the depot
     $today = Depot::factory()->create();
     $closed = Depot::factory()->create();
     $yesterday = Depot::factory()->create();
+    $stale = Depot::factory()->create();
     Depot::factory()->create();
 
-    foreach ([[$today, 'open', '2026-12-07'], [$closed, 'closed', '2026-12-07'], [$yesterday, 'open', '2026-12-06']] as [$depot, $status, $date]) {
+    foreach ([[$today, 'open', '2026-12-07'], [$closed, 'closed', '2026-12-07'], [$yesterday, 'open', '2026-12-06'], [$stale, 'open', '2026-12-05']] as [$depot, $status, $date]) {
         Manifest::factory()->create(['status' => $status, 'service_date' => $date])
             ->destinations()->attach($depot, ['is_primary' => true]);
     }
@@ -70,6 +71,7 @@ it('only offers places that have an open trailer today', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('loading.index'))
         ->assertInertia(fn (Assert $page) => $page
-            ->has('destinations', 1)
-            ->where('destinations.0.id', $today->getKey()));
+            ->has('destinations', 2)
+            ->where('destinations', fn ($destinations) => collect($destinations)->pluck('id')->sort()->values()->all()
+                === collect([$today->getKey(), $yesterday->getKey()])->sort()->values()->all()));
 });
