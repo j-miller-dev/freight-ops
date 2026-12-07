@@ -112,7 +112,7 @@ export default function SignaturePad({ onChange }: Props) {
                     ref={canvasRef}
                     width={600}
                     height={160}
-                    className="h-32 w-full touch-none"
+                    className="h-28 w-full touch-none"
                     onPointerDown={start}
                     onPointerMove={move}
                     onPointerUp={finish}

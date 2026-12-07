@@ -195,7 +195,7 @@ export default function LoadingChecklistDialog({
                 onOpenChange(next);
             }}
         >
-            <DialogContent className="h-[96dvh] max-h-[96dvh] w-[98vw] max-w-[98vw] overflow-y-auto sm:max-w-[98vw] lg:max-w-6xl">
+            <DialogContent className="h-[96dvh] max-h-[96dvh] content-start gap-2 w-[98vw] max-w-[98vw] overflow-y-auto sm:max-w-[98vw] lg:max-w-6xl">
                 <DialogHeader>
                     <DialogTitle className="text-xl">
                         Load restraint checklist
@@ -268,8 +268,8 @@ export default function LoadingChecklistDialog({
                         </DialogFooter>
                     </div>
                 ) : (
-                    <div className="space-y-5">
-                        <div className="lg:columns-2 lg:gap-x-6">
+                    <div className="space-y-2">
+                        <div className="lg:columns-3 lg:gap-x-3">
                             {groups.map((group) => (
                                 <div
                                     key={group.key}
@@ -397,33 +397,35 @@ export default function LoadingChecklistDialog({
                                         disabled={submitting}
                                         className="h-11 rounded-xl"
                                     />
+
+                                    <DialogFooter>
+                                        {submitted && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                onClick={() =>
+                                                    setEditing(false)
+                                                }
+                                                disabled={submitting}
+                                            >
+                                                Back
+                                            </Button>
+                                        )}
+                                        <Button
+                                            type="button"
+                                            onClick={() => void submit()}
+                                            disabled={submitting}
+                                        >
+                                            {submitting
+                                                ? 'Submitting…'
+                                                : 'Submit checklist'}
+                                        </Button>
+                                    </DialogFooter>
                                 </div>
 
                                 <SignaturePad onChange={setSignature} />
                             </div>
                         </div>
-
-                        <DialogFooter>
-                            {submitted && (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => setEditing(false)}
-                                    disabled={submitting}
-                                >
-                                    Back
-                                </Button>
-                            )}
-                            <Button
-                                type="button"
-                                onClick={() => void submit()}
-                                disabled={submitting}
-                            >
-                                {submitting
-                                    ? 'Submitting…'
-                                    : 'Submit checklist'}
-                            </Button>
-                        </DialogFooter>
                     </div>
                 )}
             </DialogContent>
