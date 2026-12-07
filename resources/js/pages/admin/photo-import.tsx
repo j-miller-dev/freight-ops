@@ -1,18 +1,13 @@
-import { Head, Link, router } from '@inertiajs/react';
-import {
-    CheckCircle2,
-    FolderOpen,
-    ImagePlus,
-    Inbox,
-    ScanText,
-    Trash2,
-    Upload,
-} from 'lucide-react';
+import { Head, router } from '@inertiajs/react';
+import { ScanText, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, DragEvent } from 'react';
 import { toast } from 'sonner';
 import PageHeader from '@/components/page-header';
+import ImportSettings from '@/components/photos/import-settings';
+import PhotoDropZone from '@/components/photos/photo-drop-zone';
 import PhotoGroupCard from '@/components/photos/photo-group-card';
+import SaveOutcomes from '@/components/photos/save-outcomes';
+import type { Outcome } from '@/components/photos/save-outcomes';
 import { Button } from '@/components/ui/button';
 import { HttpError, deleteJson, getJson, postForm } from '@/lib/http';
 import {
@@ -21,6 +16,7 @@ import {
     mergeAdjacentGroups,
     sortShots,
 } from '@/lib/photo-grouping';
+import { bestSuggestion, endsOfRuns } from '@/lib/photo-import-picks';
 import { readPhotoTime } from '@/lib/read-photo-time';
 import { createPlateReader } from '@/lib/read-plate-text';
 import { bestRegoMatch } from '@/lib/rego-match';
@@ -44,57 +40,6 @@ type InboxEntry = {
     url: string;
 };
 
-/** The strongest number read among a group's photos. */
-function bestSuggestion(
-    ids: string[],
-    suggestions: Record<string, PlateSuggestion>,
-): PlateSuggestion | null {
-    let best: PlateSuggestion | null = null;
-
-    for (const id of ids) {
-        const found = suggestions[id];
-
-        if (found && (best === null || found.score > best.score)) {
-            best = found;
-        }
-    }
-
-    return best;
-}
-
-/** The first and last few photos of each time-based run. */
-function endsOfRuns(items: ImportItem[], gap: number): ImportItem[] {
-    const byId = new Map(items.map((item) => [item.id, item]));
-    const runs = groupShots(
-        sortShots(
-            items.map((item) => ({
-                id: item.id,
-                takenAt: item.takenAt,
-                name: item.file.name,
-            })),
-        ),
-        gap,
-    );
-    const picked = new Set<string>();
-
-    for (const run of runs) {
-        for (const shot of [
-            ...run.slice(0, ENDS_LOOKED_AT),
-            ...run.slice(-ENDS_LOOKED_AT),
-        ]) {
-            picked.add(shot.id);
-        }
-    }
-
-    return [...picked].map((id) => byId.get(id) as ImportItem);
-}
-
-type Outcome = { added: number; duplicate: number; failed: number };
-
-const GAPS = [5, 10, 15, 30];
-// In the quick read, only the photos at the ends of each run are looked at:
-// the number photo is shot first or last.
-const ENDS_LOOKED_AT = 2;
 const UPLOADS_AT_ONCE = 3;
 
 // Drop a whole camera card of photos. They sort into trailers by when they
@@ -121,10 +66,7 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
     const [outcomes, setOutcomes] = useState<Record<string, Outcome> | null>(
         null,
     );
-    const [dragging, setDragging] = useState(false);
     const urlList = useRef<string[]>([]);
-    const fileInput = useRef<HTMLInputElement>(null);
-    const folderInput = useRef<HTMLInputElement>(null);
     const [loadingInbox, setLoadingInbox] = useState(false);
 
     useEffect(() => {
@@ -238,11 +180,6 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
         void readPlates(added);
     }
 
-    function onPick(event: ChangeEvent<HTMLInputElement>) {
-        void addFiles(Array.from(event.target.files ?? []));
-        event.target.value = '';
-    }
-
     // Everything the depot helper has sent: fetched as ordinary files, so they
     // are read and sorted exactly like photos dropped here.
     async function loadInbox() {
@@ -290,12 +227,6 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
                 () => undefined,
             );
         }
-    }
-
-    function onDrop(event: DragEvent<HTMLElement>) {
-        event.preventDefault();
-        setDragging(false);
-        void addFiles(Array.from(event.dataTransfer.files));
     }
 
     function patchItem(id: string, patch: Partial<ImportItem>) {
@@ -532,173 +463,29 @@ export default function PhotoImport({ date, manifests, inboxCount }: Props) {
                 backHref="/dashboard"
             />
 
-            <div className="mb-4 flex flex-wrap items-end gap-3">
-                <label className="text-sm">
-                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        Trailers for
-                    </span>
-                    <input
-                        type="date"
-                        value={date}
-                        onChange={(event) => changeDate(event.target.value)}
-                        disabled={locked}
-                        className="h-10 rounded-md border bg-background px-3"
-                    />
-                </label>
-                <label className="text-sm">
-                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        New trailer after a pause of
-                    </span>
-                    <select
-                        value={gap}
-                        onChange={(event) => setGap(Number(event.target.value))}
-                        disabled={locked}
-                        className="h-10 rounded-md border bg-background px-3"
-                    >
-                        {GAPS.map((minutes) => (
-                            <option key={minutes} value={minutes}>
-                                {minutes} minutes
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label className="text-sm">
-                    <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        Number photo is taken
-                    </span>
-                    <select
-                        value={numberPosition}
-                        onChange={(event) =>
-                            setNumberPosition(
-                                event.target.value === 'last'
-                                    ? 'last'
-                                    : 'first',
-                            )
-                        }
-                        disabled={locked}
-                        className="h-10 rounded-md border bg-background px-3"
-                    >
-                        <option value="first">First on each trailer</option>
-                        <option value="last">Last on each trailer</option>
-                    </select>
-                </label>
-                <label className="flex items-center gap-2 pb-2 text-sm">
-                    <input
-                        type="checkbox"
-                        checked={thorough}
-                        onChange={(event) => setThorough(event.target.checked)}
-                        disabled={locked}
-                    />
-                    Look at every photo (slower)
-                </label>
-                <p className="pb-2 text-sm text-muted-foreground">
-                    {manifests.length}{' '}
-                    {manifests.length === 1 ? 'trailer' : 'trailers'} on this
-                    day
-                </p>
-            </div>
+            <ImportSettings
+                date={date}
+                gap={gap}
+                numberPosition={numberPosition}
+                thorough={thorough}
+                trailerCount={manifests.length}
+                locked={locked}
+                onDate={changeDate}
+                onGap={setGap}
+                onNumberPosition={setNumberPosition}
+                onThorough={setThorough}
+            />
 
-            <div
-                onDragOver={(event) => {
-                    event.preventDefault();
-                    setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-                className={
-                    'mb-6 flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed p-8 text-center transition ' +
-                    (dragging ? 'border-primary bg-primary/5' : 'bg-card')
-                }
-            >
-                <ImagePlus className="size-10 text-muted-foreground" />
-                <p className="font-medium">Drop photos here</p>
-                <p className="max-w-md text-sm text-muted-foreground">
-                    Or choose them: open the card's photo folder and select all
-                    (Ctrl+A). Nothing is uploaded until you press Save.
-                </p>
-                <input
-                    ref={fileInput}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={onPick}
-                />
-                <input
-                    ref={folderInput}
-                    type="file"
-                    multiple
-                    className="hidden"
-                    onChange={onPick}
-                    // Not in React's types: lets the whole card or folder be chosen at once.
-                    {...{ webkitdirectory: '', directory: '' }}
-                />
-                <div className="flex flex-wrap justify-center gap-2">
-                    <Button
-                        type="button"
-                        onClick={() => folderInput.current?.click()}
-                        disabled={locked}
-                    >
-                        <FolderOpen /> Choose the card or folder
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => fileInput.current?.click()}
-                        disabled={locked}
-                    >
-                        <ImagePlus /> Choose photos
-                    </Button>
-                    {inboxCount > 0 && (
-                        <Button
-                            type="button"
-                            variant="outline"
-                            onClick={() => void loadInbox()}
-                            disabled={locked || loadingInbox}
-                        >
-                            <Inbox />
-                            {loadingInbox
-                                ? 'Loading…'
-                                : `Load ${inboxCount} from the depot folder`}
-                        </Button>
-                    )}
-                </div>
-            </div>
+            <PhotoDropZone
+                inboxCount={inboxCount}
+                loadingInbox={loadingInbox}
+                locked={locked}
+                onFiles={(files) => void addFiles(files)}
+                onLoadInbox={() => void loadInbox()}
+            />
 
             {outcomes && (
-                <div className="mb-6 space-y-2" role="status">
-                    {Object.entries(outcomes).map(([id, outcome]) => {
-                        const manifest = manifests.find((m) => m.id === id);
-                        const total = outcome.added + outcome.duplicate;
-
-                        return (
-                            <p
-                                key={id}
-                                className={
-                                    'flex flex-wrap items-center gap-2 rounded-2xl px-4 py-3 font-medium ' +
-                                    (outcome.failed === 0
-                                        ? 'bg-success/10 text-success'
-                                        : 'bg-warning/15 text-warning-foreground')
-                                }
-                            >
-                                <CheckCircle2 className="size-5" />
-                                {total} {total === 1 ? 'photo' : 'photos'} added
-                                to the pack for{' '}
-                                {manifest?.label ?? 'the trailer'}
-                                {outcome.duplicate > 0 &&
-                                    ` (${outcome.duplicate} already there)`}
-                                {outcome.failed > 0 &&
-                                    `, ${outcome.failed} failed. Press Save again to retry.`}
-                                <Link
-                                    href={`/admin/manifests/${id}/paperwork`}
-                                    className="ml-auto text-sm underline"
-                                >
-                                    View the pack
-                                </Link>
-                            </p>
-                        );
-                    })}
-                </div>
+                <SaveOutcomes outcomes={outcomes} manifests={manifests} />
             )}
 
             {items.length > 0 && (
