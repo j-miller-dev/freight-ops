@@ -17,13 +17,13 @@ export default function PageHeader({
     actions,
 }: Props) {
     return (
-        <div className="mb-6 flex items-center gap-3">
+        <div className="mb-6 flex flex-wrap items-center gap-3 phone-land:mb-2 phone-land:flex-nowrap">
             {backHref && (
                 <Button
                     asChild
                     variant="outline"
                     size="icon"
-                    className="size-12 shrink-0 rounded-xl"
+                    className="size-12 shrink-0 rounded-xl phone-land:size-10"
                 >
                     <Link href={backHref} aria-label="Back">
                         <ChevronLeft className="size-6" />
@@ -31,8 +31,8 @@ export default function PageHeader({
                 </Button>
             )}
 
-            <div className="min-w-0 flex-1">
-                <h1 className="truncate text-2xl font-bold tracking-tight">
+            <div className="min-w-[10rem] flex-1">
+                <h1 className="truncate text-2xl font-bold tracking-tight phone-land:text-lg">
                     {title}
                 </h1>
                 {subtitle && (
@@ -42,7 +42,9 @@ export default function PageHeader({
                 )}
             </div>
 
-            {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+            {actions && (
+                <div className="ml-auto flex max-w-full gap-2">{actions}</div>
+            )}
         </div>
     );
 }

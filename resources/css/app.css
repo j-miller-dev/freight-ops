@@ -7,6 +7,11 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* A phone held sideways: wide but under 500px tall. A tablet (768px tall or
+   more) and the 1024x768 demo frame never match, so the tablet layout is
+   untouched. */
+@custom-variant phone-land (@media (orientation: landscape) and (max-height: 500px));
+
 @theme {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,

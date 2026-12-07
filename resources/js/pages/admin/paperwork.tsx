@@ -125,7 +125,7 @@ function PackPage({
         <section
             aria-label={title}
             className={cn(
-                'mx-auto max-w-4xl rounded-3xl border bg-card p-6 print:max-w-none print:rounded-none print:border-0 print:p-0',
+                'mx-auto max-w-4xl overflow-x-auto rounded-3xl border bg-card p-6 print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:p-0',
                 !first && 'print:break-before-page',
             )}
         >

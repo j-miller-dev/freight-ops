@@ -103,7 +103,7 @@ function KioskShell({ children }: { children: ReactNode }) {
 
     return (
         <div className="flex min-h-svh flex-col bg-background">
-            <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-card/90 px-4 backdrop-blur print:hidden">
+            <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b bg-card/90 px-4 backdrop-blur print:hidden phone-land:h-11">
                 <Link href={dashboard().url} aria-label="Home">
                     <Wordmark />
                 </Link>
@@ -139,7 +139,7 @@ function KioskShell({ children }: { children: ReactNode }) {
                 </div>
             </header>
 
-            <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28 print:p-0 print:pb-0">
+            <main className="mx-auto w-full max-w-5xl flex-1 p-4 pb-28 sm:p-6 sm:pb-28 print:p-0 print:pb-0 phone-land:p-2 phone-land:pb-2 phone-land:pl-[4.5rem]">
                 {children}
             </main>
 
@@ -158,9 +158,9 @@ function KioskShell({ children }: { children: ReactNode }) {
 
             <nav
                 aria-label="Primary"
-                className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden"
+                className="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur print:hidden phone-land:inset-x-auto phone-land:top-11 phone-land:left-0 phone-land:w-16 phone-land:border-t-0 phone-land:border-r phone-land:pb-0"
             >
-                <ul className="mx-auto flex max-w-xl">
+                <ul className="mx-auto flex max-w-xl phone-land:flex-col">
                     {footerItems.map((item) => {
                         const active = item.match.some((prefix) =>
                             path.startsWith(prefix),
@@ -172,7 +172,7 @@ function KioskShell({ children }: { children: ReactNode }) {
                                     href={item.href}
                                     aria-current={active ? 'page' : undefined}
                                     className={cn(
-                                        'flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors',
+                                        'flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors phone-land:h-14 phone-land:text-[10px]',
                                         active
                                             ? 'text-primary'
                                             : 'text-muted-foreground hover:text-foreground',

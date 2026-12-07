@@ -814,6 +814,7 @@ export default function AdminManifest({
                                 type="button"
                                 variant="outline"
                                 size="sm"
+                                className="h-auto max-w-full py-1.5 text-left whitespace-normal"
                                 disabled={sending}
                                 onClick={() => setMessage(text)}
                             >
