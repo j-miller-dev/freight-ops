@@ -76,11 +76,7 @@ class MoveDemoFreight
         $gone = [];
 
         foreach ($stale as $pallet) {
-            $destination = $pallet->consignment?->destinationDepot;
-
-            if (! $destination instanceof Depot) {
-                continue;
-            }
+            $destination = $pallet->consignment->destinationDepot;
 
             $manifest = $gone[$destination->getKey()] ??= $this->departedTrailer($yard['home'], $destination, $now, $day);
 

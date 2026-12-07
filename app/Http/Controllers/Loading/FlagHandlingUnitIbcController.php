@@ -6,6 +6,7 @@ use App\Actions\Loading\FlagHandlingUnitAsIbc;
 use App\Http\Controllers\Controller;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -16,7 +17,7 @@ class FlagHandlingUnitIbcController extends Controller
     {
         Gate::authorize('load', $manifest);
 
-        $newlyFlagged = $action->handle($manifest, $handlingUnit, $request->user());
+        $newlyFlagged = $action->handle($manifest, $handlingUnit, SignedIn::user($request));
 
         return response()->json([
             'data' => [

@@ -9,6 +9,7 @@ use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\WarningAcknowledgement;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\ManifestSegregation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -102,7 +103,7 @@ class UpdateManifestItemPositionController extends Controller
             $acknowledgement->warning_type = LoadWarningType::SegregationClash;
             $acknowledgement->handling_unit_id = $handlingUnit->getKey();
             $acknowledgement->manifest_id = $manifest->getKey();
-            $acknowledgement->acknowledged_by = $request->user()->getKey();
+            $acknowledgement->acknowledged_by = SignedIn::user($request)->getKey();
             $acknowledgement->client_event_id = (string) Str::uuid();
             $acknowledgement->acknowledged_at = now();
             $acknowledgement->metadata = [

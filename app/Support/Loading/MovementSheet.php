@@ -96,7 +96,7 @@ class MovementSheet
         $carrier = $trailer !== null && $trailer->owner === TrailerOwner::Contractor ? (string) $trailer->operator_name : '';
 
         $auto = [
-            'origin' => (string) $manifest->depot?->code,
+            'origin' => (string) $manifest->depot->code,
             'destination' => (string) ($destinations[0] ?? ''),
             'carrier' => $carrier,
             'driver' => (string) $manifest->driver_name,
@@ -117,7 +117,7 @@ class MovementSheet
 
         foreach ([1, 2, 3] as $load) {
             if (isset($destinations[$load - 1])) {
-                $auto["load{$load}_origin"] = (string) $manifest->depot?->code;
+                $auto["load{$load}_origin"] = (string) $manifest->depot->code;
                 $auto["load{$load}_destination"] = (string) $destinations[$load - 1];
             }
         }

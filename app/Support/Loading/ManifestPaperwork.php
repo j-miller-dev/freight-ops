@@ -24,7 +24,7 @@ class ManifestPaperwork
      *     closed: bool,
      *     ready: bool,
      *     documents: list<array{key: string, label: string, ready: bool, optional: bool, detail: string, href?: string}>,
-     *     sent: array{at: string, by: string|null}|null
+     *     sent: array{at: string|null, by: string|null}|null
      * }
      */
     public function for(Manifest $manifest): array

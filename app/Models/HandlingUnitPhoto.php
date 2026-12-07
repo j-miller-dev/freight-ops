@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonInterface|null $taken_at
  * @property string $source
  * @property string|null $sha256
+ * @property-read HandlingUnit $handlingUnit
  */
 class HandlingUnitPhoto extends Model
 {

@@ -10,6 +10,7 @@ use App\Models\Manifest;
 use App\Models\ManifestEquipment;
 use App\Models\User;
 use App\Notifications\ManifestLoadingFinished;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\ManifestEquipmentCounts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,7 +58,7 @@ class FinishManifestLoadingController extends Controller
             if ($firstTime) {
                 $locked->forceFill([
                     'loading_finished_at' => now(),
-                    'loading_finished_by' => $request->user()->getKey(),
+                    'loading_finished_by' => SignedIn::user($request)->getKey(),
                 ])->save();
             }
         });
@@ -69,12 +70,12 @@ class FinishManifestLoadingController extends Controller
         if ($firstTime) {
             $recipients = User::query()
                 ->whereIn('role', array_map(fn ($role) => $role->value, UserRole::trailerAlertRoles()))
-                ->whereKeyNot($request->user()->getKey())
+                ->whereKeyNot(SignedIn::user($request)->getKey())
                 ->get();
 
             Notification::send($recipients, new ManifestLoadingFinished(
                 $manifest->loadMissing('trailer'),
-                $request->user(),
+                SignedIn::user($request),
                 $manifest->manifestItems()->count(),
                 $equipment,
             ));

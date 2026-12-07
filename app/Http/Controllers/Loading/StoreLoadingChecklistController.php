@@ -9,6 +9,7 @@ use App\Http\Requests\Loading\StoreLoadingChecklistRequest;
 use App\Models\Manifest;
 use App\Models\User;
 use App\Notifications\LoadingChecklistFlagged;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\LoadingChecklistItems;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Notification;
@@ -21,7 +22,7 @@ class StoreLoadingChecklistController extends Controller
 
         $checklist = $action->handle(
             manifest: $manifest,
-            submittedBy: $request->user(),
+            submittedBy: SignedIn::user($request),
             exceptions: $exceptions,
             driverPresent: (bool) $request->validated('driver_present'),
             strapperName: $request->validated('strapper_name'),
@@ -31,7 +32,7 @@ class StoreLoadingChecklistController extends Controller
         if ($exceptions !== []) {
             $recipients = User::query()
                 ->whereIn('role', array_map(fn (UserRole $role): string => $role->value, UserRole::trailerAlertRoles()))
-                ->whereKeyNot($request->user()->getKey())
+                ->whereKeyNot(SignedIn::user($request)->getKey())
                 ->get();
 
             Notification::send($recipients, new LoadingChecklistFlagged(
@@ -42,7 +43,7 @@ class StoreLoadingChecklistController extends Controller
                     'label' => LoadingChecklistItems::labelFor($exception['key']) ?? $exception['key'],
                     'note' => $exception['note'],
                 ], $exceptions),
-                reportedBy: $request->user()->name,
+                reportedBy: SignedIn::user($request)->name,
             ));
         }
 

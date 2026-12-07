@@ -36,7 +36,7 @@ class ConsignmentSplit extends RuntimeException
         return $this->conflictingAssignments
             ->groupBy('manifest_id')
             ->map(fn (Collection $assignments): array => [
-                'manifest' => $assignments->first()->manifest,
+                'manifest' => $assignments->firstOrFail()->manifest,
                 'pallet_count' => $assignments->count(),
             ]);
     }

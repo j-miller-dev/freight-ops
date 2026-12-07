@@ -41,8 +41,8 @@ class MovementSummary
         return [
             'manifest_number' => $manifest->manifest_number,
             'service_date' => $manifest->service_date->toDateString(),
-            'origin_code' => $manifest->depot?->code,
-            'origin_name' => $manifest->depot?->name,
+            'origin_code' => $manifest->depot->code,
+            'origin_name' => $manifest->depot->name,
             'destination_code' => $destination?->code,
             'destination_name' => $destination?->name,
             'trailer_label' => $this->paths->labelFor($manifest),

@@ -42,7 +42,7 @@ class LabelSearch
             'connote_number' => $consignment->connote_number,
             'sender_name' => $consignment->sender_name,
             'receiver_name' => $consignment->receiver_name,
-            'destination_code' => $consignment->destinationDepot?->code,
+            'destination_code' => $consignment->destinationDepot->code,
             'item_count' => $consignment->item_count,
             'pieces' => $pieces,
         ];

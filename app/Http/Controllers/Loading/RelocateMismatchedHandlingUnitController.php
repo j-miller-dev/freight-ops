@@ -11,6 +11,7 @@ use App\Http\Requests\Loading\RelocateMismatchedHandlingUnitRequest;
 use App\Models\HandlingUnit;
 use App\Models\Location;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -36,7 +37,7 @@ class RelocateMismatchedHandlingUnitController extends Controller
         $moved = $action->handle(
             handlingUnit: $handlingUnit,
             destination: $destination,
-            actor: $request->user(),
+            actor: SignedIn::user($request),
             reason: "Declined for {$manifest->manifest_number}: destination mismatch",
             clientEventId: $request->validated('client_event_id'),
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),

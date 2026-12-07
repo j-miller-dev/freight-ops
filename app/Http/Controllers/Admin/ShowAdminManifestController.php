@@ -88,7 +88,7 @@ class ShowAdminManifestController extends Controller
                 'service_date' => $manifest->service_date->toDateString(),
                 'status' => $manifest->status,
                 'departs_at' => $manifest->departs_at?->toISOString(),
-                'origin' => $manifest->depot?->code,
+                'origin' => $manifest->depot->code,
                 'destination' => $destination?->code,
                 'destination_name' => $destination?->name,
                 'trailer_type' => $manifest->trailer_type->label(),

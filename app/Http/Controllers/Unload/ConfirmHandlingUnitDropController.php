@@ -7,6 +7,7 @@ use App\Exceptions\Unload\DirectionChanged;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Unload\ConfirmHandlingUnitDropRequest;
 use App\Models\HandlingUnit;
+use App\Support\Auth\SignedIn;
 use App\Support\Unload\BayDirector;
 use App\Support\Unload\DirectionPayload;
 use Carbon\CarbonImmutable;
@@ -39,7 +40,7 @@ class ConfirmHandlingUnitDropController extends Controller
         $moved = $action->handle(
             handlingUnit: $handlingUnit,
             direction: $direction,
-            runner: $request->user(),
+            runner: SignedIn::user($request),
             clientEventId: $request->validated('client_event_id'),
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),
         );

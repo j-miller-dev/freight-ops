@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\SendManifestPaperwork;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\ManifestPaperwork;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class SendManifestPaperworkController extends Controller
             ]], 409);
         }
 
-        $action->handle($manifest, $request->user());
+        $action->handle($manifest, SignedIn::user($request));
 
         return response()->json(['data' => $paperwork->for($manifest->refresh())]);
     }

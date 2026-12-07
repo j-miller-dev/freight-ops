@@ -10,6 +10,7 @@ use App\Http\Requests\Loading\LoadHandlingUnitRequest;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\MustTravel;
+use App\Support\Auth\SignedIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -33,7 +34,7 @@ class LoadHandlingUnitController extends Controller
         $manifestItem = $action->handle(
             manifest: $manifest,
             handlingUnit: $handlingUnit,
-            loader: $request->user(),
+            loader: SignedIn::user($request),
             clientEventId: $request->validated('client_event_id'),
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),
             acknowledgedWarnings: $request->acknowledgedWarnings(),
@@ -43,12 +44,12 @@ class LoadHandlingUnitController extends Controller
         // of the clash; the action itself re-checks the manifest's current
         // state and dedupes, so a retried scan never double-alerts.
         if ($handlingUnit->is_food || in_array($handlingUnit->dg_class, AlertFoodNearDangerousGoods::CLASHING_DG_CLASSES, true)) {
-            $foodDgAlert->handle($manifest, $request->user());
+            $foodDgAlert->handle($manifest, SignedIn::user($request));
         }
 
         // A DG pallet that already has its quantity declared can tip the trailer over.
         if ($handlingUnit->dg_class !== null) {
-            $dgThresholdAlert->handle($manifest, $request->user());
+            $dgThresholdAlert->handle($manifest, SignedIn::user($request));
         }
 
         $destinationIds = $manifest->destinations()->pluck('depots.id');
@@ -79,8 +80,8 @@ class LoadHandlingUnitController extends Controller
                 'held_back_reason' => $handlingUnit->consignment->held_back_reason,
                 'loaded_at' => $manifestItem->loaded_at?->toISOString(),
                 'loader' => [
-                    'id' => $request->user()->getKey(),
-                    'name' => $request->user()->name,
+                    'id' => SignedIn::user($request)->getKey(),
+                    'name' => SignedIn::user($request)->name,
                 ],
                 'progress' => [
                     'loaded_count' => $loadedCount,
