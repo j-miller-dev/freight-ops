@@ -11,7 +11,7 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    level: 8
 
     # The baseline was generated in an environment whose Larastan run
     # resolved one generic key type as `(int|string)` where CI's run

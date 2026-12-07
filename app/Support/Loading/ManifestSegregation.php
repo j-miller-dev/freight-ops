@@ -18,7 +18,7 @@ class ManifestSegregation
 {
     /**
      * @return array{
-     *     units: list<array{unit: int, name: string, categories: list<array{key: string, label: string, source: string}>}>,
+     *     units: list<array{unit: int, name: string, categories: list<array{key: string, label: string, source: string|null}>}>,
      *     issues: list<array{a: string, b: string, a_label: string, b_label: string, status: string, units: list<int>, unit_names: list<string>, reason: string|null}>,
      * }
      */

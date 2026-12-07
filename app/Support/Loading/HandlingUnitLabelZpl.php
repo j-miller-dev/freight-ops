@@ -23,7 +23,7 @@ class HandlingUnitLabelZpl
     public function build(HandlingUnit $handlingUnit, User $reprintedBy, CarbonInterface $reprintedAt): string
     {
         $consignment = $handlingUnit->consignment;
-        $destinationCode = $consignment?->destinationDepot?->code;
+        $destinationCode = $consignment->destinationDepot->code;
 
         $y = 40;
         $lines = ['^XA', '^CI28', '^PW812', '^LL1218'];
@@ -33,20 +33,18 @@ class HandlingUnitLabelZpl
         $lines[] = sprintf('^FO40,%d^GB732,4,4^FS', $y);
         $y += 30;
 
-        if ($consignment?->sender_name !== null) {
+        if ($consignment->sender_name !== null) {
             $lines[] = $this->text(40, $y, 40, $consignment->sender_name);
             $y += 55;
         }
 
-        if ($consignment?->receiver_name !== null) {
+        if ($consignment->receiver_name !== null) {
             $lines[] = $this->text(40, $y, 40, $consignment->receiver_name);
             $y += 55;
         }
 
-        if ($destinationCode !== null) {
-            $lines[] = $this->text(40, $y, 90, $destinationCode);
-            $y += 110;
-        }
+        $lines[] = $this->text(40, $y, 90, $destinationCode);
+        $y += 110;
 
         $lines[] = $this->text(40, $y, 70, 'Connote: '.$consignment->connote_number);
         $y += 85;

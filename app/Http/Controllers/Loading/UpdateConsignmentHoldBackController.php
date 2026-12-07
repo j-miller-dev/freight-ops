@@ -6,6 +6,7 @@ use App\Actions\Loading\SetConsignmentHoldBack;
 use App\Http\Controllers\Controller;
 use App\Models\Consignment;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class UpdateConsignmentHoldBackController extends Controller
 
         $consignment = $action->handle(
             consignment: $consignment,
-            actor: $request->user(),
+            actor: SignedIn::user($request),
             heldBack: $validated['held_back'],
             reason: $validated['reason'] ?? null,
             occurredAt: CarbonImmutable::now(),

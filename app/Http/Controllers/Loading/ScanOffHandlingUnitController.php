@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Loading\ScanOffHandlingUnitRequest;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,7 @@ class ScanOffHandlingUnitController extends Controller
         $handlingUnit = $action->handle(
             manifest: $manifest,
             handlingUnit: $handlingUnit,
-            actor: $request->user(),
+            actor: SignedIn::user($request),
             clientEventId: $request->validated('client_event_id'),
             occurredAt: CarbonImmutable::parse($request->validated('occurred_at')),
         );

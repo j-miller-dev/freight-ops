@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
+ * @property-read Depot $depot
  * @property TrailerType $trailer_type
  * @property CarbonInterface $service_date
  * @property CarbonInterface|null $departs_at

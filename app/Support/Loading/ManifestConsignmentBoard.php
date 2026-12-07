@@ -188,7 +188,7 @@ class ManifestConsignmentBoard
             // that the depot has no record of it.
             [$state, $label] = match (true) {
                 $item !== null && $item->manifest_id === $manifest->getKey() => ['this_trailer', 'On this trailer'],
-                $item !== null => ['other_trailer', 'On '.$item->manifest?->manifest_number],
+                $item !== null => ['other_trailer', 'On '.$item->manifest->manifest_number],
                 $bay !== null && $unit->current_location_id === $bay->getKey() => ['in_bay', 'In the '.$bay->code.' bay'],
                 $unit->currentLocation !== null => ['elsewhere', 'Arrived, in '.$unit->currentLocation->code],
                 $unit->current_status->value === 'received' => ['elsewhere', 'Arrived, not in bay'],

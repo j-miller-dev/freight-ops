@@ -7,6 +7,7 @@ use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\ManifestPresence;
 use App\Notifications\ManifestBroadcast;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\ManifestSegregation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class ManifestPresenceController extends Controller
     {
         Gate::authorize('load', $manifest);
 
-        $me = $request->user();
+        $me = SignedIn::user($request);
         $now = now();
 
         ManifestPresence::query()->upsert(

@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\PhotoRequest;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -30,7 +31,7 @@ class StorePhotoRequestController extends Controller
             Gate::authorize('load', $manifest);
 
             $section = isset($validated['section']) ? TrailerPhotoSection::from($validated['section']) : null;
-            $made = $create->forManifest($manifest, $section, $request->user());
+            $made = $create->forManifest($manifest, $section, SignedIn::user($request));
         } else {
             $unit = HandlingUnit::query()->where('barcode', $validated['barcode'])->first();
 
@@ -41,7 +42,7 @@ class StorePhotoRequestController extends Controller
                 ]], 404);
             }
 
-            $made = $create->forHandlingUnit($unit, $request->user());
+            $made = $create->forHandlingUnit($unit, SignedIn::user($request));
         }
 
         return response()->json(['data' => [

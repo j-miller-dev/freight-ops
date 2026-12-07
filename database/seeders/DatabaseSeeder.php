@@ -112,7 +112,7 @@ class DatabaseSeeder extends Seeder
 
         $clientEventId = sprintf(
             '00000000-0000-4000-8000-%012s',
-            dechex(crc32($eventKey)),
+            dechex(crc32($eventKey ?? $pallet->getKey())),
         );
         $assignment = ManifestItem::query()->updateOrCreate(
             ['handling_unit_id' => $pallet->getKey()],

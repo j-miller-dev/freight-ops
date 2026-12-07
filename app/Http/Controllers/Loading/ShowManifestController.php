@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Loading;
 use App\Enums\TrailerType;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\LoadCategories;
 use App\Support\Loading\ManifestConsignmentBoard;
 use App\Support\Loading\ManifestEquipmentCounts;
@@ -30,7 +31,7 @@ class ShowManifestController extends Controller
             ->first(['depots.id', 'depots.code', 'depots.name']);
 
         return Inertia::render('loading/manifest', [
-            'loader' => $request->user()->only(['id', 'name']),
+            'loader' => SignedIn::user($request)->only(['id', 'name']),
             'manifest' => $manifest->only([
                 'id',
                 'manifest_number',

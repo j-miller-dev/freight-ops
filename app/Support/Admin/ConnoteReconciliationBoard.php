@@ -80,7 +80,7 @@ class ConnoteReconciliationBoard
             'found' => true,
             'sender_name' => $consignment->getAttribute('sender_name'),
             'receiver_name' => $consignment->getAttribute('receiver_name'),
-            'destination_code' => $consignment->destinationDepot?->code,
+            'destination_code' => $consignment->destinationDepot->code,
             'item_count' => $consignment->item_count,
             'overall_status' => $this->overallStatus($counts, $consignment->item_count),
             'pieces' => $pieces,

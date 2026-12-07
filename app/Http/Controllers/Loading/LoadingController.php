@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Loading;
 
 use App\Http\Controllers\Controller;
 use App\Models\Depot;
+use App\Support\Auth\SignedIn;
 use App\Support\FreightDay;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class LoadingController extends Controller
     public function __invoke(Request $request): Response
     {
         return Inertia::render('loading/index', [
-            'loader' => $request->user()->only(['id', 'name']),
+            'loader' => SignedIn::user($request)->only(['id', 'name']),
             // Only places with an open trailer today, with how many and when the next one leaves.
             'destinations' => Depot::query()
                 ->where('is_active', true)

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\CustomerFlagLevel;
 use App\Http\Controllers\Controller;
 use App\Models\CustomerFlag;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -34,7 +35,7 @@ class StoreCustomerFlagController extends Controller
         $flag->can_wait_days = $level === CustomerFlagLevel::CanWait ? ($validated['can_wait_days'] ?? 2) : null;
         $flag->overdue_after_hours = $validated['overdue_after_hours'] ?? null;
         $flag->note = isset($validated['note']) && trim($validated['note']) !== '' ? trim($validated['note']) : null;
-        $flag->updated_by = $request->user()->getKey();
+        $flag->updated_by = SignedIn::user($request)->getKey();
         $flag->save();
 
         return back()->with('status', "{$name} is now {$level->label()}.");

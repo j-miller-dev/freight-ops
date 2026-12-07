@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property EventType $event_type
  * @property CarbonInterface $occurred_at
  * @property array<string, mixed>|null $metadata
+ * @property-read User $actor
  */
 class OperationalEvent extends Model
 {

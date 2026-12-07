@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
  * @property bool $is_food
  * @property CarbonInterface|null $ibc_flagged_at
  * @property int|null $dg_quantity_kg
+ * @property-read Consignment $consignment
  */
 class HandlingUnit extends Model
 {

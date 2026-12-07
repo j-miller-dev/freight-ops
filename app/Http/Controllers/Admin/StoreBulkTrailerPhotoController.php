@@ -7,6 +7,7 @@ use App\Enums\TrailerPhotoSection;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
 use App\Models\TrailerPhoto;
+use App\Support\Auth\SignedIn;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class StoreBulkTrailerPhotoController extends Controller
 
         $photo = $existing ?? $action->handle(
             $manifest,
-            $request->user(),
+            SignedIn::user($request),
             $file,
             isset($validated['section']) ? TrailerPhotoSection::from($validated['section']) : null,
             // Stored in the app's timezone, so a time sent with any offset reads back as the same moment.

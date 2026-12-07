@@ -10,6 +10,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
+/**
+ * @property-read Depot $destinationDepot
+ */
 class Consignment extends Model
 {
     /** @use HasFactory<ConsignmentFactory> */

@@ -6,6 +6,7 @@ use App\Exceptions\Loading\ManifestNotOpen;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
 use App\Models\ManifestUnitLabel;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\LoadCategories;
 use App\Support\Loading\ManifestSegregation;
 use Illuminate\Http\JsonResponse;
@@ -67,7 +68,7 @@ class UpdateManifestUnitLabelsController extends Controller
                 $label->manifest_id = $manifest->getKey();
                 $label->unit = $unit;
                 $label->category = $category;
-                $label->set_by = $request->user()->getKey();
+                $label->set_by = SignedIn::user($request)->getKey();
                 $label->save();
             }
         });

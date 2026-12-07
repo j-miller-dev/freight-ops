@@ -5,6 +5,7 @@ namespace App\Http\Controllers\MustTravel;
 use App\Http\Controllers\Controller;
 use App\Models\Consignment;
 use App\Models\MustTravel;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +43,7 @@ class StoreMustTravelsController extends Controller
         DB::transaction(function () use ($numbers, $validated, $request): void {
             foreach ($numbers as $number) {
                 $mustTravel = MustTravel::query()->firstOrNew(['connote_number' => $number]);
-                $mustTravel->added_by ??= $request->user()->getKey();
+                $mustTravel->added_by ??= SignedIn::user($request)->getKey();
                 $mustTravel->note = $validated['note'] ?? $mustTravel->note;
                 $mustTravel->save();
             }
