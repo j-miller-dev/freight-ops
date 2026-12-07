@@ -17,8 +17,8 @@ class LoadingController extends Controller
     public function __invoke(Request $request): Response
     {
         return Inertia::render('loading/index', [
-            'loader' => $request->user()->only(['id', 'name']),
-            // Only places with an open trailer today, with how many and when the next one leaves.
+            'loader' => SignedIn::user($request)->only(['id', 'name']),
+            // Only places with an open trailer from today or yesterday (one still being loaded overnight), with how many and when the next one leaves.
             'destinations' => Depot::query()
                 ->where('is_active', true)
                 // Freight is loaded for other depots, not the one it leaves from.
