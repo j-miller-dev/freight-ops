@@ -15,6 +15,6 @@ class ShowPhotoInboxFileController extends Controller
     {
         Gate::authorize('viewOperationsBoard');
 
-        return Storage::disk('local')->response($item->disk_path);
+        return Storage::disk(config('freight.photo_disk'))->response($item->disk_path);
     }
 }

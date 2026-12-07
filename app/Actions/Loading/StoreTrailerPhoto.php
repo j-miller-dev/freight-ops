@@ -31,7 +31,7 @@ class StoreTrailerPhoto
     ): TrailerPhoto {
         $folder = $this->paths->folderFor($manifest);
         $filename = Str::uuid().'.'.($file->extension() ?: 'jpg');
-        $diskPath = $file->storeAs($folder, $filename, 'local');
+        $diskPath = $file->storeAs($folder, $filename, config('freight.photo_disk'));
 
         if ($diskPath === false) {
             throw new RuntimeException('Could not save the trailer photo to disk.');

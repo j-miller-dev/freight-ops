@@ -17,7 +17,7 @@ class DestroyTrailerPhotoController extends Controller
 
         abort_unless($trailerPhoto->manifest_id === $manifest->getKey(), 404);
 
-        Storage::disk('local')->delete($trailerPhoto->disk_path);
+        Storage::disk(config('freight.photo_disk'))->delete($trailerPhoto->disk_path);
         $trailerPhoto->delete();
 
         return response()->json(['data' => ['deleted' => true]]);

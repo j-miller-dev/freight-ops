@@ -15,7 +15,7 @@ class DestroyPhotoInboxItemController extends Controller
     {
         Gate::authorize('viewOperationsBoard');
 
-        Storage::disk('local')->delete($item->disk_path);
+        Storage::disk(config('freight.photo_disk'))->delete($item->disk_path);
         $item->delete();
 
         return response()->json(['data' => ['deleted' => true]]);

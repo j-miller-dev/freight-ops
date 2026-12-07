@@ -53,6 +53,19 @@ return [
 
     'demo_data' => (bool) env('FREIGHT_DEMO_DATA', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Photo storage
+    |--------------------------------------------------------------------------
+    |
+    | The filesystem disk trailer, damage, fault and inbox photos are kept on.
+    | The default "local" disk is storage/app/private: on a container host that
+    | is erased on every deploy unless a persistent volume is mounted at
+    | /app/storage/app (Coolify: Storages, add a volume with that destination).
+    |
+    */
+    'photo_disk' => env('FREIGHT_PHOTO_DISK', 'local'),
+
     // How long freight may wait in the depot before it shows as overdue, by the
     // customer's flag. An admin can set a different time for one customer.
     'overdue_after_hours' => [

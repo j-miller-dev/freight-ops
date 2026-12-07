@@ -40,7 +40,7 @@ class StorePhotoDropController extends Controller
 
         $folder = 'photo-inbox/'.now()->format('Y/m/d');
         $filename = Str::uuid()->toString().'.'.($file->guessExtension() ?: 'jpg');
-        $diskPath = $file->storeAs($folder, $filename, 'local');
+        $diskPath = $file->storeAs($folder, $filename, config('freight.photo_disk'));
 
         if ($diskPath === false) {
             abort(500, 'Could not save the photo to disk.');

@@ -18,6 +18,6 @@ class ShowAdminTrailerPhotoController extends Controller
 
         abort_unless($trailerPhoto->manifest_id === $manifest->getKey(), 404);
 
-        return Storage::disk('local')->response($trailerPhoto->disk_path);
+        return Storage::disk(config('freight.photo_disk'))->response($trailerPhoto->disk_path);
     }
 }
