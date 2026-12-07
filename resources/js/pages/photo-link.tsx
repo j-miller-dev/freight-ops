@@ -11,6 +11,7 @@ import AlertError from '@/components/alert-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { HttpError, postForm, postJson } from '@/lib/http';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 import { cn } from '@/lib/utils';
 
 type Props = {
@@ -101,7 +102,7 @@ export default function PhotoLink({
                 }
 
                 const body = new FormData();
-                body.append('photo', file);
+                body.append('photo', await shrinkPhoto(file));
 
                 if (chosen) {
                     body.append('section', chosen);

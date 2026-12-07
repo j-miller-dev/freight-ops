@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { xsrfToken } from '@/lib/session';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 
 // Nine taps cover almost everything a loader finds wrong with a trailer - a
 // photo and a note are there for the rest, but neither is required to get an
@@ -74,7 +75,7 @@ export default function ReportTrailerFaultDialog({
             }
 
             if (photo) {
-                body.append('photo', photo);
+                body.append('photo', await shrinkPhoto(photo));
             }
 
             const token = xsrfToken();
