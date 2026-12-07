@@ -195,7 +195,7 @@ export default function LoadingChecklistDialog({
                 onOpenChange(next);
             }}
         >
-            <DialogContent className="h-[96dvh] max-h-[96dvh] content-start gap-2 w-[98vw] max-w-[98vw] overflow-y-auto sm:max-w-[98vw] lg:max-w-6xl">
+            <DialogContent className="h-[96dvh] max-h-[96dvh] w-[98vw] max-w-[98vw] content-start gap-2 overflow-y-auto sm:max-w-[98vw] lg:max-w-6xl">
                 <DialogHeader>
                     <DialogTitle className="text-xl">
                         Load restraint checklist
