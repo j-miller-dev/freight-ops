@@ -18,7 +18,7 @@ class LoadingController extends Controller
     {
         return Inertia::render('loading/index', [
             'loader' => SignedIn::user($request)->only(['id', 'name']),
-            // Only places with an open trailer today, with how many and when the next one leaves.
+            // Only places with an open trailer from today or yesterday (one still being loaded overnight), with how many and when the next one leaves.
             'destinations' => Depot::query()
                 ->where('is_active', true)
                 // Freight is loaded for other depots, not the one it leaves from.
@@ -27,7 +27,8 @@ class LoadingController extends Controller
                     DB::table('manifest_destinations')
                         ->join('manifests', 'manifests.id', '=', 'manifest_destinations.manifest_id')
                         ->where('manifests.status', 'open')
-                        ->whereDate('manifests.service_date', FreightDay::today())
+                        ->whereDate('manifests.service_date', '>=', FreightDay::today()->subDay())
+                        ->whereDate('manifests.service_date', '<=', FreightDay::today())
                         ->groupBy('manifest_destinations.destination_depot_id')
                         ->selectRaw('manifest_destinations.destination_depot_id as depot_id, count(*) as open_count, min(manifests.departs_at) as next_departs_at'),
                     'open_manifests',

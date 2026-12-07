@@ -214,7 +214,7 @@ export default function LoadingChecklistDialog({
                         <Spinner className="mx-auto size-6" />
                     </p>
                 ) : submitted && !editing ? (
-                    <div className="space-y-4">
+                    <div className="space-y-2">
                         <div className="rounded-2xl border bg-card p-4 text-sm">
                             <p className="font-semibold">
                                 Signed by {submitted.loader_name}
@@ -271,7 +271,10 @@ export default function LoadingChecklistDialog({
                     <div className="space-y-5">
                         <div className="lg:columns-2 lg:gap-x-6">
                             {groups.map((group) => (
-                                <div key={group.key} className="mb-3 space-y-1">
+                                <div
+                                    key={group.key}
+                                    className="mb-2 space-y-0.5"
+                                >
                                     <p className="break-after-avoid text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                         {group.label}
                                     </p>
@@ -284,7 +287,7 @@ export default function LoadingChecklistDialog({
                                         return (
                                             <div
                                                 key={item.key}
-                                                className="break-inside-avoid rounded-xl border bg-card px-3 py-1.5"
+                                                className="break-inside-avoid rounded-xl border bg-card px-3 py-0.5"
                                             >
                                                 <button
                                                     type="button"
@@ -350,46 +353,54 @@ export default function LoadingChecklistDialog({
                                 Sign-off
                             </p>
 
-                            <div className="flex gap-2">
-                                <Button
-                                    type="button"
-                                    variant={
-                                        driverPresent === true
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    className="flex-1"
-                                    disabled={submitting}
-                                    onClick={() => setDriverPresent(true)}
-                                >
-                                    Driver present
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant={
-                                        driverPresent === false
-                                            ? 'default'
-                                            : 'outline'
-                                    }
-                                    className="flex-1"
-                                    disabled={submitting}
-                                    onClick={() => setDriverPresent(false)}
-                                >
-                                    Driver not present
-                                </Button>
+                            <div className="grid gap-2 lg:grid-cols-2 lg:items-start lg:gap-4">
+                                <div className="space-y-1.5">
+                                    <div className="flex gap-2">
+                                        <Button
+                                            type="button"
+                                            variant={
+                                                driverPresent === true
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            className="flex-1"
+                                            disabled={submitting}
+                                            onClick={() =>
+                                                setDriverPresent(true)
+                                            }
+                                        >
+                                            Driver present
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant={
+                                                driverPresent === false
+                                                    ? 'default'
+                                                    : 'outline'
+                                            }
+                                            className="flex-1"
+                                            disabled={submitting}
+                                            onClick={() =>
+                                                setDriverPresent(false)
+                                            }
+                                        >
+                                            Driver not present
+                                        </Button>
+                                    </div>
+
+                                    <Input
+                                        value={strapperName}
+                                        onChange={(event) =>
+                                            setStrapperName(event.target.value)
+                                        }
+                                        placeholder="Strapper name (optional)"
+                                        disabled={submitting}
+                                        className="h-11 rounded-xl"
+                                    />
+                                </div>
+
+                                <SignaturePad onChange={setSignature} />
                             </div>
-
-                            <Input
-                                value={strapperName}
-                                onChange={(event) =>
-                                    setStrapperName(event.target.value)
-                                }
-                                placeholder="Strapper name (optional)"
-                                disabled={submitting}
-                                className="h-11 rounded-xl"
-                            />
-
-                            <SignaturePad onChange={setSignature} />
                         </div>
 
                         <DialogFooter>
