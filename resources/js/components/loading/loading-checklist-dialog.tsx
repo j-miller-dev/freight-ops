@@ -269,10 +269,10 @@ export default function LoadingChecklistDialog({
                     </div>
                 ) : (
                     <div className="space-y-5">
-                        <div className="grid gap-x-6 gap-y-5 lg:grid-cols-2">
+                        <div className="lg:columns-2 lg:gap-x-6">
                             {groups.map((group) => (
-                                <div key={group.key} className="space-y-1.5">
-                                    <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                                <div key={group.key} className="mb-3 space-y-1">
+                                    <p className="break-after-avoid text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                                         {group.label}
                                     </p>
                                     {group.items.map((item) => {
@@ -284,7 +284,7 @@ export default function LoadingChecklistDialog({
                                         return (
                                             <div
                                                 key={item.key}
-                                                className="rounded-xl border bg-card px-3 py-2"
+                                                className="break-inside-avoid rounded-xl border bg-card px-3 py-1.5"
                                             >
                                                 <button
                                                     type="button"
