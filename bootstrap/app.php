@@ -15,6 +15,7 @@ use App\Exceptions\Unload\DirectionChanged;
 use App\Exceptions\Unload\HandlingUnitAlreadyLoaded;
 use App\Exceptions\Unload\NoBayForDestination;
 use App\Exceptions\Unload\UnloadEventConflict;
+use App\Http\Middleware\AddSecurityHeaders;
 use App\Http\Middleware\BlockAccountChangesOnDemo;
 use App\Http\Middleware\BlockRegistrationWhenDisabled;
 use App\Http\Middleware\HandleAppearance;
@@ -36,6 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
         $middleware->trustProxies(at: '*');
+        $middleware->append(AddSecurityHeaders::class);
 
         $middleware->web(append: [
             BlockRegistrationWhenDisabled::class,
