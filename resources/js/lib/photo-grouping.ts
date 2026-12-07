@@ -58,61 +58,108 @@ export function groupShots<T extends Shot>(
 }
 
 /**
- * Where each trailer's run of photos starts, given the photos recognised as a
- * trailer's number photo. Normally the number photo is the first shot of a
- * trailer ("first"); some crews take it last, and then the photo after it
- * starts the next trailer ("last").
+ * One group per trailer, decided by the numbers in the photos rather than the
+ * clock: a trailer's photos run from its number until a *different* number
+ * appears. `numbers` maps a photo to the trailer its number was read as. Crews
+ * that shoot the number last use "last". A person can force a split (`breaks`)
+ * or force a photo into the group before it (`joins`).
+ *
+ * With no number read anywhere, pauses are all there is to go on.
  */
-export function breaksFromNumberPhotos<T extends Shot>(
+export function groupByNumber<T extends Shot>(
     sorted: T[],
-    numberPhotoIds: ReadonlySet<string>,
+    numbers: ReadonlyMap<string, string>,
     position: 'first' | 'last',
-): Set<string> {
-    const breaks = new Set<string>();
+    gapMinutes: number,
+    breaks: ReadonlySet<string> = new Set(),
+    joins: ReadonlySet<string> = new Set(),
+): T[][] {
+    if (!sorted.some((shot) => numbers.has(shot.id))) {
+        return groupShots(sorted, gapMinutes, breaks, joins);
+    }
 
-    sorted.forEach((shot, index) => {
-        if (!numberPhotoIds.has(shot.id)) {
-            return;
-        }
+    // Walking backwards turns "the number comes last" into "it comes first".
+    const walk = position === 'first' ? sorted : [...sorted].reverse();
+    const startsGroup = new Set<string>();
+    let current: string | undefined;
 
-        if (position === 'first') {
+    walk.forEach((shot, index) => {
+        const number = numbers.get(shot.id);
+
+        if (number !== undefined && number !== current) {
+            current = number;
+
             if (index > 0) {
-                breaks.add(shot.id);
+                // In reverse, the group starts at the photo *after* this run ends.
+                startsGroup.add(
+                    position === 'first' ? shot.id : walk[index - 1].id,
+                );
             }
-        } else if (sorted[index + 1]) {
-            breaks.add(sorted[index + 1].id);
         }
     });
 
-    return breaks;
+    const groups: T[][] = [];
+
+    sorted.forEach((shot, index) => {
+        const starts =
+            index === 0 ||
+            breaks.has(shot.id) ||
+            (startsGroup.has(shot.id) && !joins.has(shot.id));
+
+        if (starts) {
+            groups.push([shot]);
+        } else {
+            groups[groups.length - 1].push(shot);
+        }
+    });
+
+    return groups;
 }
 
 /**
- * Joins neighbouring runs that turned out to be one trailer: a trailer set
- * photographed at both its A and B numbers is two number photos but one pack.
- * Runs with no key (not yet matched) are never joined.
+ * Brings together every run of the same trailer, however far apart: the camera
+ * gets borrowed and a crew comes back to finish. Runs with no key (not yet
+ * matched) stay on their own.
  */
-export function mergeAdjacentGroups<T>(
+export function mergeSameTrailer<T>(
     groups: T[][],
     keyOf: (group: T[]) => string,
 ): T[][] {
     const merged: T[][] = [];
-    let lastKey = '';
+    const where = new Map<string, number>();
 
     for (const group of groups) {
         const key = keyOf(group);
+        const at = key === '' ? undefined : where.get(key);
 
-        if (merged.length > 0 && key !== '' && key === lastKey) {
-            merged[merged.length - 1] = [
-                ...merged[merged.length - 1],
-                ...group,
-            ];
-        } else {
-            merged.push(group);
+        if (at !== undefined) {
+            merged[at] = [...merged[at], ...group];
+
+            continue;
         }
 
-        lastKey = key;
+        if (key !== '') {
+            where.set(key, merged.length);
+        }
+
+        merged.push(group);
     }
 
     return merged;
+}
+
+/** The longest pause, in minutes, between neighbouring photos of a group. */
+export function longestPause(group: { takenAt: number | null }[]): number {
+    const times = group
+        .map((shot) => shot.takenAt)
+        .filter((time): time is number => time !== null)
+        .sort((a, b) => a - b);
+
+    return times.reduce(
+        (longest, time, index) =>
+            index === 0
+                ? 0
+                : Math.max(longest, (time - times[index - 1]) / 60_000),
+        0,
+    );
 }

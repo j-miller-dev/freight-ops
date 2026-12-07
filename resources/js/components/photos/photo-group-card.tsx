@@ -16,6 +16,8 @@ type Props = {
     suggestion: PlateSuggestion | null;
     usedElsewhere: boolean;
     locked: boolean;
+    // A long gap between two of these photos, worth a second look.
+    pauseMinutes: number | null;
     onManifest: (manifestId: string) => void;
     onSplitAt: (itemId: string) => void;
     onMergeUp: (() => void) | null;
@@ -56,6 +58,7 @@ export default function PhotoGroupCard({
     suggestion,
     usedElsewhere,
     locked,
+    pauseMinutes,
     onManifest,
     onSplitAt,
     onMergeUp,
@@ -121,6 +124,13 @@ export default function PhotoGroupCard({
                             Use it
                         </button>
                     )}
+                </p>
+            )}
+
+            {pauseMinutes !== null && (
+                <p className="text-sm text-warning-foreground">
+                    There is a {pauseMinutes} minute pause inside these photos.
+                    Check they are all the same trailer.
                 </p>
             )}
 

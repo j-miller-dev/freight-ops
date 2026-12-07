@@ -63,6 +63,7 @@ class ShowPhotoImportController extends Controller
                 'manifest_number' => $manifest->manifest_number,
                 'label' => $paths->labelFor($manifest),
                 'registration' => $manifest->trailer_registration ?? $manifest->trailer?->registration,
+                'number' => $manifest->trailer_registration,
                 'destination' => $destinations[0] ?? null,
                 'destinations' => array_values($destinations),
                 'trailer_type' => $manifest->trailer_type->label(),

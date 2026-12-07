@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\DestroyCustomerFlagController;
 use App\Http\Controllers\Admin\DestroyManifestSealsController;
 use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
 use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
+use App\Http\Controllers\Admin\ListPhotoFoldersController;
 use App\Http\Controllers\Admin\ListPhotoInboxController;
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ReopenManifestController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Admin\StoreSealBatchesController;
 use App\Http\Controllers\Admin\StoreYardLocationController;
 use App\Http\Controllers\Admin\UpdateHandlingUnitDgQuantityController;
 use App\Http\Controllers\Admin\UpdateManifestDriverController;
+use App\Http\Controllers\Admin\UpdateManifestTrailerNumberController;
 use App\Http\Controllers\Admin\UpdateMovementSheetController;
 use App\Http\Controllers\Admin\UpdateSealController;
 use App\Http\Controllers\Admin\UpdateYardLocationController;
@@ -280,6 +282,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('admin/photos', ShowPhotoImportController::class)->name('admin.photos');
     Route::post('admin/photos', StoreBulkTrailerPhotoController::class)->name('admin.photos.store');
+    Route::post('admin/photos/folders', ListPhotoFoldersController::class)->name('admin.photos.folders');
+    Route::patch('admin/manifests/{manifest}/trailer-number', UpdateManifestTrailerNumberController::class)->name('admin.manifests.trailer-number');
     Route::get('admin/photos/inbox', ListPhotoInboxController::class)->name('admin.photos.inbox');
     Route::get('admin/photos/inbox/{item}/file', ShowPhotoInboxFileController::class)->name('admin.photos.inbox.file');
     Route::delete('admin/photos/inbox/{item}', DestroyPhotoInboxItemController::class)->name('admin.photos.inbox.destroy');

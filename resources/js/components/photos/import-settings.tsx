@@ -42,7 +42,7 @@ export default function ImportSettings({
             </label>
             <label className="text-sm">
                 <span className="mb-1 block text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    New trailer after a pause of
+                    Warn about a pause over
                 </span>
                 <select
                     value={gap}
