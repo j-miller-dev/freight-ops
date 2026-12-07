@@ -79,3 +79,17 @@ it('shows the printable packet to a scaler and keeps loaders out', function () {
         ->get(route('admin.manifests.paperwork', $manifest))
         ->assertForbidden();
 });
+
+it('carries every sheet of the pack: movement sheet, checklist and DG map', function () {
+    $manifest = Manifest::factory()->create(['status' => 'closed']);
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->get(route('admin.manifests.paperwork', $manifest))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('admin/paperwork')
+            ->has('sheet.auto')
+            ->has('map.units')
+            ->has('checklist.groups')
+            ->where('checklist.submission', null));
+});
