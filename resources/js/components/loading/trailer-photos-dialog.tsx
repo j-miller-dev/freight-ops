@@ -13,6 +13,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { deleteJson, getJson } from '@/lib/http';
 import { xsrfToken } from '@/lib/session';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 
 type Photo = {
     id: string;
@@ -110,7 +111,7 @@ export default function TrailerPhotosDialog({
 
         try {
             const body = new FormData();
-            body.append('photo', file);
+            body.append('photo', await shrinkPhoto(file));
             body.append('section', section);
 
             const token = xsrfToken();
