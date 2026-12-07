@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Manifest;
 use App\Models\User;
 use App\Notifications\UnscannableFreightReported;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -39,7 +40,7 @@ class ReportUnscannableFreightController extends Controller
 
         $recipients = User::query()
             ->whereIn('role', array_map(fn (UserRole $role): string => $role->value, UserRole::trailerAlertRoles()))
-            ->whereKeyNot($request->user()->getKey())
+            ->whereKeyNot(SignedIn::user($request)->getKey())
             ->get();
 
         Notification::send($recipients, new UnscannableFreightReported(
@@ -47,7 +48,7 @@ class ReportUnscannableFreightController extends Controller
             manifestNumber: $manifest->manifest_number,
             reason: self::REASONS[$validated['reason']],
             description: $validated['description'] ?? null,
-            reportedBy: $request->user()->name,
+            reportedBy: SignedIn::user($request)->name,
         ));
 
         return response()->json(['data' => [

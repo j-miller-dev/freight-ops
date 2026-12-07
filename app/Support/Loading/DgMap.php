@@ -96,7 +96,7 @@ class DgMap
         return [
             'manifest_number' => $manifest->manifest_number,
             'service_date' => $manifest->service_date->toDateString(),
-            'origin_code' => $manifest->depot?->code,
+            'origin_code' => $manifest->depot->code,
             'destination_code' => $destination?->code,
             'trailer_label' => $this->paths->labelFor($manifest),
             'trailer_type' => $manifest->trailer_type->label(),

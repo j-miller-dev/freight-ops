@@ -1,26 +1,7 @@
 import { Head, usePage } from '@inertiajs/react';
-import {
-    Boxes,
-    Camera,
-    CameraOff,
-    CircleCheck,
-    ClipboardCheck,
-    EllipsisVertical,
-    Keyboard,
-    ListChecks,
-    ListOrdered,
-    Lock,
-    OctagonAlert,
-    PackageMinus,
-    Siren,
-    Truck,
-    TriangleAlert,
-    Wrench,
-} from 'lucide-react';
+import { CircleCheck, PackageMinus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import AlertError from '@/components/alert-error';
-import ActionRail, { RailButton } from '@/components/loading/action-rail';
 import CloseManifestDialog from '@/components/loading/close-manifest-dialog';
 import ConsignmentSheet from '@/components/loading/consignment-sheet';
 import DepartureBadge from '@/components/loading/departure-badge';
@@ -29,6 +10,8 @@ import DriverBadge from '@/components/loading/driver-badge';
 import EquipmentDialog from '@/components/loading/equipment-dialog';
 import FinishDialog from '@/components/loading/finish-dialog';
 import LoadingChecklistDialog from '@/components/loading/loading-checklist-dialog';
+import ManifestActionRail from '@/components/loading/manifest-action-rail';
+import type { Panel } from '@/components/loading/manifest-action-rail';
 import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import MustTravelSheet from '@/components/loading/must-travel-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
@@ -37,8 +20,7 @@ import RelocateMismatchedDialog from '@/components/loading/relocate-mismatched-d
 import type { RelocatePrompt } from '@/components/loading/relocate-mismatched-dialog';
 import ReportDamageDialog from '@/components/loading/report-damage-dialog';
 import ReportTrailerFaultDialog from '@/components/loading/report-trailer-fault-dialog';
-import ScanFeedback from '@/components/loading/scan-feedback';
-import ScanOffFeedback from '@/components/loading/scan-off-feedback';
+import ScanCard from '@/components/loading/scan-card';
 import TrailerAlerts, {
     ClashBanner,
 } from '@/components/loading/trailer-alerts';
@@ -52,7 +34,6 @@ import WarningDialog from '@/components/loading/warning-dialog';
 import OutboxBanners from '@/components/outbox-banners';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useBarcodeCamera } from '@/hooks/use-barcode-camera';
 import { useDgMapAutoOpen } from '@/hooks/use-dg-map-auto-open';
 import { useDgOverCallout } from '@/hooks/use-dg-over-callout';
@@ -75,7 +56,6 @@ import {
     postJson,
     putJson,
 } from '@/lib/http';
-import { cn } from '@/lib/utils';
 import type {
     ClosedState,
     DgItem,
@@ -158,7 +138,6 @@ export default function LoadingManifest({
     const [headsUpSeen, setHeadsUpSeen] = useState(false);
     const [scanOffMode, setScanOffMode] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
-    const [keyboard, setKeyboard] = useState(false);
     const [trailer, setTrailer] = useState(manifest.trailer_type);
     const [trailerOpen, setTrailerOpen] = useState(false);
     const [consignmentsOpen, setConsignmentsOpen] = useState(false);
@@ -300,6 +279,31 @@ export default function LoadingManifest({
         if (barcode) {
             await submitBarcode(barcode);
         }
+    }
+
+    // What each rail button opens. The rail only names a panel; the page owns
+    // the open/closed state so a dialog can still be opened from elsewhere.
+    function openPanel(panel: Panel) {
+        const open = {
+            consignments: () => setConsignmentsOpen(true),
+            mustTravel: () => {
+                void mustTravels.refresh();
+                setMustTravelOpen(true);
+            },
+            nextUp: () => setNextUpOpen(true),
+            damage: () => setReportDamageOpen(true),
+            fault: () => setReportFaultOpen(true),
+            trailer: () => setTrailerOpen(true),
+            map: () => setMapOpen(true),
+            equipment: () => setEquipmentOpen(true),
+            photos: () => setPhotosOpen(true),
+            checklist: () => setChecklistOpen(true),
+            more: () => setMoreOpen(true),
+            finish: () => setFinishOpen(true),
+            close: () => setCloseOpen(true),
+        } satisfies Record<Panel, () => void>;
+
+        open[panel]();
     }
 
     function toggleScanOff() {
@@ -591,119 +595,19 @@ export default function LoadingManifest({
             />
 
             <div className="flex flex-col gap-4 md:flex-row md:items-start phone-land:gap-2">
-                <ActionRail>
-                    {!simpleMode && (
-                        <RailButton
-                            icon={ListChecks}
-                            label="Consignments"
-                            badge={`${summary.consignments_complete}/${summary.consignments_total}`}
-                            onClick={() => setConsignmentsOpen(true)}
-                        />
-                    )}
-                    <RailButton
-                        icon={Siren}
-                        label="Must travel"
-                        tone={mustTravels.inBayCount > 0 ? 'danger' : 'default'}
-                        badge={mustTravels.inBayCount || undefined}
-                        onClick={() => {
-                            void mustTravels.refresh();
-                            setMustTravelOpen(true);
-                        }}
-                    />
-                    {!simpleMode && (
-                        <RailButton
-                            icon={ListOrdered}
-                            label="Next up"
-                            onClick={() => setNextUpOpen(true)}
-                            disabled={closed}
-                        />
-                    )}
-                    <RailButton
-                        icon={PackageMinus}
-                        label={scanOffActive ? 'Done' : 'Scan off'}
-                        tone={scanOffActive ? 'danger' : 'default'}
-                        onClick={toggleScanOff}
-                        disabled={closed}
-                    />
-                    <RailButton
-                        icon={OctagonAlert}
-                        label="Report damage"
-                        onClick={() => setReportDamageOpen(true)}
-                        disabled={closed}
-                    />
-                    <RailButton
-                        icon={Wrench}
-                        label="Trailer fault"
-                        onClick={() => setReportFaultOpen(true)}
-                    />
-                    {!simpleMode && (
-                        <RailButton
-                            icon={Truck}
-                            label={trailerInfo.label}
-                            onClick={() => setTrailerOpen(true)}
-                            disabled={closed}
-                        />
-                    )}
-                    <RailButton
-                        icon={TriangleAlert}
-                        label="DG map"
-                        badge={summary.dg_items.length || undefined}
-                        tone={
-                            summary.segregation.issues.some(
-                                (issue) => issue.status !== 'undecided',
-                            )
-                                ? 'danger'
-                                : 'default'
-                        }
-                        onClick={() => setMapOpen(true)}
-                        disabled={summary.dg_items.length === 0}
-                    />
-                    {!simpleMode && (
-                        <RailButton
-                            icon={Boxes}
-                            label="Equipment"
-                            onClick={() => setEquipmentOpen(true)}
-                            disabled={closed}
-                        />
-                    )}
-                    <RailButton
-                        icon={Camera}
-                        label="Photos"
-                        badge={summary.photos_count || undefined}
-                        onClick={() => setPhotosOpen(true)}
-                    />
-                    <RailButton
-                        icon={ClipboardCheck}
-                        label="Checklist"
-                        tone={
-                            summary.checklist_exceptions_count > 0
-                                ? 'danger'
-                                : 'default'
-                        }
-                        badge={summary.checklist_exceptions_count || undefined}
-                        onClick={() => setChecklistOpen(true)}
-                    />
-                    <RailButton
-                        icon={EllipsisVertical}
-                        label="More"
-                        onClick={() => setMoreOpen(true)}
-                    />
-                    {status === 'open' && !finished && (
-                        <RailButton
-                            icon={CircleCheck}
-                            label="Finish"
-                            tone="success"
-                            onClick={() => setFinishOpen(true)}
-                        />
-                    )}
-                    {canClose && status === 'open' && (
-                        <RailButton
-                            icon={Lock}
-                            label="Close"
-                            onClick={() => setCloseOpen(true)}
-                        />
-                    )}
-                </ActionRail>
+                <ManifestActionRail
+                    summary={summary}
+                    simpleMode={simpleMode}
+                    closed={closed}
+                    scanOffActive={scanOffActive}
+                    status={status}
+                    finished={finished !== null}
+                    canClose={canClose}
+                    trailerLabel={trailerInfo.label}
+                    mustTravelsInBay={mustTravels.inBayCount}
+                    onOpen={openPanel}
+                    onToggleScanOff={toggleScanOff}
+                />
                 <div className="min-w-0 flex-1">
                     <div className="mb-4 space-y-2 empty:hidden">
                         {status !== 'open' && (
@@ -790,237 +694,21 @@ export default function LoadingManifest({
                         </section>
                     )}
 
-                    <section className="mx-auto grid max-w-4xl gap-8 rounded-3xl border bg-card p-6 shadow-xs lg:grid-cols-2 lg:items-center phone-land:grid-cols-2 phone-land:items-center phone-land:gap-3 phone-land:rounded-2xl phone-land:p-3">
-                        <div className="flex flex-col gap-4">
-                            <div className="w-full space-y-3">
-                                <label
-                                    htmlFor="barcode"
-                                    className="block text-center text-sm font-medium text-muted-foreground"
-                                >
-                                    {scanOffActive
-                                        ? 'Scan item to take off'
-                                        : 'Scan item ID'}
-                                </label>
-
-                                <div className="flex gap-2">
-                                    <Input
-                                        id="barcode"
-                                        // A scan field, not a login: keep password managers off it.
-                                        data-1p-ignore
-                                        data-lpignore="true"
-                                        ref={inputRef}
-                                        value={scanner.barcode}
-                                        onChange={(event) =>
-                                            scanner.setBarcode(
-                                                event.target.value,
-                                            )
-                                        }
-                                        onKeyDown={(event) => {
-                                            if (event.key === 'Enter') {
-                                                event.preventDefault();
-                                                void submitBarcode(
-                                                    scanner.barcode,
-                                                );
-                                            }
-                                        }}
-                                        placeholder="Barcode"
-                                        inputMode={keyboard ? 'text' : 'none'}
-                                        autoComplete="off"
-                                        autoCapitalize="characters"
-                                        disabled={busy || closed}
-                                        className="h-16 rounded-xl text-center text-2xl"
-                                    />
-
-                                    <Button
-                                        type="button"
-                                        variant={
-                                            keyboard ? 'default' : 'outline'
-                                        }
-                                        size="icon"
-                                        aria-label="Toggle on-screen keyboard"
-                                        aria-pressed={keyboard}
-                                        className="size-16 shrink-0 rounded-xl"
-                                        onClick={() => {
-                                            setKeyboard((value) => !value);
-                                            inputRef.current?.focus();
-                                        }}
-                                    >
-                                        <Keyboard className="size-6" />
-                                    </Button>
-                                </div>
-
-                                <div className="flex gap-2">
-                                    <Button
-                                        type="button"
-                                        size="xl"
-                                        variant={
-                                            scanOffActive
-                                                ? 'destructive'
-                                                : 'default'
-                                        }
-                                        className="flex-1"
-                                        onClick={() =>
-                                            void submitBarcode(scanner.barcode)
-                                        }
-                                        disabled={
-                                            !scanner.barcode.trim() ||
-                                            busy ||
-                                            closed
-                                        }
-                                    >
-                                        {scanOffActive
-                                            ? removal.busy
-                                                ? 'Taking off…'
-                                                : 'Take off'
-                                            : scanner.scanning
-                                              ? 'Loading…'
-                                              : 'Load'}
-                                    </Button>
-
-                                    {camera.supported && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="xl"
-                                            aria-label={
-                                                camera.active
-                                                    ? 'Stop camera'
-                                                    : 'Scan with camera'
-                                            }
-                                            onClick={() =>
-                                                camera.active
-                                                    ? camera.stop()
-                                                    : void camera.start()
-                                            }
-                                            disabled={closed}
-                                        >
-                                            {camera.active ? (
-                                                <CameraOff />
-                                            ) : (
-                                                <Camera />
-                                            )}
-                                        </Button>
-                                    )}
-                                </div>
-
-                                <div
-                                    className={cn(
-                                        'overflow-hidden rounded-xl bg-black',
-                                        !camera.active && 'hidden',
-                                    )}
-                                >
-                                    <video
-                                        ref={videoRef}
-                                        className="aspect-video w-full object-cover"
-                                        muted
-                                        playsInline
-                                    />
-                                </div>
-
-                                {camera.error && (
-                                    <AlertError errors={[camera.error]} />
-                                )}
-                            </div>
-
-                            {scanOffActive ? (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="text-muted-foreground"
-                                    onClick={() => void simulateScanOff()}
-                                    disabled={busy || closed}
-                                >
-                                    {removal.simulating
-                                        ? 'Simulating…'
-                                        : 'Simulate scan off'}
-                                </Button>
-                            ) : (
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="text-muted-foreground"
-                                    onClick={() => void scanner.simulate()}
-                                    disabled={busy || closed}
-                                >
-                                    {scanner.simulating
-                                        ? 'Simulating…'
-                                        : 'Simulate seeded scan'}
-                                </Button>
-                            )}
-                        </div>
-
-                        <div className="flex flex-col items-center gap-6 border-t pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-                            {scanOffActive ? (
-                                <ScanOffFeedback
-                                    result={removal.result}
-                                    error={removal.error}
-                                    busy={removal.busy}
-                                />
-                            ) : (
-                                <ScanFeedback
-                                    result={scanner.result}
-                                    error={scanner.error}
-                                    scanning={busy}
-                                    ibc={
-                                        scanner.result?.handlingUnitId
-                                            ? {
-                                                  flagged: ibcFlag.flagged.has(
-                                                      scanner.result
-                                                          .handlingUnitId,
-                                                  ),
-                                                  busy:
-                                                      ibcFlag.busyId ===
-                                                      scanner.result
-                                                          .handlingUnitId,
-                                                  onFlag: () =>
-                                                      void ibcFlag.flag(
-                                                          scanner.result!
-                                                              .handlingUnitId!,
-                                                      ),
-                                                  onUnflag: () =>
-                                                      void ibcFlag.unflag(
-                                                          scanner.result!
-                                                              .handlingUnitId!,
-                                                      ),
-                                              }
-                                            : undefined
-                                    }
-                                />
-                            )}
-
-                            <div className="w-full space-y-2">
-                                <div className="flex items-baseline justify-between">
-                                    <span className="text-sm text-muted-foreground">
-                                        Loaded on this manifest
-                                    </span>
-                                    <span className="text-xl font-bold tabular-nums">
-                                        {progress
-                                            ? `${progress.loaded_count} / ${progress.total_count}`
-                                            : manifest.manifest_items_count}
-                                    </span>
-                                </div>
-
-                                {progress && progress.total_count > 0 && (
-                                    <div
-                                        className="h-3 overflow-hidden rounded-full bg-muted"
-                                        role="progressbar"
-                                        aria-valuemin={0}
-                                        aria-valuemax={progress.total_count}
-                                        aria-valuenow={progress.loaded_count}
-                                    >
-                                        <div
-                                            className="h-full rounded-full bg-success transition-all"
-                                            style={{
-                                                width: `${(progress.loaded_count / progress.total_count) * 100}%`,
-                                            }}
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    </section>
+                    <ScanCard
+                        scanner={scanner}
+                        removal={removal}
+                        ibcFlag={ibcFlag}
+                        camera={camera}
+                        inputRef={inputRef}
+                        videoRef={videoRef}
+                        scanOffActive={scanOffActive}
+                        busy={busy}
+                        closed={closed}
+                        progress={progress}
+                        loadedOnLoad={manifest.manifest_items_count}
+                        onSubmit={submitBarcode}
+                        onSimulateScanOff={simulateScanOff}
+                    />
                 </div>
             </div>
 

@@ -6,6 +6,7 @@ use App\Actions\Photos\AcceptPhotoLinkUpload;
 use App\Enums\TrailerPhotoSection;
 use App\Exceptions\Photos\PhotoLinkUnavailable;
 use App\Http\Controllers\Controller;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,7 +23,7 @@ class StorePhotoLinkUploadController extends Controller
         try {
             $result = $action->handle(
                 $token,
-                $request->user(),
+                SignedIn::user($request),
                 $request->file('photo'),
                 isset($validated['section']) ? TrailerPhotoSection::from($validated['section']) : null,
             );

@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property-read Manifest $manifest
+ * @property-read User $loader
+ * @property-read HandlingUnit $handlingUnit
+ */
 class ManifestItem extends Model
 {
     /** @use HasFactory<ManifestItemFactory> */

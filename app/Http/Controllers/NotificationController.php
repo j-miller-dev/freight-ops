@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -9,7 +10,7 @@ class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $user = $request->user();
+        $user = SignedIn::user($request);
 
         // Rows left by the retired holding lanes have nothing to show.
         $retired = [
@@ -33,14 +34,14 @@ class NotificationController extends Controller
 
     public function read(Request $request, string $notification): JsonResponse
     {
-        $request->user()->notifications()->whereKey($notification)->firstOrFail()->markAsRead();
+        SignedIn::user($request)->notifications()->whereKey($notification)->firstOrFail()->markAsRead();
 
-        return response()->json(['unread_count' => $request->user()->unreadNotifications()->count()]);
+        return response()->json(['unread_count' => SignedIn::user($request)->unreadNotifications()->count()]);
     }
 
     public function readAll(Request $request): JsonResponse
     {
-        $request->user()->unreadNotifications->markAsRead();
+        SignedIn::user($request)->unreadNotifications->markAsRead();
 
         return response()->json(['unread_count' => 0]);
     }

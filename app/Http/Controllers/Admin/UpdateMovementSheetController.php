@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
 use App\Models\ManifestMovementSheet;
+use App\Support\Auth\SignedIn;
 use App\Support\Loading\MovementSheet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class UpdateMovementSheetController extends Controller
 
         $sheet->manifest_id = $manifest->getKey();
         $sheet->data = $data;
-        $sheet->updated_by = $request->user()->getKey();
+        $sheet->updated_by = SignedIn::user($request)->getKey();
         $sheet->save();
 
         return response()->json(['data' => ['saved' => (object) $data]]);

@@ -162,7 +162,7 @@ class OperationsOverview
             $rows[] = [
                 'id' => $unit->getKey(),
                 'barcode' => $unit->barcode,
-                'connote_number' => $unit->consignment?->connote_number,
+                'connote_number' => $unit->consignment->connote_number,
                 'location_code' => $unit->currentLocation?->code,
                 'category_label' => $category?->label(),
                 'note' => $metadata['note'] ?? null,

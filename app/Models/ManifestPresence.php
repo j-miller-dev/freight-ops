@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property CarbonInterface $last_seen_at
+ * @property-read User $user
  */
 class ManifestPresence extends Model
 {

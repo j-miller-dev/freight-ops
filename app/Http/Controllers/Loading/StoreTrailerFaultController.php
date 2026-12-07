@@ -9,6 +9,7 @@ use App\Http\Requests\Loading\StoreTrailerFaultRequest;
 use App\Models\Manifest;
 use App\Models\User;
 use App\Notifications\TrailerFaultReported;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Notification;
 
@@ -20,7 +21,7 @@ class StoreTrailerFaultController extends Controller
 
         $fault = $action->handle(
             manifest: $manifest,
-            reportedBy: $request->user(),
+            reportedBy: SignedIn::user($request),
             category: $category,
             note: $request->validated('note'),
             photo: $request->file('photo'),
@@ -28,7 +29,7 @@ class StoreTrailerFaultController extends Controller
 
         $recipients = User::query()
             ->whereIn('role', array_map(fn (UserRole $role): string => $role->value, UserRole::trailerAlertRoles()))
-            ->whereKeyNot($request->user()->getKey())
+            ->whereKeyNot(SignedIn::user($request)->getKey())
             ->get();
 
         Notification::send($recipients, new TrailerFaultReported(
@@ -37,7 +38,7 @@ class StoreTrailerFaultController extends Controller
             manifestNumber: $manifest->manifest_number,
             category: $category,
             note: $fault->note,
-            reportedBy: $request->user()->name,
+            reportedBy: SignedIn::user($request)->name,
         ));
 
         return response()->json([

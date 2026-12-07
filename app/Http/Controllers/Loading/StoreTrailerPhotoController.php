@@ -6,6 +6,7 @@ use App\Actions\Loading\StoreTrailerPhoto;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Loading\StoreTrailerPhotoRequest;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 
 class StoreTrailerPhotoController extends Controller
@@ -14,7 +15,7 @@ class StoreTrailerPhotoController extends Controller
     {
         $photo = $action->handle(
             $manifest,
-            $request->user(),
+            SignedIn::user($request),
             $request->file('photo'),
             $request->section(),
         );
@@ -23,7 +24,7 @@ class StoreTrailerPhotoController extends Controller
             'id' => $photo->getKey(),
             'section' => $photo->section?->value,
             'section_label' => $photo->section?->label(),
-            'uploaded_by' => $request->user()->name,
+            'uploaded_by' => SignedIn::user($request)->name,
             'created_at' => $photo->created_at?->toISOString(),
         ]], 201);
     }

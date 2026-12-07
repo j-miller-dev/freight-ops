@@ -241,8 +241,8 @@ class LoadHandlingUnit
                     'conflicting_manifests' => $conflictingAssignments
                         ->groupBy('manifest_id')
                         ->map(fn ($assignments): array => [
-                            'manifest_id' => $assignments->first()->manifest_id,
-                            'manifest_number' => $assignments->first()->manifest->manifest_number,
+                            'manifest_id' => $assignments->firstOrFail()->manifest_id,
+                            'manifest_number' => $assignments->firstOrFail()->manifest->manifest_number,
                             'pallet_count' => $assignments->count(),
                         ])
                         ->values()

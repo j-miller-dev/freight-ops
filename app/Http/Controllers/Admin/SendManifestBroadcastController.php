@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Actions\Admin\BroadcastManifestMessage;
 use App\Http\Controllers\Controller;
 use App\Models\Manifest;
+use App\Support\Auth\SignedIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,7 +20,7 @@ class SendManifestBroadcastController extends Controller
             'message' => ['required', 'string', 'max:200'],
         ]);
 
-        $sent = $action->handle($manifest, $request->user(), trim($validated['message']));
+        $sent = $action->handle($manifest, SignedIn::user($request), trim($validated['message']));
 
         return response()->json(['data' => ['sent_to' => $sent]]);
     }
