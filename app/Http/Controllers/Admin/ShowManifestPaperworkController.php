@@ -4,21 +4,25 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\HandlingUnitPhoto;
+use App\Models\LoadingChecklist;
 use App\Models\Manifest;
 use App\Models\ManifestItem;
 use App\Models\TrailerFault;
 use App\Models\TrailerPhoto;
+use App\Support\Loading\DgMap;
 use App\Support\Loading\DgWeight;
+use App\Support\Loading\LoadingChecklistItems;
 use App\Support\Loading\ManifestPaperwork;
+use App\Support\Loading\MovementSheet;
 use App\Support\Loading\MovementSummary;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** The printable packet the office files: movement summary, DG schedule with quantities, and what was checked. */
+/** The printable packet the office files: every sheet in order, one after the other, as it is sent. */
 class ShowManifestPaperworkController extends Controller
 {
-    public function __invoke(Manifest $manifest, MovementSummary $summary, ManifestPaperwork $paperwork, DgWeight $dgWeight): Response
+    public function __invoke(Manifest $manifest, MovementSummary $summary, ManifestPaperwork $paperwork, DgWeight $dgWeight, MovementSheet $sheet, DgMap $dgMap): Response
     {
         Gate::authorize('viewOperationsBoard');
 
@@ -72,7 +76,25 @@ class ShowManifestPaperworkController extends Controller
             ];
         }
 
+        $checklist = LoadingChecklist::query()->where('manifest_id', $manifest->getKey())->with('submittedBy:id,name')->first();
+
         return Inertia::render('admin/paperwork', [
+            'sheet' => $sheet->for($manifest),
+            'map' => $dgMap->for($manifest),
+            'checklist' => [
+                'groups' => LoadingChecklistItems::groups(),
+                'submission' => $checklist === null ? null : [
+                    'exceptions' => array_map(fn (array $exception): array => [
+                        'key' => $exception['key'],
+                        'note' => $exception['note'] ?? null,
+                    ], $checklist->exceptions),
+                    'driver_present' => $checklist->driver_present,
+                    'strapper_name' => $checklist->strapper_name,
+                    'loader_name' => $checklist->loader_name,
+                    'signature' => $checklist->loader_signature,
+                    'submitted_at' => $checklist->submitted_at->toISOString(),
+                ],
+            ],
             'damage_photos' => $damagePhotos,
             'summary' => $summary->for($manifest),
             'paperwork' => $paperwork->for($manifest),

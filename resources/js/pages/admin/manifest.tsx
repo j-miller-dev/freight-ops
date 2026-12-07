@@ -286,8 +286,9 @@ export default function AdminManifest({
 
         try {
             await postJson(`/admin/manifests/${manifest.id}/paperwork/send`);
-            router.reload({ only: ['paperwork'] });
             toast.success('Paperwork sent to the office.');
+            // Show the pack that went: every sheet, one after the other.
+            router.visit(`/admin/manifests/${manifest.id}/paperwork`);
         } catch (error) {
             setPaperworkError(
                 error instanceof HttpError
