@@ -25,6 +25,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -48,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Reports unhandled errors to Sentry when a DSN is configured.
+        Integration::handles($exceptions);
+
         // The loading page routes are ordinary Inertia visits, so they keep
         // the default HTML/redirect error handling; only the scan/list/simulate
         // endpoints behind them speak JSON.
