@@ -31,7 +31,7 @@ class ReportTrailerFault
 
         if ($photo !== null) {
             $filename = Str::uuid().'.'.($photo->extension() ?: 'jpg');
-            $stored = $photo->storeAs('trailer-faults', $filename, 'local');
+            $stored = $photo->storeAs('trailer-faults', $filename, config('freight.photo_disk'));
 
             if ($stored === false) {
                 throw new RuntimeException('Could not save the fault photo to disk.');

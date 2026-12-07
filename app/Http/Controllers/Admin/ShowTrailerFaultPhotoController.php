@@ -16,6 +16,6 @@ class ShowTrailerFaultPhotoController extends Controller
 
         abort_unless($trailerFault->photo_path !== null, 404);
 
-        return Storage::disk('local')->response($trailerFault->photo_path);
+        return Storage::disk(config('freight.photo_disk'))->response($trailerFault->photo_path);
     }
 }

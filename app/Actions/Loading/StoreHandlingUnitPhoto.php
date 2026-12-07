@@ -22,7 +22,7 @@ class StoreHandlingUnitPhoto
     ): HandlingUnitPhoto {
         $folder = 'handling-unit-photos/'.(trim((string) preg_replace('/[^A-Za-z0-9]+/', '-', $handlingUnit->barcode), '-') ?: 'unknown');
         $filename = Str::uuid().'.'.($file->extension() ?: 'jpg');
-        $diskPath = $file->storeAs($folder, $filename, 'local');
+        $diskPath = $file->storeAs($folder, $filename, config('freight.photo_disk'));
 
         if ($diskPath === false) {
             throw new RuntimeException('Could not save the pallet photo to disk.');
