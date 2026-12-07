@@ -8,7 +8,11 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-beforeEach(fn () => RateLimiter::clear('jason.miller|127.0.0.1'));
+beforeEach(function () {
+    RateLimiter::clear('jason.miller|127.0.0.1');
+    RateLimiter::clear('pin-account|jason.miller');
+    RateLimiter::clear('pin-account|demo');
+});
 
 it('shows the PIN pad at /login and password login at /login/password', function () {
     $this->get('/login')->assertInertia(fn (Assert $page) => $page->component('auth/login'));
@@ -105,4 +109,34 @@ it('answers a wrong PIN over JSON with a 422', function () {
 
 it('offers a session ping to guests', function () {
     $this->get('/session/ping')->assertNoContent();
+});
+
+it('locks an account after twenty wrong PINs from different addresses', function () {
+    User::factory()->withPin('1234')->create(['username' => 'jason.miller']);
+
+    foreach (range(1, 20) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+            ->post('/login/pin', ['username' => 'jason.miller', 'pin' => '9999']);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.0.9.9'])
+        ->from('/login')
+        ->post('/login/pin', ['username' => 'jason.miller', 'pin' => '1234'])
+        ->assertSessionHasErrors('pin');
+
+    expect(session('errors')->first('pin'))->toContain('locked');
+    $this->assertGuest();
+});
+
+it('never locks a demo login, whose PIN is public', function () {
+    User::factory()->withPin('1234')->create(['username' => 'demo']);
+
+    foreach (range(1, 25) as $i) {
+        $this->withServerVariables(['REMOTE_ADDR' => "10.1.0.{$i}"])
+            ->post('/login/pin', ['username' => 'demo', 'pin' => '9999']);
+    }
+
+    $this->withServerVariables(['REMOTE_ADDR' => '10.1.9.9'])
+        ->post('/login/pin', ['username' => 'demo', 'pin' => '1234'])
+        ->assertRedirect('/dashboard');
 });
