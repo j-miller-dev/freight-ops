@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-    breaksFromNumberPhotos,
+    groupByNumber,
     groupShots,
-    mergeAdjacentGroups,
+    longestPause,
+    mergeSameTrailer,
     sortShots,
 } from './photo-grouping';
 
@@ -78,81 +79,75 @@ describe('groupShots', () => {
     });
 });
 
-describe('breaksFromNumberPhotos', () => {
-    // Seconds apart, so photographers' real speed: two trailers back to back, no pause.
-    const secs = (id: string, seconds: number) => ({
-        id,
-        name: `${id}.jpg`,
-        takenAt: Date.UTC(2026, 11, 7, 6, 0, seconds),
-    });
-    const run = sortShots([
-        secs('num1', 0),
-        secs('a', 12),
-        secs('b', 24),
-        secs('num2', 36),
-        secs('c', 48),
+const ids = (groups: { id: string }[][]) =>
+    groups.map((group) => group.map((s) => s.id));
+
+describe('groupByNumber', () => {
+    const run = [0, 1, 40, 41, 42, 43].map((minute, index) =>
+        shot('abcdef'[index], minute),
+    );
+    const numbers = new Map([
+        ['a', 'T1'],
+        ['d', 'T2'],
+        ['f', 'T1'],
     ]);
 
-    it('starts a new trailer at each number photo when it is shot first', () => {
-        const breaks = breaksFromNumberPhotos(
-            run,
-            new Set(['num1', 'num2']),
-            'first',
-        );
-        const groups = groupShots(run, 10, breaks);
-
-        expect(groups.map((g) => g.map((s) => s.id))).toEqual([
-            ['num1', 'a', 'b'],
-            ['num2', 'c'],
+    it('changes trailer only when a different number appears, not after a pause', () => {
+        expect(ids(groupByNumber(run, numbers, 'first', 10))).toEqual([
+            ['a', 'b', 'c'],
+            ['d', 'e'],
+            ['f'],
         ]);
     });
 
-    it('starts the next trailer after the number photo when it is shot last', () => {
-        const last = sortShots([
-            secs('a', 0),
-            secs('num1', 12),
-            secs('b', 24),
-            secs('num2', 36),
+    it('works backwards when the number is shot last', () => {
+        const last = new Map([
+            ['c', 'T1'],
+            ['f', 'T2'],
         ]);
-        const breaks = breaksFromNumberPhotos(
-            last,
-            new Set(['num1', 'num2']),
-            'last',
-        );
-        const groups = groupShots(last, 10, breaks);
 
-        expect(groups.map((g) => g.map((s) => s.id))).toEqual([
-            ['a', 'num1'],
-            ['b', 'num2'],
+        expect(ids(groupByNumber(run, last, 'last', 10))).toEqual([
+            ['a', 'b', 'c'],
+            ['d', 'e', 'f'],
         ]);
     });
 
-    it('does nothing when no number photo was recognised', () => {
-        expect(breaksFromNumberPhotos(run, new Set(), 'first').size).toBe(0);
+    it('falls back to pauses when no number was read', () => {
+        expect(groupByNumber(run, new Map(), 'first', 10)).toHaveLength(2);
+    });
+
+    it('lets a person split and join', () => {
+        expect(
+            ids(
+                groupByNumber(
+                    run,
+                    numbers,
+                    'first',
+                    10,
+                    new Set(['b']),
+                    new Set(['d']),
+                ),
+            ),
+        ).toEqual([['a'], ['b', 'c', 'd', 'e'], ['f']]);
     });
 });
 
-describe('mergeAdjacentGroups', () => {
-    const groups = [
-        [shot('a', 0)],
-        [shot('b', 1)],
-        [shot('c', 2)],
-        [shot('d', 3)],
-    ];
-    const keys: Record<string, string> = { a: 'T1', b: 'T1', c: '', d: '' };
-    const keyOf = (group: { id: string }[]) => keys[group[0].id];
+describe('mergeSameTrailer', () => {
+    const groups = ['a', 'b', 'c', 'd'].map((id, i) => [shot(id, i)]);
+    const keys: Record<string, string> = { a: 'T1', b: '', c: 'T1', d: '' };
 
-    it('joins neighbours that are the same trailer', () => {
-        const merged = mergeAdjacentGroups(groups, keyOf);
-
-        expect(merged.map((g) => g.map((s) => s.id))).toEqual([
-            ['a', 'b'],
-            ['c'],
-            ['d'],
-        ]);
+    it('brings a trailer back together and leaves unmatched runs alone', () => {
+        expect(
+            ids(mergeSameTrailer(groups, (group) => keys[group[0].id])),
+        ).toEqual([['a', 'c'], ['b'], ['d']]);
     });
+});
 
-    it('never joins runs that have no trailer yet', () => {
-        expect(mergeAdjacentGroups(groups, () => '')).toHaveLength(4);
+describe('longestPause', () => {
+    it('is the biggest gap in minutes', () => {
+        expect(longestPause([shot('a', 0), shot('b', 25), shot('c', 26)])).toBe(
+            25,
+        );
+        expect(longestPause([shot('a', 0)])).toBe(0);
     });
 });

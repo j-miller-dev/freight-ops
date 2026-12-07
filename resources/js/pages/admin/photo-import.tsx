@@ -9,6 +9,7 @@ import PhotoDropZone from '@/components/photos/photo-drop-zone';
 import PhotoGroupCard from '@/components/photos/photo-group-card';
 import SaveOutcomes from '@/components/photos/save-outcomes';
 import type { Outcome } from '@/components/photos/save-outcomes';
+import TrailerFolders from '@/components/photos/trailer-folders';
 import { Button } from '@/components/ui/button';
 import { HttpError, deleteJson, getJson, postForm } from '@/lib/http';
 import {
@@ -17,9 +18,9 @@ import {
     saveMyDestinations,
 } from '@/lib/my-destinations';
 import {
-    breaksFromNumberPhotos,
-    groupShots,
-    mergeAdjacentGroups,
+    groupByNumber,
+    longestPause,
+    mergeSameTrailer,
     sortShots,
 } from '@/lib/photo-grouping';
 import { bestSuggestion, endsOfRuns } from '@/lib/photo-import-picks';
@@ -49,42 +50,34 @@ type InboxEntry = {
 
 const UPLOADS_AT_ONCE = 3;
 
-// Drop a whole camera card of photos. They sort into trailers by when they
-// were taken and, if asked, by the plate in the photo; a person checks the
-// result and saves. Nothing is uploaded until Save.
+// Drop a whole camera card of photos. They sort into trailers by the numbers
+// read in them (by pauses when none is read); a person checks the result and
+// saves. Nothing is uploaded until Save.
 export default function PhotoImport({
     date,
-    manifests: allManifests,
+    manifests,
     depots,
     inboxCount,
 }: Props) {
-    // Only this hut's trailers are matched and offered.
+    // The area narrows this hut's folder list. Photos are still matched against
+    // every trailer of the day, so a borrowed camera's shots of another area's
+    // trailer are recognised as that trailer rather than lumped in with ours.
     const [myDestinations, setMyDestinations] = useState(loadMyDestinations);
-    const manifests = useMemo(
+    const mine = useMemo(
         () =>
-            allManifests.filter((manifest) =>
+            manifests.filter((manifest) =>
                 goesTo(manifest.destinations, myDestinations),
             ),
-        [allManifests, myDestinations],
+        [manifests, myDestinations],
     );
     const [items, setItems] = useState<ImportItem[]>([]);
     const [gap, setGap] = useState(10);
     const [breaks, setBreaks] = useState<ReadonlySet<string>>(new Set());
     const [joins, setJoins] = useState<ReadonlySet<string>>(new Set());
     const [choice, setChoice] = useState<Record<string, string>>({});
-    const [allSuggestions, setSuggestions] = useState<
+    const [suggestions, setSuggestions] = useState<
         Record<string, PlateSuggestion>
     >({});
-    // A number read before the places were narrowed no longer counts.
-    const suggestions = useMemo(() => {
-        const mine = new Set(manifests.map((manifest) => manifest.id));
-
-        return Object.fromEntries(
-            Object.entries(allSuggestions).filter(([, suggestion]) =>
-                mine.has(suggestion.manifestId),
-            ),
-        );
-    }, [allSuggestions, manifests]);
     const [reading, setReading] = useState<{
         done: number;
         total: number;
@@ -92,7 +85,7 @@ export default function PhotoImport({
     const [numberPosition, setNumberPosition] = useState<'first' | 'last'>(
         'first',
     );
-    const [thorough, setThorough] = useState(false);
+    const [thorough, setThorough] = useState(true);
     const [saving, setSaving] = useState(false);
     const [outcomes, setOutcomes] = useState<Record<string, Outcome> | null>(
         null,
@@ -115,15 +108,21 @@ export default function PhotoImport({
                 name: item.file.name,
             })),
         );
-        // A photo with a readable number starts (or ends) a trailer, however
-        // quickly the photographer moved on.
-        const numberBreaks = breaksFromNumberPhotos(
-            sorted,
-            new Set(Object.keys(suggestions)),
-            numberPosition,
+        // Numbers decide where one trailer ends and the next begins.
+        const numbers = new Map(
+            Object.entries(suggestions).map(([id, found]) => [
+                id,
+                found.manifestId,
+            ]),
         );
-        const allBreaks = new Set([...breaks, ...numberBreaks]);
-        const split = groupShots(sorted, gap, allBreaks, joins);
+        const split = groupByNumber(
+            sorted,
+            numbers,
+            numberPosition,
+            gap,
+            breaks,
+            joins,
+        );
         // Two runs read as the same trailer are one trailer.
         const keyOf = (group: { id: string }[]) =>
             choice[group[0].id] ??
@@ -133,7 +132,7 @@ export default function PhotoImport({
             )?.manifestId ??
             '';
 
-        return mergeAdjacentGroups(split, keyOf).map((group) =>
+        return mergeSameTrailer(split, keyOf).map((group) =>
             group.map((shot) => byId.get(shot.id) as ImportItem),
         );
     }, [items, gap, breaks, joins, suggestions, choice, numberPosition]);
@@ -147,14 +146,7 @@ export default function PhotoImport({
     }
 
     function manifestFor(group: ImportItem[]): string {
-        const picked = choice[group[0].id];
-
-        // A hand pick that the filter now hides is not saved unseen.
-        if (picked && manifests.some((manifest) => manifest.id === picked)) {
-            return picked;
-        }
-
-        return picked === '' ? '' : (suggestionFor(group)?.manifestId ?? '');
+        return choice[group[0].id] ?? suggestionFor(group)?.manifestId ?? '';
     }
 
     const assigned = groups.filter((group) => manifestFor(group) !== '');
@@ -168,7 +160,7 @@ export default function PhotoImport({
         );
     const locked = saving || reading !== null;
     const trailersUsed = new Set(groups.map(manifestFor).filter(Boolean));
-    const withoutPhotos = manifests.filter(
+    const withoutPhotos = mine.filter(
         (manifest) =>
             manifest.photo_count === 0 && !trailersUsed.has(manifest.id),
     );
@@ -337,6 +329,10 @@ export default function PhotoImport({
             }
 
             return;
+        }
+
+        if (announce) {
+            setSuggestions({});
         }
 
         // Quick read: the ends of each run. Thorough: every photo.
@@ -518,12 +514,19 @@ export default function PhotoImport({
                 gap={gap}
                 numberPosition={numberPosition}
                 thorough={thorough}
-                trailerCount={manifests.length}
+                trailerCount={mine.length}
                 locked={locked}
                 onDate={changeDate}
                 onGap={setGap}
                 onNumberPosition={setNumberPosition}
                 onThorough={setThorough}
+            />
+
+            <TrailerFolders
+                date={date}
+                manifests={mine}
+                locked={locked}
+                onNumberSaved={() => router.reload({ only: ['manifests'] })}
             />
 
             <PhotoDropZone
@@ -535,7 +538,7 @@ export default function PhotoImport({
             />
 
             {outcomes && (
-                <SaveOutcomes outcomes={outcomes} manifests={allManifests} />
+                <SaveOutcomes outcomes={outcomes} manifests={manifests} />
             )}
 
             {items.length > 0 && (
@@ -616,6 +619,11 @@ export default function PhotoImport({
                                     usedCount(manifestFor(group)) > 1
                                 }
                                 locked={locked}
+                                pauseMinutes={
+                                    longestPause(group) > gap
+                                        ? Math.round(longestPause(group))
+                                        : null
+                                }
                                 onManifest={(manifestId) =>
                                     setChoice((current) => ({
                                         ...current,

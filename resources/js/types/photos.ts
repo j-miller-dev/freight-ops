@@ -3,6 +3,8 @@ export type ImportManifest = {
     manifest_number: string;
     label: string;
     registration: string | null;
+    // Tonight's painted number, as typed on the photo page.
+    number: string | null;
     // Every number this trailer might be photographed with: plate, name, fleet number.
     identifiers: string[];
     destination: string | null;
