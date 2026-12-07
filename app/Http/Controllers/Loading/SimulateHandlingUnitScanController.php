@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Loading;
 
+use App\Actions\Demo\DemoFreight;
 use App\Enums\HandlingUnitStatus;
 use App\Http\Controllers\Controller;
 use App\Models\HandlingUnit;
@@ -10,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 
 class SimulateHandlingUnitScanController extends Controller
 {
-    public function __invoke(Manifest $manifest): JsonResponse
+    public function __invoke(Manifest $manifest, DemoFreight $demoFreight): JsonResponse
     {
         abort_unless(
             app()->environment(['local', 'testing']) || config('freight.simulate_scans'),
@@ -19,7 +20,7 @@ class SimulateHandlingUnitScanController extends Controller
 
         $destinationIds = $manifest->destinations()->pluck('depots.id');
 
-        $pallet = HandlingUnit::query()
+        $find = fn (): ?HandlingUnit => HandlingUnit::query()
             ->with('consignment')
             ->where('current_status', HandlingUnitStatus::Pending->value)
             ->whereHas(
@@ -34,11 +35,23 @@ class SimulateHandlingUnitScanController extends Controller
             ->inRandomOrder()
             ->first();
 
+        $pallet = $find();
+
+        // A demo site never runs dry: make more for this trailer's place and look again.
+        if ($pallet === null && config('freight.demo_data')) {
+            $destination = $manifest->destinations()->orderByDesc('manifest_destinations.is_primary')->first();
+
+            if ($destination !== null) {
+                $demoFreight->stock($destination);
+                $pallet = $find();
+            }
+        }
+
         if ($pallet === null) {
             return response()->json([
                 'error' => [
                     'code' => 'simulation_pallet_unavailable',
-                    'message' => 'No unassigned pending seeded pallet is available for this manifest.',
+                    'message' => 'No test freight is left for this trailer. More is added every hour.',
                 ],
             ], 404);
         }

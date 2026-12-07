@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Support\Demo\DemoNetwork;
 use App\Support\Unload\BayDirector;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Random\Randomizer;
 
@@ -45,6 +47,9 @@ class DemoFreight
         'Apex Auto Parts' => ['2.1', 'UN1950', 'AEROSOLS, FLAMMABLE'],
     ];
 
+    /** Waiting pallets to keep for each open trailer going to a place, enough to load a good part of it. */
+    private const PALLETS_PER_TRAILER = 15;
+
     /** Keep this many must travels still to load, so the feature can be tried. */
     private const MUST_TRAVELS = 5;
 
@@ -61,7 +66,7 @@ class DemoFreight
     {
         $random = new Randomizer;
         $result = [
-            'pending' => $this->topUpPending($yard, $random),
+            'pending' => $this->topUpPending($yard, $day, $random),
             'arrived' => $this->topUpBays($yard, $now, $day, $random),
         ];
         $this->keepSomeMustTravels($now);
@@ -143,8 +148,17 @@ class DemoFreight
     /**
      * @param  array{depots: array<string, Depot>}  $yard
      */
-    private function topUpPending(array $yard, Randomizer $random): int
+    private function topUpPending(array $yard, CarbonImmutable $day, Randomizer $random): int
     {
+        // How many open trailers are going to each place today: each one needs freight to load.
+        $trailers = DB::table('manifest_destinations')
+            ->join('manifests', 'manifests.id', '=', 'manifest_destinations.manifest_id')
+            ->where('manifests.status', 'open')
+            ->whereDate('manifests.service_date', $day)
+            ->groupBy('manifest_destinations.destination_depot_id')
+            ->selectRaw('manifest_destinations.destination_depot_id as depot_id, count(*) as total')
+            ->pluck('total', 'depot_id');
+
         $have = HandlingUnit::query()
             ->join('consignments', 'consignments.id', '=', 'handling_units.consignment_id')
             ->where('handling_units.current_status', HandlingUnitStatus::Pending)
@@ -157,7 +171,8 @@ class DemoFreight
         $added = 0;
 
         foreach ($yard['depots'] as $code => $depot) {
-            $missing = DemoNetwork::freightTarget($code) - (int) ($have[$depot->getKey()] ?? 0);
+            $target = max(DemoNetwork::freightTarget($code), self::PALLETS_PER_TRAILER * (int) ($trailers[$depot->getKey()] ?? 0));
+            $missing = $target - (int) ($have[$depot->getKey()] ?? 0);
 
             while ($missing > 0) {
                 $pieces = min($missing, $random->getInt(1, 5));
@@ -168,6 +183,19 @@ class DemoFreight
         }
 
         return $added;
+    }
+
+    /**
+     * A few more pallets waiting for a place, made on the spot. A simulated scan
+     * on a demo site calls this when its trailer has run out, so the button
+     * never comes up empty in front of someone.
+     */
+    public function stock(Depot $destination, int $pieces = 4): void
+    {
+        $random = new Randomizer;
+
+        // The hourly refresh runs unguarded; a web request does not, and the demo data is written in bulk.
+        Model::unguarded(fn () => $this->consignment($destination, $pieces, self::SENDERS[$random->getInt(0, count(self::SENDERS) - 1)], $random));
     }
 
     /**
