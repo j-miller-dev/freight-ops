@@ -36,7 +36,7 @@ function Panel({
     children: ReactNode;
 }) {
     return (
-        <section className="rounded-3xl border bg-card p-4">
+        <section className="min-w-0 rounded-3xl border bg-card p-4">
             <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-lg font-bold tracking-tight">{title}</h2>
                 <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-semibold tabular-nums">

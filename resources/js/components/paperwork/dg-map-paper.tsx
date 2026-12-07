@@ -113,7 +113,7 @@ export default function DgMapPaper({ map }: { map: DgMapData }) {
     }
 
     return (
-        <div className="mx-auto max-w-5xl space-y-4 rounded-3xl border bg-card p-5 print:max-w-none print:rounded-none print:border-0 print:p-0">
+        <div className="mx-auto max-w-5xl space-y-4 overflow-x-auto rounded-3xl border bg-card p-5 print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:p-0">
             <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-foreground pb-1">
                 <div>
                     <p className="text-xl font-bold tracking-tight">

@@ -590,7 +590,7 @@ export default function LoadingManifest({
                 }
             />
 
-            <div className="flex flex-col gap-4 md:flex-row md:items-start">
+            <div className="flex flex-col gap-4 md:flex-row md:items-start phone-land:gap-2">
                 <ActionRail>
                     {!simpleMode && (
                         <RailButton
@@ -790,7 +790,7 @@ export default function LoadingManifest({
                         </section>
                     )}
 
-                    <section className="mx-auto grid max-w-4xl gap-8 rounded-3xl border bg-card p-6 shadow-xs lg:grid-cols-2 lg:items-center">
+                    <section className="mx-auto grid max-w-4xl gap-8 rounded-3xl border bg-card p-6 shadow-xs lg:grid-cols-2 lg:items-center phone-land:grid-cols-2 phone-land:items-center phone-land:gap-3 phone-land:rounded-2xl phone-land:p-3">
                         <div className="flex flex-col gap-4">
                             <div className="w-full space-y-3">
                                 <label
