@@ -47,10 +47,33 @@ final class OperationsFilters
         return new self(
             // An origin that is sent but empty means every depot. (Empty strings arrive as null.)
             $request->query->has('origin') ? $code($request->query('origin') ?? '', '') : $defaults->origin,
-            $code($request->query('destination'), ''),
+            // One place or several, comma separated: a hut looks after a few.
+            implode(',', self::codes($request->query('destination'))),
             $from,
             $to,
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function destinationCodes(): array
+    {
+        return self::codes($this->destination);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function codes(mixed $value): array
+    {
+        if (! is_string($value)) {
+            return [];
+        }
+
+        $codes = array_map(fn (string $code): string => strtoupper(trim($code)), explode(',', $value));
+
+        return array_values(array_unique(array_filter($codes, fn (string $code): bool => preg_match('/^[A-Z0-9]{1,10}$/', $code) === 1)));
     }
 
     /**

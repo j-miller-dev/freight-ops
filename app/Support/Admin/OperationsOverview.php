@@ -54,7 +54,7 @@ class OperationsOverview
             ->whereDate('service_date', '>=', $filters->from)
             ->whereDate('service_date', '<=', $filters->to)
             ->when($filters->origin !== '', fn ($query) => $query->whereHas('depot', fn ($depot) => $depot->where('code', $filters->origin)))
-            ->when($filters->destination !== '', fn ($query) => $query->whereHas('destinations', fn ($depot) => $depot->where('depots.code', $filters->destination)))
+            ->when($filters->destination !== '', fn ($query) => $query->whereHas('destinations', fn ($depot) => $depot->whereIn('depots.code', $filters->destinationCodes())))
             ->with(['trailer:id,name', 'destinations:id,code'])
             ->orderByRaw("status = 'closed'")
             ->orderBy('departs_at')
