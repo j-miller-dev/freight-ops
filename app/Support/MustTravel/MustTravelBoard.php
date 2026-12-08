@@ -239,67 +239,6 @@ class MustTravelBoard
     }
 
     /**
-     * @return array{user_id: int, name: string, since: string}|null
-     */
-    private function looking(MustTravel $mustTravel): ?array
-    {
-        $latest = $this->newestFirst($mustTravel)
-            ->first(fn (MustTravelUpdate $update): bool => $update->kind !== MustTravelUpdateKind::Note);
-
-        if ($latest === null
-            || $latest->kind !== MustTravelUpdateKind::Looking
-            || $latest->created_at->lt(now()->subHours(self::LOOKING_HOURS))) {
-            return null;
-        }
-
-        return [
-            'user_id' => $latest->user_id,
-            'name' => (string) $latest->user->name,
-            'since' => (string) $latest->created_at->toISOString(),
-        ];
-    }
-
-    /**
-     * @return array{body: string, by: string, at: string}|null
-     */
-    private function latestNote(MustTravel $mustTravel): ?array
-    {
-        $note = $this->newestFirst($mustTravel)
-            ->first(fn (MustTravelUpdate $update): bool => $update->kind === MustTravelUpdateKind::Note);
-
-        return $note === null ? null : [
-            'body' => (string) $note->body,
-            'by' => (string) $note->user->name,
-            'at' => (string) $note->created_at->toISOString(),
-        ];
-    }
-
-    /**
-     * Ids are time-ordered, which settles two entries made in the same second.
-     *
-     * @return Collection<int, MustTravelUpdate>
-     */
-    private function newestFirst(MustTravel $mustTravel): Collection
-    {
-        return $mustTravel->updates->sortByDesc(fn (MustTravelUpdate $update): string => (string) $update->getKey())->values();
-    }
-
-    /**
-     * The most recent scan of any piece: the place to start looking.
-     *
-     * @return array{action: string, where: string|null, by: string, at: string}|null
-     */
-    private function lastScan(?Consignment $consignment): ?array
-    {
-        $event = $consignment?->handlingUnits
-            ->flatMap(fn (HandlingUnit $unit) => $unit->operationalEvents)
-            ->sortByDesc('occurred_at')
-            ->first();
-
-        return $event === null ? null : ScanDescription::from($event);
-    }
-
-    /**
      * @return 'loaded'|'inBay'|'elsewhere'|'notScanned'
      */
     private function where(HandlingUnit $unit, string $destinationId): string
