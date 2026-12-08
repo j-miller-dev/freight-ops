@@ -198,3 +198,64 @@ it('saves my area and refuses anything that is not a place code', function () {
     $this->putJson(route('me.area'), ['codes' => []])->assertOk();
     expect($scaler->refresh()->area_codes)->toBe([]);
 });
+
+it('shows who is looking until they stop, someone takes over, or a shift passes', function () {
+    $this->actingAs($sam = User::factory()->scaler()->create())
+        ->postJson(route('must-travels.store'), ['connotes' => '0000000001'])->assertOk();
+    $mustTravel = MustTravel::query()->sole();
+    $alex = User::factory()->scaler()->create();
+    $say = fn (User $user, string $kind) => $this->actingAs($user)
+        ->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => $kind])->assertCreated();
+    $looking = fn () => $this->getJson(route('must-travels.index'))->json('data.0.looking.user_id');
+
+    $say($sam, 'looking');
+    expect($looking())->toBe($sam->getKey());
+
+    $this->travel(1)->minutes();
+    $say($alex, 'looking');
+    expect($looking())->toBe($alex->getKey());
+
+    $this->travel(1)->minutes();
+    $say($alex, 'stopped_looking');
+    expect($looking())->toBeNull();
+
+    $this->travel(1)->minutes();
+    $say($sam, 'looking');
+    $this->travel(13)->hours();
+    expect($looking())->toBeNull();
+});
+
+it('keeps notes and scans together in one history', function () {
+    $consignment = Consignment::factory()->create(['connote_number' => '0000000001']);
+    $pallet = HandlingUnit::factory()->for($consignment)->create(['piece_number' => 1]);
+    OperationalEvent::factory()->create([
+        'handling_unit_id' => $pallet->getKey(),
+        'metadata' => ['to_location_code' => 'SYD02'],
+        'occurred_at' => now()->subHour(),
+    ]);
+    $scaler = User::factory()->scaler()->create();
+    $this->actingAs($scaler)->postJson(route('must-travels.store'), ['connotes' => '0000000001'])->assertOk();
+    $mustTravel = MustTravel::query()->sole();
+
+    $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'note'])->assertUnprocessable();
+    $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'note', 'body' => 'Not behind door 3'])->assertCreated();
+
+    $this->getJson(route('must-travels.index'))
+        ->assertJsonPath('data.0.latest_note.body', 'Not behind door 3')
+        ->assertJsonPath('data.0.last_scan.where', 'SYD02');
+
+    $this->getJson(route('must-travels.history', $mustTravel))
+        ->assertOk()
+        ->assertJsonPath('data.0.body', 'Not behind door 3')
+        ->assertJsonPath('data.1.title', 'Piece 1 · Loaded SYD02');
+});
+
+it('keeps loaders out of the follow-up', function () {
+    $this->actingAs(User::factory()->scaler()->create())
+        ->postJson(route('must-travels.store'), ['connotes' => '0000000001'])->assertOk();
+    $mustTravel = MustTravel::query()->sole();
+
+    $this->actingAs(User::factory()->create(['role' => 'operator']));
+    $this->getJson(route('must-travels.history', $mustTravel))->assertForbidden();
+    $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'looking'])->assertForbidden();
+});

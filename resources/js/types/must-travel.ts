@@ -18,6 +18,24 @@ export type MustTravelRow = {
     old_lanes: { code: string; pieces: number }[];
     status: MustTravelStatus;
     status_label: string;
+    looking: { user_id: number; name: string; since: string } | null;
+    latest_note: { body: string; by: string; at: string } | null;
+    last_scan: MustTravelScan | null;
+};
+
+export type MustTravelScan = {
+    action: string;
+    where: string | null;
+    by: string;
+    at: string;
+};
+
+export type MustTravelHistoryEntry = {
+    id: string;
+    title: string;
+    body: string | null;
+    by: string;
+    at: string;
 };
 
 export type MustTravelSuggestion = {

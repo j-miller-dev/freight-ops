@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * A connote someone has asked to get out tonight. Where it is and whether it
@@ -29,6 +30,14 @@ class MustTravel extends Model
     public function consignment(): BelongsTo
     {
         return $this->belongsTo(Consignment::class, 'connote_number', 'connote_number');
+    }
+
+    /**
+     * @return HasMany<MustTravelUpdate, $this>
+     */
+    public function updates(): HasMany
+    {
+        return $this->hasMany(MustTravelUpdate::class);
     }
 
     /**

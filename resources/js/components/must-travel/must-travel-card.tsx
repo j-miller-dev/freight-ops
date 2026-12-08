@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { whenShort } from '@/lib/when';
 import type { MustTravelRow, MustTravelStatus } from '@/types/must-travel';
 
 export const STATUS_TONE: Record<
@@ -59,9 +60,11 @@ function whereabouts(row: MustTravelRow): string {
 export default function MustTravelCard({
     row,
     action,
+    footer,
 }: {
     row: MustTravelRow;
     action?: ReactNode;
+    footer?: ReactNode;
 }) {
     const tone = STATUS_TONE[row.status];
 
@@ -97,6 +100,28 @@ export default function MustTravelCard({
                         .filter(Boolean)
                         .join(' · ')}
                 </p>
+                {row.last_scan && (
+                    <p className="text-sm text-muted-foreground">
+                        Last scan:{' '}
+                        {[
+                            `${row.last_scan.action} ${row.last_scan.where ?? ''}`.trim(),
+                            row.last_scan.by,
+                            whenShort(row.last_scan.at),
+                        ].join(' · ')}
+                    </p>
+                )}
+                {row.latest_note && (
+                    <p className="text-sm">
+                        “{row.latest_note.body}” · {row.latest_note.by}
+                    </p>
+                )}
+                {row.looking && row.status !== 'loaded' && (
+                    <p className="text-sm font-bold text-primary">
+                        {row.looking.name} is looking, since{' '}
+                        {whenShort(row.looking.since)}
+                    </p>
+                )}
+                {footer}
             </div>
             {action}
         </li>
