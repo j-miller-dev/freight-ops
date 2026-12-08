@@ -15,7 +15,7 @@ enum LocationType: string implements HasLabel
     public function label(): string
     {
         return match ($this) {
-            self::Dock => 'Dock',
+            self::Dock => 'Breezeway',
             self::Bay => 'Bay',
             self::HoldingArea => 'Holding Area',
             self::DgArea => 'DG Area',

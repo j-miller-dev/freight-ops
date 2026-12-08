@@ -71,7 +71,7 @@ export default function RelocateMismatchedDialog({
                         onClick={onDock}
                         disabled={busy}
                     >
-                        {busy ? 'Moving…' : 'Putting it back at the dock'}
+                        {busy ? 'Moving…' : 'Putting it back in the breezeway'}
                     </Button>
                 </DialogFooter>
             </DialogContent>
