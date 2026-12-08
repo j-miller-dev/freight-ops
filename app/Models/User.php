@@ -24,6 +24,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $password
  * @property string|null $pin
  * @property UserRole $role
+ * @property list<string>|null $area_codes
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -56,6 +57,7 @@ class User extends Authenticatable implements PasskeyUser
             'password' => 'hashed',
             'pin' => 'hashed',
             'role' => UserRole::class,
+            'area_codes' => 'array',
             'two_factor_confirmed_at' => 'datetime',
         ];
     }

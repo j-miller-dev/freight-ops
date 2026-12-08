@@ -7,6 +7,7 @@ import {
     MessageSquare,
     OctagonAlert,
     ShieldAlert,
+    Siren,
     Truck,
     Wrench,
 } from 'lucide-react';
@@ -171,7 +172,21 @@ type ManifestPaperworkSentItem = {
     };
 };
 
+type MustTravelsRaisedItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\MustTravelsRaised';
+    data: {
+        connotes: string[];
+        destination_codes: string[];
+        missing: number;
+        added_by: string;
+    };
+};
+
 type Item =
+    | MustTravelsRaisedItem
     | ManifestPaperworkSentItem
     | ManifestOverDgThresholdItem
     | IbcNeedsEipStickerItem
@@ -188,6 +203,12 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\MustTravelsRaised') {
+        const count = item.data.connotes.length;
+
+        return `${count} new must travel for ${item.data.destination_codes.join(', ')}`;
+    }
+
     if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
         return `Paperwork for ${item.data.trailer_name ?? item.data.manifest_number} is ready`;
     }
@@ -228,6 +249,19 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\MustTravelsRaised') {
+        const { connotes, missing, added_by } = item.data;
+        const more = connotes.length - 3;
+
+        return [
+            connotes.slice(0, 3).join(', ') + (more > 0 ? ` +${more}` : ''),
+            missing > 0 && `${missing} to find`,
+            `added by ${added_by}`,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
     if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
         return `${item.data.manifest_number} · sent by ${item.data.sent_by}${item.data.complete ? '' : ' · something was still outstanding'}`;
     }
@@ -382,7 +416,9 @@ export default function NotificationBell() {
             );
         }
 
-        if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
+        if (item.type === 'App\\Notifications\\MustTravelsRaised') {
+            router.visit('/admin/must-travels');
+        } else if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
             router.visit(`/admin/manifests/${item.data.manifest_id}/paperwork`);
         } else if (
             item.type === 'App\\Notifications\\IbcNeedsEipSticker' ||
@@ -459,7 +495,10 @@ export default function NotificationBell() {
                                     )}
                                 >
                                     {item.type ===
-                                    'App\\Notifications\\ManifestLoadingFinished' ? (
+                                    'App\\Notifications\\MustTravelsRaised' ? (
+                                        <Siren className="mt-0.5 size-5 shrink-0 text-destructive" />
+                                    ) : item.type ===
+                                      'App\\Notifications\\ManifestLoadingFinished' ? (
                                         <Truck className="mt-0.5 size-5 shrink-0 text-primary" />
                                     ) : item.type ===
                                       'App\\Notifications\\HandlingUnitExceptionReported' ? (

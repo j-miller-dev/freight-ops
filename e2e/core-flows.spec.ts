@@ -52,6 +52,7 @@ test('a scaler pastes connotes and sees where each one is', async ({
     const page = await context.newPage();
 
     await page.goto('/admin/must-travels');
+    await page.getByText('Paste a list').click();
     await page
         .getByPlaceholder(/Paste a column/)
         .fill('E2E0000011\nNOPE0000001');

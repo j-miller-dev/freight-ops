@@ -1,14 +1,17 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
+import DestinationPicker from '@/components/destination-picker';
 import MustTravelCard from '@/components/must-travel/must-travel-card';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { deleteJson, getJson, postJson } from '@/lib/http';
+import { rememberMyArea } from '@/lib/my-area';
+import { loadMyDestinations } from '@/lib/my-destinations';
 import type {
     MustTravelRow,
     MustTravelStatus,
@@ -23,15 +26,24 @@ const SECTIONS: { status: MustTravelStatus; title: string }[] = [
     { status: 'not_found', title: 'Not in the system' },
     { status: 'elsewhere', title: 'In the depot, not in a bay' },
     { status: 'ready', title: 'Ready in the bay' },
-    { status: 'loaded', title: 'Loaded' },
 ];
 
-export default function MustTravelPage() {
+export default function MustTravelPage({
+    depots,
+}: {
+    depots: { code: string; name: string }[];
+}) {
+    const { auth } = usePage().props;
     const [rows, setRows] = useState<MustTravelRow[] | null>(null);
     const [suggestions, setSuggestions] = useState<MustTravelSuggestion[]>([]);
     const [connotes, setConnotes] = useState('');
     const [note, setNote] = useState('');
-    const [destination, setDestination] = useState<string | null>(null);
+    const [single, setSingle] = useState('');
+    const [area, setArea] = useState(
+        () => auth.user.area_codes ?? loadMyDestinations(),
+    );
+    // Looking further afield to help out does not change which area is mine.
+    const [everywhere, setEverywhere] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [notFound, setNotFound] = useState<string[]>([]);
@@ -60,6 +72,17 @@ export default function MustTravelPage() {
             clearInterval(id);
         };
     }, [refresh]);
+
+    // An area picked on this computer before it was saved to the login.
+    useEffect(() => {
+        if (!auth.user.area_codes) {
+            const stored = loadMyDestinations();
+
+            if (stored.length > 0) {
+                void rememberMyArea(stored);
+            }
+        }
+    }, [auth.user.area_codes]);
 
     async function add(value: string, withNote: string): Promise<boolean> {
         setBusy(true);
@@ -97,6 +120,14 @@ export default function MustTravelPage() {
         }
     }
 
+    async function submitSingle(event: FormEvent) {
+        event.preventDefault();
+
+        if (single.trim() && (await add(single, ''))) {
+            setSingle('');
+        }
+    }
+
     async function remove(ids: string[]) {
         setBusy(true);
         setError('');
@@ -113,14 +144,32 @@ export default function MustTravelPage() {
         }
     }
 
-    const destinations = [
-        ...new Set((rows ?? []).flatMap((row) => row.destination_code ?? [])),
-    ].sort();
-    // A filter whose last row has gone must not leave the page looking empty.
-    const selected =
-        destination && destinations.includes(destination) ? destination : null;
-    const shown = (rows ?? []).filter(
-        (row) => !selected || row.destination_code === selected,
+    const mine = area.length > 0 && !everywhere;
+    // An unknown number has no destination, so everyone sees it.
+    const inView = (code: string | null) =>
+        !mine || code === null || area.includes(code);
+    const shown = (rows ?? []).filter((row) => inView(row.destination_code));
+    const loaded = shown.filter((row) => row.status === 'loaded');
+    const outstanding = shown.length - loaded.length;
+    const quiet = suggestions.filter((row) => inView(row.destination_code));
+
+    const card = (row: MustTravelRow) => (
+        <MustTravelCard
+            key={row.id}
+            row={row}
+            action={
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${row.connote_number}`}
+                    disabled={busy}
+                    onClick={() => void remove([row.id])}
+                >
+                    <Trash2 />
+                </Button>
+            }
+        />
     );
 
     return (
@@ -129,73 +178,124 @@ export default function MustTravelPage() {
 
             <PageHeader
                 title="Must travel"
-                subtitle="Paste connotes to see where every piece is"
+                subtitle="What still has to go, and where every piece is"
                 backHref="/dashboard"
             />
 
-            <form
-                onSubmit={(event) => void submit(event)}
-                className="mb-6 space-y-3 rounded-3xl border bg-card p-4 shadow-xs"
-            >
-                <label htmlFor="connotes" className="block text-sm font-medium">
-                    Connote numbers
-                </label>
-                <textarea
-                    id="connotes"
-                    value={connotes}
-                    onChange={(event) => setConnotes(event.target.value)}
-                    rows={5}
-                    placeholder="Paste a column straight from the spreadsheet"
-                    className="w-full rounded-xl border bg-background p-3 font-mono text-base"
-                />
-                <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="mb-4 space-y-3 rounded-3xl border bg-card p-4 shadow-xs">
+                <form
+                    onSubmit={(event) => void submitSingle(event)}
+                    className="flex gap-2"
+                >
                     <Input
-                        aria-label="Note"
-                        value={note}
-                        maxLength={255}
-                        onChange={(event) => setNote(event.target.value)}
-                        placeholder="Note (optional), e.g. customer complaint"
-                        className="h-12 flex-1 rounded-xl"
+                        aria-label="Connote or pallet label"
+                        value={single}
+                        onChange={(event) => setSingle(event.target.value)}
+                        placeholder="Scan a label or type a connote"
+                        autoComplete="off"
+                        className="h-12 flex-1 rounded-xl font-mono"
                     />
                     <Button
                         type="submit"
                         size="touch"
-                        disabled={busy || !connotes.trim()}
+                        disabled={busy || !single.trim()}
                     >
-                        Add to must travel
+                        Add
                     </Button>
-                </div>
+                </form>
+
+                <details>
+                    <summary className="cursor-pointer py-1 text-sm font-medium">
+                        Paste a list
+                    </summary>
+                    <form
+                        onSubmit={(event) => void submit(event)}
+                        className="mt-2 space-y-3"
+                    >
+                        <textarea
+                            aria-label="Connote numbers"
+                            value={connotes}
+                            onChange={(event) =>
+                                setConnotes(event.target.value)
+                            }
+                            rows={5}
+                            placeholder="Paste a column straight from the spreadsheet"
+                            className="w-full rounded-xl border bg-background p-3 font-mono text-base"
+                        />
+                        <div className="flex flex-col gap-2 sm:flex-row">
+                            <Input
+                                aria-label="Note"
+                                value={note}
+                                maxLength={255}
+                                onChange={(event) =>
+                                    setNote(event.target.value)
+                                }
+                                placeholder="Note (optional), e.g. customer complaint"
+                                className="h-12 flex-1 rounded-xl"
+                            />
+                            <Button
+                                type="submit"
+                                size="touch"
+                                disabled={busy || !connotes.trim()}
+                            >
+                                Add to must travel
+                            </Button>
+                        </div>
+                    </form>
+                </details>
+
                 {error && <AlertError errors={[error]} />}
                 {notFound.length > 0 && (
                     <p role="status" className="text-sm text-destructive">
                         Not in the system: {notFound.join(', ')}
                     </p>
                 )}
-            </form>
+            </div>
 
-            {destinations.length > 1 && (
-                <div
-                    role="group"
-                    aria-label="Destination"
-                    className="mb-4 flex flex-wrap gap-2"
-                >
-                    {[null, ...destinations].map((code) => (
-                        <Button
-                            key={code ?? 'all'}
-                            type="button"
-                            variant={selected === code ? 'default' : 'outline'}
-                            aria-pressed={selected === code}
-                            onClick={() => setDestination(code)}
-                        >
-                            {code ?? 'All'}
-                        </Button>
-                    ))}
-                </div>
-            )}
+            <div className="mb-4 space-y-2">
+                {area.length > 0 && (
+                    <div
+                        role="group"
+                        aria-label="Which freight to show"
+                        className="flex flex-wrap gap-2"
+                    >
+                        {[false, true].map((all) => (
+                            <Button
+                                key={String(all)}
+                                type="button"
+                                variant={
+                                    everywhere === all ? 'default' : 'outline'
+                                }
+                                aria-pressed={everywhere === all}
+                                onClick={() => setEverywhere(all)}
+                            >
+                                {all ? 'All areas' : 'My area'}
+                            </Button>
+                        ))}
+                    </div>
+                )}
+                <details>
+                    <summary className="cursor-pointer py-1 text-sm text-muted-foreground">
+                        {area.length > 0
+                            ? `My area: ${area.join(', ')} · change`
+                            : 'Set your area to only be alerted about your freight'}
+                    </summary>
+                    <div className="mt-2">
+                        <DestinationPicker
+                            depots={depots}
+                            chosen={area}
+                            onChange={(codes) => {
+                                setArea(codes);
+                                void rememberMyArea(codes);
+                            }}
+                        />
+                    </div>
+                </details>
+            </div>
 
-            {rows?.length === 0 && (
+            {rows !== null && outstanding === 0 && (
                 <p className="py-6 text-center text-muted-foreground">
-                    Nothing on the list.
+                    Nothing outstanding{mine ? ' in your area' : ''}.
                 </p>
             )}
 
@@ -208,56 +308,40 @@ export default function MustTravelPage() {
 
                 return (
                     <section key={status} className="mb-6 space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                            <h2 className="text-lg font-bold">
-                                {title} ({section.length})
-                            </h2>
-                            {status === 'loaded' && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={busy}
-                                    onClick={() =>
-                                        void remove(
-                                            section.map((row) => row.id),
-                                        )
-                                    }
-                                >
-                                    Clear loaded
-                                </Button>
-                            )}
-                        </div>
-                        <ul className="space-y-3">
-                            {section.map((row) => (
-                                <MustTravelCard
-                                    key={row.id}
-                                    row={row}
-                                    action={
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label={`Remove ${row.connote_number}`}
-                                            disabled={busy}
-                                            onClick={() =>
-                                                void remove([row.id])
-                                            }
-                                        >
-                                            <Trash2 />
-                                        </Button>
-                                    }
-                                />
-                            ))}
-                        </ul>
+                        <h2 className="text-lg font-bold">
+                            {title} ({section.length})
+                        </h2>
+                        <ul className="space-y-3">{section.map(card)}</ul>
                     </section>
                 );
             })}
 
-            {suggestions.length > 0 && (
+            {loaded.length > 0 && (
+                <details className="mb-6">
+                    <summary className="cursor-pointer py-2 font-semibold text-muted-foreground">
+                        Loaded, nothing to do ({loaded.length})
+                    </summary>
+                    <div className="mt-2 space-y-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                                void remove(loaded.map((row) => row.id))
+                            }
+                        >
+                            Clear loaded
+                        </Button>
+                        <ul className="space-y-3">{loaded.map(card)}</ul>
+                    </div>
+                </details>
+            )}
+
+            {quiet.length > 0 && (
                 <section className="space-y-3 border-t pt-6">
                     <div>
                         <h2 className="text-lg font-bold">
-                            Gone quiet ({suggestions.length})
+                            Gone quiet ({quiet.length})
                         </h2>
                         <p className="text-sm text-muted-foreground">
                             Express with no scan for 2 days, other freight for
@@ -265,7 +349,7 @@ export default function MustTravelPage() {
                         </p>
                     </div>
                     <ul className="space-y-2">
-                        {suggestions.map((suggestion) => (
+                        {quiet.map((suggestion) => (
                             <li
                                 key={suggestion.connote_number}
                                 className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-2"

@@ -1,4 +1,5 @@
 export type User = {
+    area_codes?: string[] | null;
     id: number;
     name: string;
     username?: string | null;
