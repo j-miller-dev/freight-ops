@@ -160,6 +160,20 @@ class ManifestConsignmentBoard
     }
 
     /**
+     * Orders only partly on this trailer, which a loader should see before
+     * finishing. Incomplete orders sort first, so one large page holds them all.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function outstanding(Manifest $manifest): array
+    {
+        return array_values(array_filter(
+            $this->paginate($manifest, 'all', 100)['data'],
+            fn (array $row): bool => $row['state'] !== 'complete',
+        ));
+    }
+
+    /**
      * Every piece of one consignment, where it is relative to this trailer, and
      * its movement history.
      *

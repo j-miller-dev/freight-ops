@@ -11,6 +11,8 @@ use App\Models\ManifestEquipment;
 use App\Models\User;
 use App\Notifications\ManifestLoadingFinished;
 use App\Support\Auth\SignedIn;
+use App\Support\Loading\LoadingChecklistStatus;
+use App\Support\Loading\ManifestConsignmentBoard;
 use App\Support\Loading\ManifestEquipmentCounts;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,9 +22,22 @@ use Illuminate\Support\Facades\Notification;
 
 class FinishManifestLoadingController extends Controller
 {
-    /** The loader says they are done with this trailer; scalers are told. */
-    public function store(Request $request, Manifest $manifest, ManifestEquipmentCounts $counts): JsonResponse
+    /** What would be left behind, shown before the loader confirms. */
+    public function show(Manifest $manifest, ManifestConsignmentBoard $board): JsonResponse
     {
+        Gate::authorize('load', $manifest);
+
+        return response()->json(['data' => ['outstanding' => $board->outstanding($manifest)]]);
+    }
+
+    /** The loader says they are done with this trailer; scalers are told. */
+    public function store(
+        Request $request,
+        Manifest $manifest,
+        ManifestEquipmentCounts $counts,
+        LoadingChecklistStatus $checklist,
+        ManifestConsignmentBoard $board,
+    ): JsonResponse {
         Gate::authorize('load', $manifest);
 
         $validated = $request->validate([
@@ -35,6 +50,14 @@ class FinishManifestLoadingController extends Controller
             fn ($quantity, $item) => TrailerEquipment::tryFrom((string) $item) !== null,
             ARRAY_FILTER_USE_BOTH,
         );
+
+        // Editing counts after finishing is not held up; finishing is.
+        if ($manifest->status === 'open' && $manifest->loading_finished_at === null && ! $checklist->for($manifest)['submitted']) {
+            return response()->json(['error' => [
+                'code' => 'checklist_required',
+                'message' => 'Complete the load restraint checklist before finishing.',
+            ]], 422);
+        }
 
         $firstTime = false;
 
@@ -78,6 +101,7 @@ class FinishManifestLoadingController extends Controller
                 SignedIn::user($request),
                 $manifest->manifestItems()->count(),
                 $equipment,
+                count($board->outstanding($manifest)),
             ));
         }
 
