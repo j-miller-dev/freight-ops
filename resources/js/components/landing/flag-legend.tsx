@@ -24,7 +24,7 @@ const LOOKS: Record<FlagLook, ReactNode> = {
     ),
     ibc: (
         <span className="inline-flex items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-sm font-medium">
-            <Container className="size-4" /> Is this an IBC?
+            <Container className="size-4" /> Last pallet is an IBC
         </span>
     ),
     'held-back': (

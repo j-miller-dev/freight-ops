@@ -1,7 +1,6 @@
-import { Apple, Check, Clock, Container, ScanBarcode, X } from 'lucide-react';
+import { Apple, Check, Clock, ScanBarcode, X } from 'lucide-react';
 import DgDiamond from '@/components/loading/dg-diamond';
 import MustTravelBanner from '@/components/must-travel/must-travel-banner';
-import { Button } from '@/components/ui/button';
 import type { ScanResult } from '@/hooks/use-manifest-scanner';
 import { cn } from '@/lib/utils';
 
@@ -9,18 +8,11 @@ type Props = {
     result: ScanResult | null;
     error: string;
     scanning: boolean;
-    // Tapped when the pallet is a bulk IBC that needs an EIP sticker.
-    ibc?: {
-        flagged: boolean;
-        busy: boolean;
-        onFlag: () => void;
-        onUnflag: () => void;
-    };
 };
 
 // One big, unmistakable status circle: loaders glance at this from arm's
 // length, so colour and icon carry the message before any text is read.
-export default function ScanFeedback({ result, error, scanning, ibc }: Props) {
+export default function ScanFeedback({ result, error, scanning }: Props) {
     const state = error ? 'error' : result ? 'success' : 'idle';
 
     return (
@@ -107,32 +99,6 @@ export default function ScanFeedback({ result, error, scanning, ibc }: Props) {
                                 ? ` · ${result.heldBackReason}`
                                 : ' · low priority'}
                         </p>
-                    )}
-                    {ibc && (
-                        <Button
-                            type="button"
-                            // An IBC is usually dangerous goods (class 8, 6, 9, sometimes 3 or
-                            // 2.1), so ask plainly on a DG pallet and keep it quiet otherwise.
-                            variant={
-                                ibc.flagged
-                                    ? 'secondary'
-                                    : result.dgClass
-                                      ? 'default'
-                                      : 'ghost'
-                            }
-                            size="sm"
-                            disabled={ibc.busy}
-                            onClick={ibc.flagged ? ibc.onUnflag : ibc.onFlag}
-                        >
-                            <Container />
-                            {ibc.busy
-                                ? 'Updating…'
-                                : ibc.flagged
-                                  ? 'IBC - scaler told · tap to undo'
-                                  : result.dgClass
-                                    ? 'Is this an IBC?'
-                                    : 'This is an IBC'}
-                        </Button>
                     )}
                     {result.consignmentProgress && (
                         <p className="text-muted-foreground">
