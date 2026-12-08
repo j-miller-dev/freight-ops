@@ -162,14 +162,22 @@ function ManifestRow({
     );
 }
 
-function ExceptionRow({ exception }: { exception: OverviewException }) {
+function ExceptionRow({
+    exception,
+    busy,
+    onDamage,
+}: {
+    exception: OverviewException;
+    busy: boolean;
+    onDamage: (exception: OverviewException, step: 'attend' | 'clear') => void;
+}) {
     return (
-        <div className="flex items-center gap-3 border-t px-1 py-3 text-sm first:border-t-0">
+        <div className="flex flex-wrap items-center gap-3 border-t px-1 py-3 text-sm first:border-t-0">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive text-white">
                 <OctagonAlert className="size-4" />
             </span>
 
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-1 basis-40">
                 <span className="block font-bold">
                     {exception.connote_number ?? exception.barcode}
                     {exception.category_label && (
@@ -185,6 +193,8 @@ function ExceptionRow({ exception }: { exception: OverviewException }) {
                             `in ${exception.location_code}`,
                         exception.reported_by &&
                             `reported by ${exception.reported_by}`,
+                        exception.attended_by &&
+                            `${exception.attended_by} is on it`,
                     ]
                         .filter(Boolean)
                         .join(' · ')}
@@ -202,6 +212,28 @@ function ExceptionRow({ exception }: { exception: OverviewException }) {
                     />
                 </a>
             ))}
+
+            {exception.damaged && !exception.attended_by && (
+                <Button
+                    type="button"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => onDamage(exception, 'attend')}
+                >
+                    I&apos;m on it
+                </Button>
+            )}
+            {exception.damaged && (
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => onDamage(exception, 'clear')}
+                >
+                    OK to send
+                </Button>
+            )}
         </div>
     );
 }
@@ -284,6 +316,7 @@ export default function AdminOperations({
     }));
     const { summary, refresh } = useOperationsOverview(initial, filters);
     const [resolvingId, setResolvingId] = useState<string | null>(null);
+    const [damageBusyId, setDamageBusyId] = useState<string | null>(null);
     const [togglingId, setTogglingId] = useState<string | null>(null);
 
     // Close a trailer for any reason, or put a closed one back, without leaving the overview.
@@ -320,6 +353,22 @@ export default function AdminOperations({
             );
         } finally {
             setTogglingId(null);
+        }
+    }
+
+    async function updateDamage(
+        exception: OverviewException,
+        step: 'attend' | 'clear',
+    ) {
+        setDamageBusyId(exception.id);
+
+        try {
+            await postJson(`/admin/damaged-freight/${exception.id}/${step}`);
+            refresh();
+        } catch {
+            toast.error('Could not update the damaged pallet. Try again.');
+        } finally {
+            setDamageBusyId(null);
         }
     }
 
@@ -439,6 +488,10 @@ export default function AdminOperations({
                             <ExceptionRow
                                 key={exception.id}
                                 exception={exception}
+                                busy={damageBusyId === exception.id}
+                                onDamage={(e, step) =>
+                                    void updateDamage(e, step)
+                                }
                             />
                         ))
                     )}

@@ -4,6 +4,7 @@ use App\Enums\EventType;
 use App\Enums\HandlingUnitStatus;
 use App\Enums\LocationType;
 use App\Models\Consignment;
+use App\Models\CustomerFlag;
 use App\Models\Depot;
 use App\Models\HandlingUnit;
 use App\Models\Location;
@@ -234,4 +235,16 @@ it('puts must travels above more urgent freight', function () {
     nextUpGet($manifest)
         ->assertJsonPath('data.*.connote_number', ['CHASED', 'EXPRESS1'])
         ->assertJsonPath('data.0.must_travel', true);
+});
+
+it('ranks priority customers directly under must travels, however urgent the rest is', function () {
+    ['manifest' => $manifest, 'destination' => $destination, 'bay' => $bay] = nextUpYard(leavesInMinutes: 17);
+    CustomerFlag::query()->forceCreate(['sender_name' => 'Big Customer', 'level' => 'priority']);
+
+    nextUpPiece(nextUpConsignment($destination, ['connote_number' => 'EXPRESS1', 'service_code' => 'EXPRESS']), 1, $bay);
+    nextUpPiece(nextUpConsignment($destination, ['connote_number' => 'PRIORITY', 'service_code' => 'ECONOMY', 'sender_name' => 'Big Customer']), 1, $bay);
+    nextUpPiece(nextUpConsignment($destination, ['connote_number' => 'CHASED']), 1, $bay);
+    MustTravel::query()->create(['connote_number' => 'CHASED', 'added_by' => User::factory()->create()->getKey()]);
+
+    nextUpGet($manifest)->assertJsonPath('data.*.connote_number', ['CHASED', 'PRIORITY', 'EXPRESS1']);
 });

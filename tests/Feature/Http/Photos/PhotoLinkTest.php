@@ -5,6 +5,7 @@ use App\Models\HandlingUnit;
 use App\Models\HandlingUnitPhoto;
 use App\Models\Manifest;
 use App\Models\PhotoRequest;
+use App\Models\TrailerFault;
 use App\Models\TrailerPhoto;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -162,4 +163,22 @@ it('lets only the person who made a code, or the operations team, watch its prog
     $this->actingAs(User::factory()->scaler()->create())->getJson(route('photo-requests.show', $request))->assertOk();
 
     $this->actingAs(User::factory()->create())->getJson(route('photo-requests.show', $request))->assertForbidden();
+});
+
+it('takes one phone photo for a trailer fault, from a code made by whoever reported it', function () {
+    Storage::fake('local');
+    config(['freight.photo_disk' => 'local']);
+    $reporter = User::factory()->create();
+    $fault = TrailerFault::factory()->create(['reported_by' => $reporter->getKey(), 'photo_path' => null]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('photo-requests.store'), ['kind' => 'trailer_fault', 'fault_id' => $fault->getKey()])
+        ->assertForbidden();
+
+    [$token] = makePhotoLink($reporter, ['kind' => 'trailer_fault', 'fault_id' => $fault->getKey()]);
+
+    uploadViaLink($token, $reporter)->assertCreated()->assertJsonPath('data.max_photos', 1);
+
+    Storage::disk('local')->assertExists($fault->refresh()->photo_path);
+    uploadViaLink($token, $reporter)->assertStatus(409);
 });

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $manifest_id
  * @property string|null $section
  * @property string|null $handling_unit_id
+ * @property string|null $trailer_fault_id
  * @property int $requested_by
  * @property int $max_photos
  * @property int $photos_taken
@@ -27,6 +28,8 @@ class PhotoRequest extends Model
     public const KIND_TRAILER = 'trailer';
 
     public const KIND_HANDLING_UNIT = 'handling_unit';
+
+    public const KIND_TRAILER_FAULT = 'trailer_fault';
 
     public static function hashToken(string $token): string
     {
@@ -62,6 +65,14 @@ class PhotoRequest extends Model
     public function handlingUnit(): BelongsTo
     {
         return $this->belongsTo(HandlingUnit::class);
+    }
+
+    /**
+     * @return BelongsTo<TrailerFault, $this>
+     */
+    public function trailerFault(): BelongsTo
+    {
+        return $this->belongsTo(TrailerFault::class);
     }
 
     protected function casts(): array

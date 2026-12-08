@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
  * @property bool $is_food
  * @property CarbonInterface|null $ibc_flagged_at
  * @property int|null $dg_quantity_kg
+ * @property CarbonInterface|null $damage_reported_at
+ * @property int|null $damage_attended_by
+ * @property-read User|null $damageAttendedBy
  * @property-read Consignment $consignment
  */
 class HandlingUnit extends Model
@@ -33,6 +36,14 @@ class HandlingUnit extends Model
     public function consignment(): BelongsTo
     {
         return $this->belongsTo(Consignment::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function damageAttendedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'damage_attended_by');
     }
 
     /**
@@ -92,6 +103,7 @@ class HandlingUnit extends Model
             'is_food' => 'boolean',
             'dg_quantity_kg' => 'integer',
             'ibc_flagged_at' => 'datetime',
+            'damage_reported_at' => 'datetime',
         ];
     }
 }

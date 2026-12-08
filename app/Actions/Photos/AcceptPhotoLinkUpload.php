@@ -3,12 +3,14 @@
 namespace App\Actions\Photos;
 
 use App\Actions\Loading\StoreHandlingUnitPhoto;
+use App\Actions\Loading\StoreTrailerFaultPhoto;
 use App\Actions\Loading\StoreTrailerPhoto;
 use App\Enums\TrailerPhotoSection;
 use App\Exceptions\Photos\PhotoLinkUnavailable;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\PhotoRequest;
+use App\Models\TrailerFault;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,7 @@ class AcceptPhotoLinkUpload
     public function __construct(
         private readonly StoreTrailerPhoto $trailerPhotos,
         private readonly StoreHandlingUnitPhoto $unitPhotos,
+        private readonly StoreTrailerFaultPhoto $faultPhotos,
     ) {}
 
     /**
@@ -58,6 +61,8 @@ class AcceptPhotoLinkUpload
                 $section = $request->section !== null ? TrailerPhotoSection::from($request->section) : $chosenSection;
 
                 $this->trailerPhotos->handle($manifest, $user, $file, $section, now(), 'qr');
+            } elseif ($request->kind === PhotoRequest::KIND_TRAILER_FAULT) {
+                $this->faultPhotos->handle(TrailerFault::query()->findOrFail($request->trailer_fault_id), $file);
             } else {
                 $unit = HandlingUnit::query()->findOrFail($request->handling_unit_id);
 

@@ -89,6 +89,7 @@ const PIECE_TONE: Record<PieceState, string> = {
     in_bay: 'bg-success text-success-foreground',
     elsewhere: 'bg-warning text-warning-foreground',
     not_scanned_in: 'bg-destructive text-white',
+    damaged: 'bg-destructive text-white',
 };
 
 function time(iso: string): string {
@@ -116,6 +117,8 @@ function eventLabel(event: PieceEvent): string {
                 : 'Manifest closed';
         case 'released_from_hold':
             return 'Released from holding';
+        case 'damage_cleared':
+            return 'Checked by a scaler, OK to send';
         case 'exception_reported':
             return `Flagged for the scaler${event.location_code ? ` (${event.location_code})` : ''}`;
         default:
@@ -549,6 +552,11 @@ export default function ConsignmentSheet({
                                                         />
                                                         {row.split && (
                                                             <SplitBadge />
+                                                        )}
+                                                        {row.damaged > 0 && (
+                                                            <Badge variant="destructive">
+                                                                Damaged
+                                                            </Badge>
                                                         )}
                                                         {row.held_back && (
                                                             <HoldBackBadge />

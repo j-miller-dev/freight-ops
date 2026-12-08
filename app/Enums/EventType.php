@@ -16,6 +16,7 @@ enum EventType: string implements HasLabel
     case EquipmentAssigned = 'equipment_assigned';
     case ManifestClosed = 'manifest_closed';
     case ReleasedFromHold = 'released_from_hold';
+    case DamageCleared = 'damage_cleared';
 
     public function label(): string
     {
@@ -32,6 +33,7 @@ enum EventType: string implements HasLabel
             self::EquipmentAssigned => 'Equipment Assigned',
             self::ManifestClosed => 'Manifest Closed',
             self::ReleasedFromHold => 'Released From Hold',
+            self::DamageCleared => 'Damage Cleared',
         };
     }
 }

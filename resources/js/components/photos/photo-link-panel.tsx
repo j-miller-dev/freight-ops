@@ -8,7 +8,8 @@ import { getJson, HttpError, postJson } from '@/lib/http';
 
 export type PhotoLinkTarget =
     | { kind: 'trailer'; manifestId: string; section?: string | null }
-    | { kind: 'handling_unit'; barcode: string };
+    | { kind: 'handling_unit'; barcode: string }
+    | { kind: 'trailer_fault'; faultId: string };
 
 type Link = { id: string; url: string; expires_at: string; max_photos: number };
 type Status = { photos_taken: number; max_photos: number; state: string };
@@ -79,7 +80,9 @@ export default function PhotoLinkPanel({ target, onReceived }: Props) {
                           manifest_id: target.manifestId,
                           section: target.section ?? null,
                       }
-                    : { kind: 'handling_unit', barcode: target.barcode };
+                    : target.kind === 'handling_unit'
+                      ? { kind: 'handling_unit', barcode: target.barcode }
+                      : { kind: 'trailer_fault', fault_id: target.faultId };
             const json = await postJson<{ data: Link }>(
                 '/photo-requests',
                 body,
@@ -139,8 +142,10 @@ export default function PhotoLinkPanel({ target, onReceived }: Props) {
             </div>
             <p className="font-medium">Scan with your phone's camera</p>
             <p className="text-sm text-muted-foreground">
-                Sign in on the phone, then take the photos. Works until{' '}
-                {expires}, for up to {link.max_photos} photos.
+                Sign in on the phone, then take the photo
+                {link.max_photos === 1 ? '' : 's'}. Works until {expires}, for
+                up to {link.max_photos}{' '}
+                {link.max_photos === 1 ? 'photo' : 'photos'}.
             </p>
             <p className="text-sm font-semibold">
                 {taken === 0

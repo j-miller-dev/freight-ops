@@ -60,7 +60,7 @@ const SECTIONS: { title: string; entries: Entry[] }[] = [
                         <Chip className="bg-muted">P4</Chip>
                     </>
                 ),
-                text: 'Order in Next up, P1 first. Worked out from the service, the customer, departure time, splits and time waiting.',
+                text: 'How urgent it is, P1 highest. Next up lists must travel, then priority customers, then the rest by urgency.',
             },
             {
                 look: (

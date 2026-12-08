@@ -10,4 +10,5 @@ enum LoadWarningType: string
     // Superseded by SegregationClash; kept so old acknowledgements still read.
     case FoodDgClash = 'food_dg_clash';
     case SegregationClash = 'segregation_clash';
+    case DamagedFreight = 'damaged_freight';
 }

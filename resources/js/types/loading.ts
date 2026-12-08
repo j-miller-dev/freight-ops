@@ -111,6 +111,7 @@ export type ConsignmentRow = {
     dg_classes: string[];
     has_food: boolean;
     held_back: boolean;
+    damaged: number;
 };
 
 export type PieceState =
@@ -118,7 +119,8 @@ export type PieceState =
     | 'other_trailer'
     | 'in_bay'
     | 'elsewhere'
-    | 'not_scanned_in';
+    | 'not_scanned_in'
+    | 'damaged';
 
 export type PieceEvent = {
     type: string;

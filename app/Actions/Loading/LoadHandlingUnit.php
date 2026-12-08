@@ -7,6 +7,7 @@ use App\Enums\HandlingUnitStatus;
 use App\Enums\LoadWarningType;
 use App\Exceptions\Loading\ClientEventConflict;
 use App\Exceptions\Loading\ConsignmentSplit;
+use App\Exceptions\Loading\DamagedFreight;
 use App\Exceptions\Loading\DestinationMismatch;
 use App\Exceptions\Loading\HandlingUnitAlreadyAssigned;
 use App\Exceptions\Loading\ManifestNotOpen;
@@ -86,10 +87,27 @@ class LoadHandlingUnit
                 ->lockForUpdate()
                 ->first();
 
-            if ($existingAssignment !== null) {
-                if ($existingAssignment->manifest_id === $lockedManifest->getKey()) {
-                    return $existingAssignment;
+            if ($existingAssignment !== null && $existingAssignment->manifest_id === $lockedManifest->getKey()) {
+                return $existingAssignment;
+            }
+
+            // Saved straight away: any later warning rolls the transaction back with it.
+            if ($lockedHandlingUnit->damage_reported_at !== null) {
+                if (! in_array(LoadWarningType::DamagedFreight, $acknowledgedWarnings, true)) {
+                    throw new DamagedFreight($lockedHandlingUnit);
                 }
+
+                $acknowledgement = new WarningAcknowledgement;
+                $acknowledgement->warning_type = LoadWarningType::DamagedFreight;
+                $acknowledgement->handling_unit_id = $lockedHandlingUnit->getKey();
+                $acknowledgement->manifest_id = $lockedManifest->getKey();
+                $acknowledgement->acknowledged_by = $loader->getKey();
+                $acknowledgement->client_event_id = $clientEventId;
+                $acknowledgement->acknowledged_at = $occurredAt;
+                $acknowledgement->save();
+            }
+
+            if ($existingAssignment !== null) {
 
                 $acknowledged = in_array(
                     LoadWarningType::AlreadyAssigned,
