@@ -39,6 +39,7 @@ use App\Http\Controllers\Admin\UpdateMovementSheetController;
 use App\Http\Controllers\Admin\UpdateSealController;
 use App\Http\Controllers\Admin\UpdateYardLocationController;
 use App\Http\Controllers\Auth\PinLoginController;
+use App\Http\Controllers\Depot\ShowDepotStockController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Loading\AdjustManifestEquipmentController;
 use App\Http\Controllers\Loading\CloseManifestController;
@@ -133,6 +134,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', fn () => Inertia::render('dashboard'))
         ->name('dashboard');
+
+    Route::get('loading/in-depot', ShowDepotStockController::class)
+        ->name('loading.in-depot');
 
     Route::get('help', fn () => Inertia::render('help'))
         ->name('help');

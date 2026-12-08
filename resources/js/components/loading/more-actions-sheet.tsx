@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import {
     Camera,
     FileText,
@@ -7,6 +8,7 @@ import {
     TriangleAlert,
     Truck,
     Wrench,
+    Boxes,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
@@ -148,6 +150,14 @@ export default function MoreActionsSheet({
                         label={trailerLabel}
                         disabled={trailerDisabled}
                         onClick={() => go(onTrailer)}
+                    />
+                    <Tile
+                        icon={Boxes}
+                        label="In the depot"
+                        onClick={() => {
+                            onOpenChange(false);
+                            router.visit('/loading/in-depot');
+                        }}
                     />
                     <Tile
                         icon={FileText}

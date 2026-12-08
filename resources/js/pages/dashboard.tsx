@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
+    Boxes,
     Camera,
     Lock,
     LayoutDashboard,
@@ -89,6 +90,22 @@ export default function Dashboard() {
                         </Link>
                     </>
                 )}
+
+                <Link
+                    href="/loading/in-depot"
+                    className="group flex min-h-48 flex-col justify-between rounded-3xl border bg-card p-6 shadow-xs transition-transform active:scale-[0.98]"
+                >
+                    <Boxes className="size-14" strokeWidth={1.5} />
+                    <div className="flex items-end justify-between">
+                        <div>
+                            <p className="text-3xl font-bold">In the depot</p>
+                            <p className="text-muted-foreground">
+                                What has been scanned in and is waiting
+                            </p>
+                        </div>
+                        <ArrowRight className="size-8 transition-transform group-hover:translate-x-1" />
+                    </div>
+                </Link>
 
                 {OPERATIONS_ROLES.includes(auth.user.role ?? '') && (
                     <>

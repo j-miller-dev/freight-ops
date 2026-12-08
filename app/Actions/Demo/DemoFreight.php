@@ -29,8 +29,14 @@ class DemoFreight
     public const SENDERS = [
         'Harbourline Hardware', 'Parkside Building Supplies', 'Northgate Office Products',
         'Evergreen Produce Co', 'Coastal Packaging', 'Ironbark Timber', 'Bluegum Beverages',
-        'Apex Auto Parts', 'Summit Pool & Garden',
+        'Apex Auto Parts', 'Summit Pool & Garden', self::LONG_FREIGHT_SENDER,
     ];
+
+    /** Sends long, awkward pieces, so the depot view has something to plan around. */
+    private const LONG_FREIGHT_SENDER = 'Stonecrest Benchtops';
+
+    /** Keep at least this many oversize pieces waiting. */
+    private const OVERSIZE_WAITING = 8;
 
     public static function connote(string $code, Randomizer $random): string
     {
@@ -69,6 +75,7 @@ class DemoFreight
             'pending' => $this->topUpPending($yard, $day, $random),
             'arrived' => $this->topUpBays($yard, $now, $day, $random),
         ];
+        $result['arrived'] += $this->keepSomeOversize($yard, $now, $random);
         $this->keepSomeMustTravels($now);
 
         return $result;
@@ -116,6 +123,26 @@ class DemoFreight
         }
 
         return $added;
+    }
+
+    /**
+     * @param  array{depots: array<string, Depot>, loader: User}  $yard
+     */
+    private function keepSomeOversize(array $yard, CarbonImmutable $now, Randomizer $random): int
+    {
+        $waiting = HandlingUnit::query()->doesntHave('manifestItem')->whereNotNull('current_location_id')->whereNotNull('length_cm')->count();
+        $destination = $yard['depots']['SYD'] ?? null;
+        $missing = self::OVERSIZE_WAITING - $waiting;
+
+        if ($destination === null || $missing <= 0) {
+            return 0;
+        }
+
+        foreach ($this->consignment($destination, $missing, self::LONG_FREIGHT_SENDER, $random) as $pallet) {
+            $this->move->handle($pallet, $this->director->direct($pallet), $yard['loader'], (string) Str::uuid(), $now->subMinutes($random->getInt(5, 50)));
+        }
+
+        return $missing;
     }
 
     private function keepSomeMustTravels(CarbonImmutable $now): void
@@ -223,6 +250,8 @@ class DemoFreight
                 'barcode' => sprintf('%s-%02d', $connote, $piece),
                 'piece_number' => $piece,
                 'weight_kg' => $random->getInt(40, 900),
+                'length_cm' => $sender === self::LONG_FREIGHT_SENDER ? $random->getInt(300, 360) : null,
+                'width_cm' => $sender === self::LONG_FREIGHT_SENDER ? 90 : null,
                 'is_food' => in_array($sender, ['Evergreen Produce Co', 'Bluegum Beverages'], true),
                 'current_status' => HandlingUnitStatus::Pending,
                 'dg_class' => $dangerous[0] ?? null,
