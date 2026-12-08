@@ -171,7 +171,7 @@ class NextUp
             ->get(['consignment_id', 'dg_class', 'is_food'])
             ->groupBy('consignment_id')
             ->map(fn ($units): array => [
-                'dg' => $units->pluck('dg_class')->filter()->unique()->sort()->values()->all(),
+                'dg' => array_values($units->pluck('dg_class')->filter()->map(fn (mixed $class): string => (string) $class)->unique()->sort()->all()),
                 'food' => $units->contains('is_food', true),
             ])
             ->all();
