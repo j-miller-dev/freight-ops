@@ -87,7 +87,10 @@ class OperationsOverview
             $consignments = $consignmentsByManifest->get((string) $manifest->getKey(), collect());
             $consignmentsTotal = $consignments->count();
             $consignmentsComplete = $consignments
-                ->filter(fn (object $row): bool => (int) $row->on_trailer >= (int) $row->item_count)
+                ->filter(function (object $row): bool {
+                    /** @var object{on_trailer: int|string, item_count: int|string} $row */
+                    return (int) $row->on_trailer >= (int) $row->item_count;
+                })
                 ->count();
             $loadingFinished = $manifest->loading_finished_at !== null;
             $dg = $dgByManifest[(string) $manifest->getKey()];

@@ -14,7 +14,6 @@ class PhotoDropKeyCommand extends Command
     public function handle(): int
     {
         $name = $this->argument('name');
-        $name = is_string($name) ? $name : '';
 
         if ($this->option('revoke')) {
             $key = PhotoDropKey::query()->where('name', $name)->whereNull('revoked_at')->first();
