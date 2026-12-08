@@ -6,6 +6,7 @@ import {
     MessageSquare,
     PackageMinus,
     Siren,
+    TriangleAlert,
 } from 'lucide-react';
 import ActionRail, { RailButton } from '@/components/loading/action-rail';
 import type { ManifestSummary } from '@/types/loading';
@@ -84,6 +85,22 @@ export default function ManifestActionRail({
                 label="Message"
                 onClick={() => onOpen('message')}
             />
+            {/* Only on a trailer carrying dangerous goods; it is also under More. */}
+            {summary.dg_items.length > 0 && (
+                <RailButton
+                    icon={TriangleAlert}
+                    label="DG map"
+                    badge={summary.dg_items.length}
+                    tone={
+                        summary.segregation.issues.some(
+                            (issue) => issue.status !== 'undecided',
+                        )
+                            ? 'danger'
+                            : 'default'
+                    }
+                    onClick={() => onOpen('map')}
+                />
+            )}
             <RailButton
                 icon={EllipsisVertical}
                 label="More"
