@@ -67,6 +67,7 @@ export default function TrailerFolders({
             );
             const root = `trailer-photos_${date}${place ? `_${place}` : ''}`;
             const entries: ZipEntry[] = [];
+            const missing: string[] = [];
 
             for (const { folder, files } of data) {
                 entries.push({
@@ -79,7 +80,14 @@ export default function TrailerFolders({
                         credentials: 'same-origin',
                     });
 
-                    if (!response.ok) {
+                    // One lost file must not cost the whole download.
+                    if (response.status === 404) {
+                        missing.push(file.name);
+
+                        continue;
+                    }
+
+                    if (!response.ok || response.redirected) {
                         throw new Error(file.name);
                     }
 
@@ -95,6 +103,13 @@ export default function TrailerFolders({
             link.download = `${root}.zip`;
             link.click();
             setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+
+            if (missing.length > 0) {
+                toast.warning(
+                    `Downloaded without ${missing.length} missing ${missing.length === 1 ? 'photo' : 'photos'}: ${missing.join(', ')}`,
+                    { duration: 20_000 },
+                );
+            }
         } catch {
             toast.error('Could not download the folders. Try again.');
         } finally {

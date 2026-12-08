@@ -6,6 +6,8 @@ use App\Models\Manifest;
 use App\Models\TrailerPhoto;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
@@ -64,4 +66,24 @@ it('keeps both away from loaders', function () {
     $this->actingAs($loader)
         ->postJson(route('admin.photos.folders'), ['manifests' => [$manifest->getKey()]])
         ->assertForbidden();
+});
+
+it('restores a lost file when the same photo is added again', function () {
+    Storage::fake((string) config('freight.photo_disk'));
+    $disk = Storage::disk((string) config('freight.photo_disk'));
+    $manifest = folderManifest();
+    $scaler = User::factory()->create(['role' => UserRole::Scaler]);
+    $image = UploadedFile::fake()->image('DSC001.jpg');
+    $send = fn () => $this->actingAs($scaler)->postJson(route('admin.photos.store'), ['manifest_id' => $manifest->getKey(), 'photo' => $image]);
+
+    $send()->assertCreated();
+    $photo = TrailerPhoto::query()->sole();
+    $url = route('admin.manifests.photos.show', [$manifest, $photo]);
+    $disk->delete($photo->disk_path);
+    $this->get($url)->assertNotFound();
+
+    $send()->assertJsonPath('data.duplicate', false);
+
+    expect($disk->exists($photo->disk_path))->toBeTrue()
+        ->and(TrailerPhoto::query()->count())->toBe(1);
 });
