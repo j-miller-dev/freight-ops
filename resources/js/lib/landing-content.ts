@@ -175,7 +175,7 @@ export const flagsIntro = {
     finding: [
         {
             label: 'Next up',
-            text: 'What to load next, with must travel freight at the top.',
+            text: 'Ranks the freight ready in the bay: must travel first, then by urgency, counting priority customers, service level, departure time, part loaded orders and time waiting. Each one says why, and held back freight stays off the list.',
         },
         {
             label: 'In the bay',
