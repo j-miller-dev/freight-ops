@@ -10,14 +10,15 @@ import {
     features,
     flags,
     flagsIntro,
-    floor,
+    glance,
     hero,
     meta,
     next,
+    officeFeatures,
     paperless,
-    proof,
     thenNow,
 } from '@/lib/landing-content';
+import type { Feature } from '@/lib/landing-content';
 import { cn } from '@/lib/utils';
 
 function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
@@ -28,6 +29,37 @@ function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
                 <p className="mt-2 text-lg text-muted-foreground">{subtitle}</p>
             )}
         </Reveal>
+    );
+}
+
+// Words on one side, the clip on the other, swapping sides down the page.
+function FeatureRows({ items }: { items: Feature[] }) {
+    return (
+        <section className="mx-auto max-w-6xl space-y-24 px-4 py-20">
+            {items.map((feature, index) => (
+                <div key={feature.id} id={feature.id} className="scroll-mt-20">
+                    <Reveal className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
+                        <div className={cn(index % 2 === 1 && 'lg:order-2')}>
+                            <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                                {feature.title}
+                            </h3>
+                            <p className="mt-3 text-lg text-muted-foreground">
+                                {feature.benefit}
+                            </p>
+                            <ul className="mt-5 space-y-2">
+                                {feature.points.map((point) => (
+                                    <li key={point} className="flex gap-2">
+                                        <Check className="mt-1 size-4 shrink-0 text-primary" />
+                                        <span>{point}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                        <FeatureMedia media={feature.media} />
+                    </Reveal>
+                </div>
+            ))}
+        </section>
     );
 }
 
@@ -61,8 +93,8 @@ export default function Overview() {
                         </p>
                         <div className="mt-8 flex flex-wrap justify-center gap-3">
                             <Button asChild size="lg">
-                                <a href="#then-now">
-                                    See what changed <ArrowDown />
+                                <a href="#speed">
+                                    See the features <ArrowDown />
                                 </a>
                             </Button>
                             <Button asChild size="lg" variant="outline">
@@ -72,31 +104,61 @@ export default function Overview() {
                     </Reveal>
                 </section>
 
-                <section className="border-y bg-muted/40">
-                    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
-                        {proof.map((item) => (
-                            <Reveal key={item.label} className="text-center">
-                                <p className="text-6xl font-bold text-primary">
-                                    {item.big}
-                                </p>
-                                <p className="mt-2 text-muted-foreground">
+                <nav
+                    aria-label="Main features"
+                    className="border-y bg-muted/40"
+                >
+                    <ol className="mx-auto grid max-w-6xl grid-cols-2 gap-2 px-4 py-8 sm:grid-cols-3 lg:grid-cols-4">
+                        {glance.map((item, index) => (
+                            <li key={item.id}>
+                                <a
+                                    href={`#${item.id}`}
+                                    className="flex h-full items-center gap-3 rounded-2xl border bg-card p-3 font-semibold hover:border-primary"
+                                >
+                                    <span className="text-primary">
+                                        {index + 1}
+                                    </span>
                                     {item.label}
+                                </a>
+                            </li>
+                        ))}
+                    </ol>
+                </nav>
+
+                <FeatureRows items={features} />
+
+                <section
+                    id="flags"
+                    className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20"
+                >
+                    <Heading
+                        title={flagsIntro.title}
+                        subtitle={flagsIntro.subtitle}
+                    />
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {flags.map((flag) => (
+                            <Reveal key={flag.look}>
+                                <FlagLegend {...flag} />
+                            </Reveal>
+                        ))}
+                    </div>
+                    <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                        {flagsIntro.finding.map((item) => (
+                            <Reveal key={item.label}>
+                                <p className="rounded-2xl bg-primary/10 p-4">
+                                    <span className="block font-semibold">
+                                        Finding it: {item.label}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {item.text}
+                                    </span>
                                 </p>
                             </Reveal>
                         ))}
                     </div>
                 </section>
 
-                <section
-                    id="then-now"
-                    className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20"
-                >
-                    <Heading
-                        title="Before and now"
-                        subtitle="The same jobs, as the steps a person used to do and the steps they do now."
-                    />
-                    <ThenNow rows={thenNow} />
-                </section>
+                <FeatureRows items={officeFeatures} />
 
                 <section className="border-y bg-muted/40">
                     <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 lg:grid-cols-2 lg:gap-14">
@@ -140,84 +202,15 @@ export default function Overview() {
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-6xl px-4 py-20">
-                    <Heading
-                        title={flagsIntro.title}
-                        subtitle={flagsIntro.subtitle}
-                    />
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {flags.map((flag) => (
-                            <Reveal key={flag.look}>
-                                <FlagLegend {...flag} />
-                            </Reveal>
-                        ))}
-                    </div>
-                    <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                        {flagsIntro.finding.map((item) => (
-                            <Reveal key={item.label}>
-                                <p className="rounded-2xl bg-primary/10 p-4">
-                                    <span className="block font-semibold">
-                                        Finding it: {item.label}
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                        {item.text}
-                                    </span>
-                                </p>
-                            </Reveal>
-                        ))}
-                    </div>
-                </section>
-
                 <section
-                    id="features"
-                    className="mx-auto max-w-6xl space-y-24 px-4 pb-24"
+                    id="then-now"
+                    className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20"
                 >
-                    {features.map((feature, index) => (
-                        <Reveal
-                            key={feature.id}
-                            className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14"
-                        >
-                            <div
-                                className={cn(index % 2 === 1 && 'lg:order-2')}
-                            >
-                                <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                                    {feature.title}
-                                </h3>
-                                <p className="mt-3 text-lg text-muted-foreground">
-                                    {feature.benefit}
-                                </p>
-                                <ul className="mt-5 space-y-2">
-                                    {feature.points.map((point) => (
-                                        <li key={point} className="flex gap-2">
-                                            <Check className="mt-1 size-4 shrink-0 text-primary" />
-                                            <span>{point}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                            <FeatureMedia media={feature.media} />
-                        </Reveal>
-                    ))}
-                </section>
-
-                <section className="border-y bg-muted/40">
-                    <div className="mx-auto max-w-6xl px-4 py-20">
-                        <Heading title={floor.title} />
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {floor.cards.map((card) => (
-                                <Reveal key={card.title}>
-                                    <article className="h-full rounded-3xl border bg-card p-5">
-                                        <h3 className="font-bold">
-                                            {card.title}
-                                        </h3>
-                                        <p className="mt-2 text-sm text-muted-foreground">
-                                            {card.text}
-                                        </p>
-                                    </article>
-                                </Reveal>
-                            ))}
-                        </div>
-                    </div>
+                    <Heading
+                        title="Before and now"
+                        subtitle="The same jobs, as the steps a person used to do and the steps they do now."
+                    />
+                    <ThenNow rows={thenNow} />
                 </section>
 
                 <section className="mx-auto max-w-4xl px-4 py-20">

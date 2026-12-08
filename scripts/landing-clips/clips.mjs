@@ -5,6 +5,8 @@ import { BASE, php, sleep, tap } from './lib.mjs';
 /** Get to one of today's trailers by tapping through, as a loader would. */
 async function openTrailer(page, code, number) {
     const link = new RegExp(`MEL-${code}-\\d{6}-${number}\\b`);
+    // A clip that opens on a trailer starts there, not on the way to it.
+    const opening = page.url() === 'about:blank';
     await page.goto(`${BASE}/loading`);
     await sleep(700);
     await tap(page, page.getByRole('link', { name: new RegExp(`^${code}`) }));
@@ -15,6 +17,11 @@ async function openTrailer(page, code, number) {
         .getByText(/Ready to scan|Scan item ID/)
         .first()
         .waitFor();
+
+    if (opening) {
+        page.skipUntil = Date.now();
+    }
+
     await sleep(600);
 }
 
@@ -56,6 +63,7 @@ export const clips = {
         const connotes = mustTravelConnotes();
         await page.goto(`${BASE}/admin/must-travels`);
         await sleep(900);
+        await tap(page, page.getByText('Paste a list'), { pause: 500 });
         const box = page.getByPlaceholder(/Paste a column/);
         await tap(page, box);
         await page.keyboard.type(connotes.join('\n'), { delay: 22 });
@@ -96,36 +104,110 @@ export const clips = {
         await tap(page, spot(5, 'Passenger', 'top'), { pause: 1800 });
     },
 
-    async equipment(page) {
+    async consignments(page) {
         await openTrailer(page, 'SYD', 3);
-        await tap(page, page.getByRole('button', { name: /^Equipment/ }), {
-            pause: 1100,
+        await tap(page, page.getByRole('button', { name: /^Consignments/ }), {
+            pause: 1800,
         });
-        await tap(page, page.getByRole('button', { name: 'Add 10 Straps' }), {
-            pause: 500,
-        });
-        await tap(page, page.getByRole('button', { name: 'Add 5 Ratchets' }), {
-            pause: 500,
-        });
+        const sheet = page.getByRole('dialog');
 
-        for (let i = 0; i < 3; i++) {
-            await tap(
-                page,
-                page.getByRole('button', { name: 'More Red pallets' }),
-                { pause: 200 },
-            );
+        for (const name of ['Ready in bay', 'Split', 'All']) {
+            await tap(page, sheet.getByRole('button', { name, exact: true }), {
+                pause: 1100,
+            });
         }
 
-        await tap(page, page.getByRole('button', { name: 'Add 5 Chains' }), {
-            pause: 500,
+        await tap(page, sheet.locator('ul li button'), { pause: 2400 });
+    },
+
+    async checklist(page) {
+        php(`DB::table('loading_checklists')->delete(); echo 'ok';`);
+        await openTrailer(page, 'SYD', 3);
+        await tap(page, page.getByRole('button', { name: /^Checklist/ }), {
+            pause: 1800,
         });
         await tap(
             page,
-            page.getByRole('button', { name: 'More Blue pallets' }),
-            { pause: 1700 },
+            page.getByRole('button', { name: /^Straps used to restrain/ }),
+            { pause: 800 },
         );
-        await page.keyboard.press('Escape');
-        await sleep(1000);
+        await tap(page, page.getByPlaceholder(/What's wrong/), { pause: 200 });
+        await page.keyboard.type('One strap frayed, replaced', { delay: 30 });
+        await sleep(400);
+        const pad = page.getByRole('dialog').locator('canvas');
+        await pad.scrollIntoViewIfNeeded();
+        await sleep(500);
+        const box = await pad.boundingBox();
+        await page.mouse.move(box.x + 40, box.y + box.height / 2);
+        await page.mouse.down();
+
+        for (let i = 1; i <= 24; i++) {
+            await page.mouse.move(
+                box.x + 40 + i * 9,
+                box.y + box.height / 2 + Math.sin(i / 2) * 18,
+                { steps: 2 },
+            );
+        }
+
+        await page.mouse.up();
+        await sleep(500);
+        await tap(page, page.getByRole('button', { name: /^Submit/ }), {
+            pause: 2200,
+        });
+    },
+
+    async 'dg-print'(page) {
+        const id = php(
+            `echo App\\Models\\Manifest::where('manifest_number', 'like', 'MEL-SYD-%-3')->value('id');`,
+        )
+            .split('\n')
+            .pop();
+        await page.goto(`${BASE}/admin/manifests/${id}/paperwork`);
+        await sleep(1500);
+        await page
+            .getByRole('region', { name: 'Dangerous goods map' })
+            .evaluate((el) =>
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+            );
+        await sleep(4000);
+    },
+
+    async 'yard-map'(page) {
+        // The demo data places nothing, so lay a few areas out to move.
+        php(`
+            App\\Models\\Location::query()->update(['map_row' => null, 'map_col' => null]);
+            foreach (['MEL05' => [1, 1], 'BNE03' => [1, 3], 'ADL04' => [1, 4], 'CBR10' => [2, 1], 'EXC1' => [3, 1]] as $code => [$row, $col]) {
+                App\\Models\\Location::where('code', $code)->update(['map_row' => $row, 'map_col' => $col]);
+            }
+            echo 'ok';
+        `);
+        await page.goto(`${BASE}/admin/yard-map`);
+        const map = page.getByRole('group', { name: 'Yard map' });
+        await map.waitFor();
+        await sleep(1200);
+        const centre = async (locator) => {
+            const box = await locator.boundingBox();
+
+            return [box.x + box.width / 2, box.y + box.height / 2];
+        };
+        const drag = async (from, to) => {
+            await page.mouse.move(...(await centre(from)), { steps: 12 });
+            await page.mouse.down();
+            await page.mouse.move(...(await centre(to)), { steps: 30 });
+            await sleep(250);
+            await page.mouse.up();
+            await sleep(1500);
+        };
+        const empty = (row, col) =>
+            map.getByRole('button', {
+                name: `Empty square, row ${row}, column ${col}`,
+            });
+        const area = (code) =>
+            page.getByRole('button', { name: new RegExp(`^${code}`) });
+        await drag(area('SYD02'), empty(1, 2));
+        await drag(area('ADL04'), empty(2, 4));
+        await drag(area('CBR10'), empty(2, 3));
+        await sleep(800);
     },
 
     async damage(page) {
@@ -141,8 +223,11 @@ export const clips = {
         await tap(page, page.getByRole('button', { name: /^Report damage/ }), {
             pause: 900,
         });
-        await tap(page, page.getByPlaceholder('Barcode'), { pause: 300 });
-        await page.keyboard.type(barcode, { delay: 40 });
+        await tap(page, page.getByRole('dialog').getByPlaceholder('Barcode'), {
+            pause: 300,
+        });
+        const field = page.getByRole('dialog').getByPlaceholder('Barcode');
+        await field.pressSequentially(barcode, { delay: 40 });
         await sleep(500);
         await tap(page, page.getByRole('button', { name: 'Next' }), {
             pause: 1600,
@@ -151,6 +236,39 @@ export const clips = {
             page,
             page.getByRole('button', { name: /Found damaged in bay/ }),
             { pause: 2400 },
+        );
+    },
+
+    async qr(page) {
+        const barcode = php(
+            `echo App\\Models\\HandlingUnit::whereHas('manifestItem')->orderByDesc('barcode')->value('barcode');`,
+        )
+            .split('\n')
+            .pop();
+        await openTrailer(page, 'SYD', 3);
+        await tap(page, page.getByRole('button', { name: /^More$/ }), {
+            pause: 700,
+        });
+        await tap(page, page.getByRole('button', { name: /^Report damage/ }), {
+            pause: 700,
+        });
+        await tap(page, page.getByRole('dialog').getByPlaceholder('Barcode'), {
+            pause: 200,
+        });
+        const field = page.getByRole('dialog').getByPlaceholder('Barcode');
+        await field.pressSequentially(barcode, { delay: 40 });
+        await tap(page, page.getByRole('button', { name: 'Next' }), {
+            pause: 700,
+        });
+        await tap(
+            page,
+            page.getByRole('button', { name: /Found damaged in bay/ }),
+            { pause: 1200 },
+        );
+        await tap(
+            page,
+            page.getByRole('button', { name: /Take photos on your phone/ }),
+            { pause: 3000 },
         );
     },
 
@@ -180,9 +298,14 @@ export const clips = {
     },
 
     async paperwork(page) {
-        php(
-            `DB::table('manifests')->where('manifest_number', 'like', 'MEL-SYD-%-4')->update(['status' => 'closed', 'paperwork_sent_at' => null]); echo 'ok';`,
-        );
+        // A closed trailer always has its signed checklist.
+        php(`
+            $m = App\\Models\\Manifest::where('manifest_number', 'like', 'MEL-SYD-%-4')->firstOrFail();
+            $m->forceFill(['status' => 'closed', 'paperwork_sent_at' => null])->save();
+            App\\Models\\LoadingChecklist::where('manifest_id', $m->id)->delete();
+            App\\Models\\LoadingChecklist::factory()->create(['manifest_id' => $m->id]);
+            echo 'ok';
+        `);
         const id = php(
             `echo App\\Models\\Manifest::where('manifest_number', 'like', 'MEL-SYD-%-4')->value('id');`,
         )
@@ -232,19 +355,33 @@ export const clips = {
         });
         await page.goto(`${BASE}/admin/photos`);
         await sleep(1300);
-        await page.locator('input[type=file]').setInputFiles(files);
+        await page.locator('input[type=file]').first().setInputFiles(files);
         await sleep(1800);
-        const selects = page
-            .locator('select')
-            .filter({ hasText: 'Choose the trailer' });
-        const n = await selects.count();
+        const pickers = page.getByPlaceholder(/Type the number to pick/);
+        await pickers.first().waitFor();
+        const count = await pickers.count();
 
-        for (let i = 0; i < n; i++) {
-            await selects.nth(i).selectOption({ index: 1 + i });
-            await sleep(500);
+        for (let i = 0; i < count; i++) {
+            const picker = pickers.nth(i);
+            const list = await picker.getAttribute('list');
+            const label = await page
+                .locator(`[id="${list}"] option`)
+                .nth(i)
+                .getAttribute('value');
+            // Centre it first: at the bottom edge a tap lands on the nav bar.
+            await picker.evaluate((el) =>
+                el.scrollIntoView({ block: 'center' }),
+            );
+            await sleep(300);
+            await tap(page, picker, { pause: 300 });
+            await picker.fill(label);
+            await sleep(900);
         }
 
         await sleep(600);
+        const save = page.getByRole('button', { name: /^Save \d+ photos?/ });
+        await save.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await sleep(500);
         await tap(
             page,
             page.getByRole('button', { name: /^Save \d+ photos?/ }),

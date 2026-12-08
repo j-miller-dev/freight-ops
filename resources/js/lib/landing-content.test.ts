@@ -1,14 +1,22 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { features, flags, next, paperless, thenNow } from './landing-content';
+import {
+    features,
+    flags,
+    glance,
+    next,
+    officeFeatures,
+    paperless,
+    thenNow,
+} from './landing-content';
 
 const publicFile = (src: string) => join(process.cwd(), 'public', src);
 
 describe('overview content', () => {
     it('only points at clips that exist', () => {
         const sources = [
-            ...features.map((f) => f.media.src),
+            ...[...features, ...officeFeatures].map((f) => f.media.src),
             paperless.media.src,
         ];
 
@@ -21,9 +29,19 @@ describe('overview content', () => {
     });
 
     it('gives each feature a unique id', () => {
-        const ids = features.map((f) => f.id);
+        const ids = [...features, ...officeFeatures].map((f) => f.id);
 
         expect(new Set(ids).size).toBe(ids.length);
+    });
+
+    it('links the at-a-glance list to sections on the page, in order', () => {
+        const sections = [
+            ...features.map((f) => f.id),
+            'flags',
+            ...officeFeatures.map((f) => f.id),
+        ];
+
+        expect(glance.map((item) => item.id)).toEqual(sections);
     });
 
     it('shows the old way and the new way for every comparison', () => {
@@ -42,6 +60,7 @@ describe('overview content', () => {
     it('states no timings it cannot back up', () => {
         const everything = JSON.stringify({
             features,
+            officeFeatures,
             flags,
             thenNow,
             paperless,

@@ -1,6 +1,6 @@
 # Landing page clips
 
-`record.mjs` re-makes the GIFs in `public/landing/` by driving the real app
+`record.mjs` re-makes the clips in `public/landing/` by driving the real app
 with Playwright, from fictional demo data only.
 
 1. Use a throwaway database (the `e2e` one is fine), then:
@@ -16,7 +16,7 @@ Clip steps live in `clips.mjs`; edit them and re-run one clip by name.
 ## After recording: turn the GIFs into MP4
 
 The page plays `public/landing/*.mp4`, not GIFs: about a tenth of the size
-(eight clips went from 9 MB to under 1 MB) and they respect a visitor's
+(the clips went from 9 MB to under 1 MB) and they respect a visitor's
 "reduce motion" setting. `record.mjs` still writes GIFs, so convert and remove them:
 
 ```

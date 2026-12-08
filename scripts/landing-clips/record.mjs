@@ -20,6 +20,7 @@ for (const [name, run] of Object.entries(clips)) {
 
     const context = await session(browser);
     const page = await context.newPage();
+    const started = Date.now();
 
     try {
         await run(page);
@@ -29,7 +30,14 @@ for (const [name, run] of Object.entries(clips)) {
         throw error;
     }
 
-    const gif = await finish(context, page, name);
+    const gif = await finish(
+        context,
+        page,
+        name,
+        page.skipUntil
+            ? { trimStart: (page.skipUntil - started) / 1000 }
+            : undefined,
+    );
     console.log('made', gif);
 }
 

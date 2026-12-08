@@ -15,20 +15,30 @@ import type { Media } from '@/components/landing/feature-media';
 export const meta = {
     title: 'freightOps: paperless freight operations',
     description:
-        'Freight operations on a tablet. Trailer paperwork without the walk to the office, must-travel freight that gets chased, dangerous goods placed precisely, and trailer photos sorted for you.',
+        'A faster freight floor: dangerous goods mapped precisely, consignments tracked, checklists built in, must travel freight chased, and trailer photos filed.',
 };
 
 export const hero = {
     eyebrow: 'freightOps',
-    title: 'Paperless, precise, and nobody walking to the office.',
+    title: 'Faster loading. Fewer mistakes. No paper chase.',
     subtitle:
-        'freightOps runs the whole trailer on a tablet: scan, flag, place, photograph and send. The paperwork is built as the work gets done.',
+        'One app for the dock and the office. Scan, place, check and report as the work happens, and the people who need to know do.',
 };
 
-export const proof: { big: string; label: string }[] = [
-    { big: '0', label: 'walks to the office to hand in forms' },
-    { big: '3', label: 'steps to file a whole camera card of trailer photos' },
-    { big: '1', label: 'tap to send a trailer’s paperwork to the office' },
+// The main things, in order. Each id is a section further down the page.
+export const glance: { id: string; label: string }[] = [
+    { id: 'speed', label: 'Faster loader screen' },
+    { id: 'dg', label: 'Dangerous goods map' },
+    { id: 'consignments', label: 'Consignment tracker' },
+    { id: 'checklist', label: 'Built-in checklist' },
+    { id: 'dg-print', label: 'Printed DG map' },
+    { id: 'yard', label: 'Yard map' },
+    { id: 'damage', label: 'Damage scan' },
+    { id: 'qr', label: 'QR reporting' },
+    { id: 'must-travel', label: 'Must travel' },
+    { id: 'flags', label: 'Freight flags' },
+    { id: 'admin', label: 'Admin dashboard' },
+    { id: 'photos', label: 'Trailer photos' },
 ];
 
 export type ThenNowRow = {
@@ -71,19 +81,6 @@ export const thenNow: ThenNowRow[] = [
             'Check the list and press Send to office',
         ],
         result: 'A walk to the office for every trailer becomes none.',
-    },
-    {
-        id: 'priority',
-        title: 'Freight that has to go first',
-        then: [
-            'Freight that could wait was moved into a holding lane',
-            'Then moved again when it was time to go',
-        ],
-        now: [
-            'A flag on the pallet, right where it sits',
-            'The must-travel list chases whatever has to go',
-        ],
-        result: 'Double handling removed, and priority freight still shows up first.',
     },
 ];
 
@@ -157,9 +154,9 @@ export const flags: { look: FlagLook; title: string; text: string }[] = [
 ];
 
 export const flagsIntro = {
-    title: 'One set of flags that follows the freight',
+    title: 'Flags that say what moves and what can sit',
     subtitle:
-        'Every pallet shows what matters about it the moment it is scanned. The same flags help loaders find what to load next.',
+        'Holding bays were considered and decided against: they take time and space and mean handling freight twice. Instead, flags make clear what needs to move and what can sit.',
     finding: [
         {
             label: 'Next up',
@@ -182,114 +179,169 @@ export type Feature = {
 
 export const features: Feature[] = [
     {
-        id: 'must-travel',
-        title: 'Must-travel freight, chased for you',
+        id: 'speed',
+        title: 'A faster, clearer loader screen',
         benefit:
-            'Paste a column of connote numbers once. The app tracks each one, tells loaders as it is scanned, puts it first in Next up, and keeps chasing anything that is not on a trailer.',
+            'Everything a loader needs sits on one screen: scan in the middle, the common jobs one tap away down the side.',
         points: [
-            'Scalers paste straight from a spreadsheet; loaders just get the alert',
-            'Each connote shows where it is: loaded, ready in the bay, elsewhere, missing, or not found',
-            'Quiet freight that has been sitting is suggested to the scaler, and a person decides',
-            'Replaces holding lanes: no extra lanes and no double handling',
-        ],
-        media: {
-            src: '/landing/must-travel.mp4',
-            alt: 'Pasting connote numbers, then the must-travel list appearing on a trailer',
-            shotList: 'Paste connotes, then open the list on a trailer.',
-        },
-    },
-    {
-        id: 'photos',
-        title: 'Trailer photos, sorted by the app',
-        benefit:
-            'Drop in a whole camera card. The app groups the photos by when each was taken, reads the trailer’s number to find the right trailer, and you check and save. They join that trailer’s paperwork pack.',
-        points: [
-            'Reads the fleet number or rego and matches it to that day’s trailers. It is a best guess, and a person always checks',
-            'A photo it cannot place waits for you to pick the trailer',
-            'A long pause between photos starts the next trailer',
-            'One-off photos of damage or a trailer: scan a QR code with your phone, sign in with your PIN, and the photo lands on the right trailer or pallet',
-            'Every photo records who took it and when',
-        ],
-        media: {
-            src: '/landing/photos.mp4',
-            alt: 'Dropping photos in, picking trailers, and saving them to the packs',
-            shotList: 'Import and save photos.',
-        },
-    },
-    {
-        id: 'scan',
-        title: 'Scan without leaving the screen',
-        benefit:
-            'No more page-and-OK for every pallet. A quick callout shows who sent it, who it is for and where, then gets out of the way, so the loader keeps moving.',
-        points: [
-            'Sender, receiver and suburb at a glance',
-            'Wrong-bay pallet? Put it back or take it to the right bay, and it is recorded either way',
-            'Works through patchy signal and never double-counts a retried scan',
+            'Sender, receiver and suburb flash up on each scan, then get out of the way',
+            'Wrong bay pallet? Put it back or move it, and it is recorded either way',
+            'Joining a trailer someone else started shows what is already on it, once',
+            'Quick PIN sign in, and a retried scan is never counted twice',
         ],
         media: {
             src: '/landing/scan.mp4',
-            alt: 'Pallets being scanned onto a trailer, each with a quick sender and receiver callout',
+            alt: 'Pallets being scanned onto a trailer, each with a quick callout',
             shotList: 'Three scans in a row.',
         },
     },
     {
         id: 'dg',
-        title: 'Dangerous goods, placed precisely',
+        title: 'Dangerous goods mapped as they are loaded',
         benefit:
-            'Know exactly where every dangerous goods pallet sits, and stop clashes before the trailer leaves.',
+            'Every dangerous goods pallet is placed on a picture of the trailer, so each one is accounted for and clashes are caught before it leaves.',
         points: [
-            'A top-and-floor trailer map with numbered rows: tap the spot, done',
-            'Food and dangerous goods clashes caught at the scan, with an alert to scalers',
-            'Over a tonne declared? The trailer is flagged so the placards get added or flipped',
-            'Quantities can be pasted or uploaded from the paperwork instead of typed pallet by pallet',
+            'Tap the row, side and deck: done',
+            'Clashes with food or other classes are warned at the scan, and scalers are told',
+            'Over a tonne declared flags the trailer for placards',
+            'Anything not placed yet is listed, not forgotten',
         ],
         media: {
             src: '/landing/dg.mp4',
-            alt: 'Placing dangerous goods pallets on the top and floor trailer map',
+            alt: 'Placing dangerous goods pallets on the trailer map',
             shotList: 'Place DG pallets on the map.',
         },
     },
     {
-        id: 'damage',
-        title: 'Damage and faults, recorded on the spot',
+        id: 'consignments',
+        title: 'Consignments and splits at a glance',
         benefit:
-            'Broken pallets, label problems and trailer faults are reported in seconds, and the right people hear immediately.',
+            'One tap shows every consignment on the trailer, what is loaded, and what is still waiting.',
         points: [
-            'Scan the pallet, say what happened, done',
-            'Scalers are notified straight away, not at the end of shift',
-            'Photograph the damage with a phone by scanning a QR code',
+            'Colour shows whether the rest is ready in the bay or missing from it',
+            'Filter to splits, ready, not in bay or complete',
+            'Open one to see each piece and where it was last scanned',
+            'Finishing a trailer lists anything part loaded, and asks if you are sure',
+        ],
+        media: {
+            src: '/landing/consignments.mp4',
+            alt: 'Opening the consignment list and checking one',
+            shotList: 'Open Consignments, filter, open one.',
+        },
+    },
+    {
+        id: 'checklist',
+        title: 'Restraint and dimension checklist, built in',
+        benefit:
+            'The load restraint and dimension checks are done on the tablet, with no form to find, write up or walk across the yard.',
+        points: [
+            'Everything starts as OK: tap only what is not',
+            'Items that rarely apply start as not applicable',
+            'Signed on screen, and anything flagged goes to the scaler',
+            'A trailer cannot be finished without it',
+        ],
+        media: {
+            src: '/landing/checklist.mp4',
+            alt: 'Flagging one item on the checklist and signing it',
+            shotList: 'Checklist: flag one, sign, submit.',
+        },
+    },
+    {
+        id: 'dg-print',
+        title: 'A precise dangerous goods map on paper',
+        benefit:
+            'The map made while loading prints as it is, so the sheet matches the trailer.',
+        points: [
+            'Each trailer unit drawn row by row, with class diamonds and UN numbers',
+            'Top deck and food are marked',
+            'Included in the trailer paperwork, ready to print',
+        ],
+        media: {
+            src: '/landing/dg-print.mp4',
+            alt: 'The dangerous goods map in the paperwork pack',
+            shotList: 'Scroll to the DG map in the pack.',
+        },
+    },
+    {
+        id: 'yard',
+        title: 'A yard map that puts freight in the right bay',
+        benefit:
+            'Anyone, including a new starter, can see where each destination goes. When the yard changes, drag the areas to match.',
+        points: [
+            'Drag an area, or tap it and tap where it goes',
+            'Saves as you go, with undo',
+            'Runners see the same map while they work',
+        ],
+        media: {
+            src: '/landing/yard-map.mp4',
+            alt: 'Moving areas around on the yard map',
+            shotList: 'Move two areas.',
+        },
+    },
+    {
+        id: 'damage',
+        title: 'Damage reported with a quick scan',
+        benefit:
+            'Scan the pallet, say what happened, done. Trailer faults can be reported from the same screen.',
+        points: [
+            'Scalers hear about it straight away, not at the end of the shift',
+            'The pallet is pulled out as an exception so it is not lost track of',
         ],
         media: {
             src: '/landing/damage.mp4',
-            alt: 'Reporting a damaged pallet by scanning it and choosing what happened',
+            alt: 'Reporting a damaged pallet by scanning it',
             shotList: 'Report a damaged pallet.',
         },
     },
     {
-        id: 'equipment',
-        title: 'Equipment counted accurately',
+        id: 'qr',
+        title: 'Scan a QR code and report from your phone',
         benefit:
-            'Red and blue pallets, straps, chains and other equipment recorded against each trailer, so nothing goes missing.',
+            'Standing at the damage? Scan the code on the tablet and your phone becomes the camera.',
         points: [
-            'Big +1, +5 and +10 buttons: counting a dozen straps is one tap',
-            'Two columns on a tablet, so the whole list fits without scrolling',
-            'Counts feed straight into the movement summary',
+            'Sign in with your PIN, take the photo, and it lands on the right pallet or trailer',
+            'The code works for a short time and for that one thing only',
+            'Every photo records who took it and when',
         ],
         media: {
-            src: '/landing/equipment.mp4',
-            alt: 'Counting straps, chains and pallets on the equipment screen',
-            shotList: 'Count equipment.',
+            src: '/landing/qr.mp4',
+            alt: 'Making a QR code for damage photos',
+            shotList: 'Report damage, make a code.',
         },
     },
     {
-        id: 'admin',
-        title: 'An admin side that talks to the floor',
+        id: 'must-travel',
+        title: 'Must travel keeps everyone on the same page',
         benefit:
-            'Open any manifest and see everything: connotes, sender to receiver, depart time, driver or contractor, who is loading right now.',
+            'One live list connects the office, scalers, loaders and supervisors until the freight is loaded.',
         points: [
-            'Send a quick message to every loader currently on that trailer',
-            'Departure countdown and at-risk alerts, before a trailer misses its window',
-            'A yard map the admin can change, so a new starter can see exactly where each destination goes',
+            'Office, scalers and supervisors add connotes by pasting, typing or scanning',
+            'Scalers see their own area first; loaders are told as it is scanned and see it first in Next up',
+            'Anyone looking can say so, leave a note and see the last scan',
+            'Not loaded two hours before the last trailer? The supervisor is told',
+            'Loaded freight drops off the list',
+        ],
+        media: {
+            src: '/landing/must-travel.mp4',
+            alt: 'Pasting connote numbers, then the list appearing on a trailer',
+            shotList: 'Paste connotes, then open the list on a trailer.',
+        },
+    },
+];
+
+// Shown after the flags: where it all comes together.
+export const officeFeatures: Feature[] = [
+    {
+        id: 'admin',
+        title: 'An admin dashboard that joins it up',
+        benefit:
+            'What used to be chased by walking, calling and copying is gathered automatically from the work already recorded.',
+        points: [
+            'Every trailer with how close it is to closing',
+            'Damage, trailer faults and dangerous goods weight surfaced without asking',
+            'Departure countdown and at risk alerts before a trailer misses its window',
+            'Open a manifest and message everyone loading it',
+            'Paperwork is built for you and sent to the office in one tap',
         ],
         media: {
             src: '/landing/admin.mp4',
@@ -297,41 +349,36 @@ export const features: Feature[] = [
             shotList: 'Open a manifest and message loaders.',
         },
     },
+    {
+        id: 'photos',
+        title: 'Trailer photos filed for you',
+        benefit:
+            'Drop in a whole camera card. The app groups the photos by trailer, suggests which one each group is, and you check and save.',
+        points: [
+            'Reads the fleet number or rego as a best guess, and a person always checks',
+            'Photos join that trailer’s paperwork',
+            'Phone photos work too, through a QR code',
+            'The goal is photos going straight from the camera to the right folder, once there is Wi-Fi and drive access',
+        ],
+        media: {
+            src: '/landing/photos.mp4',
+            alt: 'Dropping photos in, picking trailers, and saving them',
+            shotList: 'Import and save photos.',
+        },
+    },
 ];
-
-export const floor = {
-    title: 'Built for the people on the floor',
-    cards: [
-        {
-            title: 'Made for a tablet',
-            text: 'Every control within reach. A B-Double’s map and the equipment list fit the screen without scrolling.',
-        },
-        {
-            title: 'Quick, then out of the way',
-            text: 'Callouts appear and fade instead of pages to dismiss, so the loader stays on one screen.',
-        },
-        {
-            title: 'Signs in fast, stays safe',
-            text: 'A PIN, with the device remembering the last username, and an automatic sign-out when it is left idle.',
-        },
-        {
-            title: 'Alerts to the right person',
-            text: 'Scalers hear about problems as they happen. Loaders are not buried in messages meant for someone else.',
-        },
-    ],
-};
 
 export const next = {
     title: 'What is next',
     subtitle: 'Being straight about what is built and what is still to come.',
     items: [
         {
-            title: 'Photos filed straight into the company cloud drive',
-            needs: 'Needs the drive and an account for the app to use.',
+            title: 'Photos filed straight into the day’s folder on the company drive',
+            needs: 'Needs permission, the drive and an account for the app to use.',
         },
         {
             title: 'Must-travel lists pulled in automatically',
-            needs: 'Needs the source of the list. Today a scaler pastes it.',
+            needs: 'Needs the source of the list. Today people paste or scan it in.',
         },
         {
             title: 'Dangerous goods quantities read from the paperwork',
@@ -339,7 +386,7 @@ export const next = {
         },
         {
             title: 'The camera sending photos by itself',
-            needs: 'Depends on what the camera supports.',
+            needs: 'Needs access to its Wi-Fi, and depends on what the camera supports.',
         },
     ],
 };
