@@ -332,7 +332,7 @@ export const features: Feature[] = [
         id: 'qr',
         title: 'Your phone is the camera',
         benefit:
-            'Standing at the damage? Scan the code on the tablet and your phone becomes the camera.',
+            'Found some damage? Scan the code on the tablet and take the photo with your phone.',
         points: [
             'Sign in with your PIN, take the photo, and it lands on the right pallet or trailer',
             'The code works for a short time and for that one thing only',
