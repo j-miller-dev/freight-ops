@@ -167,6 +167,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('loading/manifests/{manifest}/equipment/adjust', AdjustManifestEquipmentController::class)
         ->name('loading.manifest.equipment.adjust');
 
+    Route::get('loading/manifests/{manifest}/finish', [FinishManifestLoadingController::class, 'show'])
+        ->name('loading.manifest.finish.show');
+
     Route::post('loading/manifests/{manifest}/finish', [FinishManifestLoadingController::class, 'store'])
         ->name('loading.manifest.finish');
 

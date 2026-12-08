@@ -1,9 +1,13 @@
 <?php
 
 use App\Enums\TrailerEquipment;
+use App\Models\Consignment;
 use App\Models\Depot;
+use App\Models\HandlingUnit;
+use App\Models\LoadingChecklist;
 use App\Models\Manifest;
 use App\Models\ManifestEquipment;
+use App\Models\ManifestItem;
 use App\Models\Trailer;
 use App\Models\User;
 use App\Notifications\ManifestLoadingFinished;
@@ -14,10 +18,14 @@ use Tests\TestCase;
 
 uses(TestCase::class, RefreshDatabase::class);
 
-function finishManifest(array $attributes = []): Manifest
+function finishManifest(array $attributes = [], bool $checklist = true): Manifest
 {
     $manifest = Manifest::factory()->create($attributes + ['status' => 'open']);
     $manifest->destinations()->attach(Depot::factory()->create(), ['is_primary' => true]);
+
+    if ($checklist) {
+        LoadingChecklist::factory()->create(['manifest_id' => $manifest->getKey()]);
+    }
 
     return $manifest;
 }
@@ -186,4 +194,42 @@ it('still lets the loader reopen their own sign-off while the manifest is open',
         ->assertJsonPath('data.finished', null);
 
     expect($manifest->fresh()->loading_finished_at)->toBeNull();
+});
+
+it('will not finish until the restraint checklist is signed', function () {
+    Notification::fake();
+    $manifest = finishManifest(checklist: false);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('loading.manifest.finish', $manifest), ['equipment' => ['straps' => 4]])
+        ->assertStatus(422)
+        ->assertJsonPath('error.code', 'checklist_required');
+
+    expect($manifest->fresh()->loading_finished_at)->toBeNull()
+        ->and(ManifestEquipment::query()->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('shows part-loaded orders before finishing and counts them for the scaler', function () {
+    Notification::fake();
+    $scaler = User::factory()->scaler()->create();
+    $manifest = finishManifest();
+    $consignment = Consignment::factory()->create(['item_count' => 3]);
+    $pallet = HandlingUnit::factory()->create(['consignment_id' => $consignment->getKey()]);
+    ManifestItem::factory()->create(['manifest_id' => $manifest->getKey(), 'handling_unit_id' => $pallet->getKey()]);
+    $this->actingAs(User::factory()->create());
+
+    $this->getJson(route('loading.manifest.finish.show', $manifest))
+        ->assertOk()
+        ->assertJsonCount(1, 'data.outstanding')
+        ->assertJsonPath('data.outstanding.0.on_trailer', 1)
+        ->assertJsonPath('data.outstanding.0.item_count', 3);
+
+    $this->postJson(route('loading.manifest.finish', $manifest), ['equipment' => ['straps' => 1]])->assertOk();
+
+    Notification::assertSentTo(
+        $scaler,
+        ManifestLoadingFinished::class,
+        fn (ManifestLoadingFinished $notification): bool => $notification->toArray($scaler)['outstanding'] === 1,
+    );
 });

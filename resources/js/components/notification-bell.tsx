@@ -35,6 +35,8 @@ type ManifestFinishedItem = {
         finished_by: string;
         pallets_loaded: number;
         equipment: Record<string, number>;
+        // Absent on notices sent before this was recorded.
+        outstanding?: number;
     };
 };
 
@@ -411,7 +413,7 @@ function description(item: Item): string {
         return `Class ${item.data.dg_classes.join(', ')} is on this trailer with food`;
     }
 
-    return `${item.data.manifest_number} · ${item.data.finished_by} · ${item.data.pallets_loaded} pallets · CHEP ${item.data.equipment.blue_pallets ?? 0} / Loscam ${item.data.equipment.red_pallets ?? 0}`;
+    return `${item.data.manifest_number} · ${item.data.finished_by} · ${item.data.pallets_loaded} pallets · CHEP ${item.data.equipment.blue_pallets ?? 0} / Loscam ${item.data.equipment.red_pallets ?? 0}${item.data.outstanding ? ` · ${item.data.outstanding} part-loaded` : ''}`;
 }
 
 // A bell for scalers, supervisors and admins: trailers the loaders have just

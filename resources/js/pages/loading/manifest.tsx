@@ -742,6 +742,9 @@ export default function LoadingManifest({
                 items={equipmentItems}
                 counts={counts}
                 clash={summary.segregation.issues.length > 0}
+                manifestId={manifest.id}
+                checklistSubmitted={summary.checklist_submitted}
+                onOpenChecklist={() => setChecklistOpen(true)}
                 onFinish={finishLoading}
             />
 

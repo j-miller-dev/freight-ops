@@ -17,6 +17,7 @@ class ManifestLoadingFinished extends Notification
         private readonly User $finishedBy,
         private readonly int $palletsLoaded,
         private readonly array $equipment,
+        private readonly int $outstanding = 0,
     ) {}
 
     /**
@@ -43,6 +44,8 @@ class ManifestLoadingFinished extends Notification
             'finished_at' => $this->manifest->loading_finished_at?->toISOString(),
             'pallets_loaded' => $this->palletsLoaded,
             'equipment' => $this->equipment,
+            // Orders only partly on the trailer, so the scaler knows before opening it.
+            'outstanding' => $this->outstanding,
         ];
     }
 }
