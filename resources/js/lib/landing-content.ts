@@ -139,7 +139,7 @@ export const flags: { look: FlagLook; title: string; text: string }[] = [
     {
         look: 'food',
         title: 'Food',
-        text: 'Kept away from the classes it must not travel with. If they end up together, the scaler is told.',
+        text: 'Label a trailer unit as carrying food, and the app guards it: toxic or corrosive freight headed there is warned before it is placed.',
     },
     {
         look: 'ibc',
@@ -165,7 +165,7 @@ export const flagsIntro = {
     control: [
         {
             label: 'A customer',
-            text: 'Scalers, supervisors and admins mark a customer as priority or able to wait. Priority moves up Next up, and anything waiting too long turns red.',
+            text: 'Scalers, supervisors and admins mark a customer as priority or able to wait. Priority sits directly under must travel in Next up, and anything waiting too long turns red.',
         },
         {
             label: 'An order',
@@ -175,7 +175,7 @@ export const flagsIntro = {
     finding: [
         {
             label: 'Next up',
-            text: 'Ranks the freight ready in the bay: must travel first, then by urgency, counting priority customers, service level, departure time, part loaded orders and time waiting. Each one says why, and held back freight stays off the list.',
+            text: 'Ranks the freight ready in the bay: must travel first, then priority customers, then the rest by urgency, counting service level, departure time, part loaded orders and time waiting. Each one says why, and held back freight stays off the list.',
         },
         {
             label: 'In the bay',
@@ -229,11 +229,12 @@ export const features: Feature[] = [
         id: 'dg',
         title: 'Every dangerous goods pallet accounted for',
         benefit:
-            'Every dangerous goods pallet is placed on a picture of the trailer, so each one is accounted for and clashes are caught before it leaves.',
+            'Every dangerous goods pallet is accounted for on an interactive DG map, so clashes are caught while loading, not after the trailer has gone.',
         points: [
             'Tap the row, side and deck: done',
-            'Clashes with food or other classes are warned at the scan, and scalers are told',
-            'Over a tonne declared flags the trailer for placards',
+            'Label a trailer unit as food, and placing toxic or corrosive freight on it stops with a warning',
+            'Food on the same trailer as toxic or corrosive freight also alerts the scalers',
+            'Over a tonne declared flags the trailer for placards, and the scaler is notified for compliance',
             'Anything not placed yet is listed, not forgotten',
         ],
         media: {

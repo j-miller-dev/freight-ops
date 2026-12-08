@@ -15,8 +15,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What a loader could put on this trailer right now, must travels first and then
- * most urgent first, with the reason for each. Only freight that is actually ready: sitting in the
+ * What a loader could put on this trailer right now: must travels, then priority
+ * customers, then the rest, most urgent first within each, with the reason for each. Only freight that is actually ready: sitting in the
  * trailer's bay, not on another trailer, and not held back.
  */
 class NextUp
@@ -118,8 +118,8 @@ class NextUp
                     'overdue' => $firstSeen !== null && $waitingMinutes >= $this->customerFlags->overdueAfterMinutes($customerFlag),
                 ];
             })
-            ->sort(fn (array $a, array $b): int => [$b['must_travel'], $b['score'], $b['waiting_minutes'], $a['connote_number']]
-                <=> [$a['must_travel'], $a['score'], $a['waiting_minutes'], $b['connote_number']])
+            ->sort(fn (array $a, array $b): int => [$b['must_travel'], $b['customer_flag'] === 'priority', $b['score'], $b['waiting_minutes'], $a['connote_number']]
+                <=> [$a['must_travel'], $a['customer_flag'] === 'priority', $a['score'], $a['waiting_minutes'], $b['connote_number']])
             ->values();
 
         $meta['total'] = $rows->count();

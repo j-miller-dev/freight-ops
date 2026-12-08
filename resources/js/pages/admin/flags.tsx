@@ -193,12 +193,13 @@ export default function Flags({
                     <p className="text-sm font-medium text-success">{status}</p>
                 )}
                 <p className="text-sm text-muted-foreground">
-                    Priority customers are pushed up the loader&apos;s next-up
-                    list and badged. Stock freight sits lower and is badged
-                    quietly. Anyone not listed is standard. Freight turns red
-                    once it has waited longer than its allowance (priority{' '}
-                    {defaults.priority}h, standard {defaults.standard}h, stock{' '}
-                    {defaults.can_wait}h unless you set days).
+                    Priority customers sit directly under must travel on the
+                    loader&apos;s next-up list and are badged. Stock freight
+                    sits lower and is badged quietly. Anyone not listed is
+                    standard. Freight turns red once it has waited longer than
+                    its allowance (priority {defaults.priority}h, standard{' '}
+                    {defaults.standard}h, stock {defaults.can_wait}h unless you
+                    set days).
                 </p>
             </section>
 
