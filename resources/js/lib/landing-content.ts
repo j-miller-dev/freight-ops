@@ -442,6 +442,22 @@ export const next = {
     ],
 };
 
+// The person behind it, in their own words (lightly tidied).
+export const about = {
+    title: 'Why I built this',
+    name: 'Jason',
+    role: 'Freight loader and scaler by day, software developer in the making by night',
+    photo: {
+        src: '/landing/about.jpg',
+        alt: 'Jason wearing a navy FreightOps cap',
+    },
+    story: [
+        'I have more than five years of experience in freight, and I have been learning to code. Combining those two worlds put me in a unique position.',
+        'I could see the pain points first hand, and the many things that could make freight logistics better. Ideas and features kept popping into my head: what would make this easier, faster or more sensible?',
+        'I want to truly help the company move forward and progress, with tools that feel intuitive, and show that nothing can stop us.',
+    ],
+};
+
 export const closing = {
     title: 'Move freight faster, and get it right.',
     body: 'More accurate movements, less paperwork, and promises to customers kept. Every screen is built to remove a step, a trip or a guess. Try it: the live demo always has a trailer to load.',
