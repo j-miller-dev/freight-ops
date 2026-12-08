@@ -22,13 +22,13 @@ export const hero = {
     eyebrow: 'freightOps',
     title: 'Faster loading. Fewer mistakes. No paper chase.',
     subtitle:
-        'One app for the dock and the office. Scan, place, check and report as the work happens, and the people who need to know do.',
+        'One app for the dock and the office. Scan, place, check and report as the work happens, and the right people hear about it.',
 };
 
 // Why it exists, said plainly before any feature.
 export const goal = {
-    title: 'The goal: move the whole operation forward',
-    body: 'To be concise and accurate in everything we do, while making the work easier and more accessible for the people doing it.',
+    title: 'The goal: move the operation into the future',
+    body: 'To be concise and accurate in everything we do, while making the work easier and more accessible.',
     aims: [
         'More accurate freight movements',
         'Faster freight movements',
@@ -81,32 +81,16 @@ export const thenNow: ThenNowRow[] = [
         ],
         result: 'Filing by hand, trailer by trailer, becomes one drop, one check and one save.',
     },
-    {
-        id: 'paperwork',
-        title: 'Trailer paperwork',
-        then: [
-            'Fill in the forms by hand',
-            'Copy the equipment, rego and times onto the movement summary',
-            'Walk from the hut to the office',
-            'Hand it all in',
-        ],
-        now: [
-            'Tick the load restraint checklist and count equipment on the tablet',
-            'The movement summary and dangerous goods schedule are built from what was already recorded',
-            'Check the list and press Send to office',
-        ],
-        result: 'A walk to the office for every trailer becomes none.',
-    },
 ];
 
 export const paperless = {
     title: 'Close the manifest and the paperwork is ready',
     subtitle:
-        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off.',
+        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off. No walk from the hut to the office.',
     items: [
         {
             label: 'Load restraint checklist',
-            text: 'Ticked by the loader before the trailer leaves. Anything flagged tells the scaler straight away.',
+            text: 'Already signed by the loader on the tablet.',
         },
         {
             label: 'Linehaul movement summary',
@@ -123,7 +107,7 @@ export const paperless = {
     ],
     send: {
         label: 'Send to office',
-        text: 'One tap. The office is told, and the pack is one clean printable page.',
+        text: 'One tap. The office is told, and everything is in one printable pack.',
     },
     media: {
         src: '/landing/paperwork.mp4',
@@ -185,7 +169,7 @@ export const flagsIntro = {
     finding: [
         {
             label: 'Next up',
-            text: 'What to load next, with must-travel freight at the top.',
+            text: 'What to load next, with must travel freight at the top.',
         },
         {
             label: 'In the bay',
@@ -311,7 +295,6 @@ export const features: Feature[] = [
             'Working today as an early version: drag an area, or tap it and tap where it goes',
             'Saves as you go, with undo',
             'Runners see the same map while they work',
-            'Still to come: the real warehouse layout',
         ],
         media: {
             src: '/landing/yard-map.mp4',
@@ -373,8 +356,7 @@ export const features: Feature[] = [
             'No walking over or hunting someone down. The app tells the admin side what needs attention, and the admin side can talk back to the floor.',
         points: [
             'One press to say IBCs are loaded, a scaler is needed, freight will not fit or placards need checking',
-            'IBC flagged? The scaler gets what the EIP sticker needs',
-            'Damage to inspect, trailer faults, unscannable freight and finished trailers show in notifications',
+            'IBCs needing a sticker, damage to inspect, trailer faults and finished trailers show in notifications',
             'The office can send a message to everyone loading a trailer',
         ],
         media: {
@@ -413,9 +395,8 @@ export const officeFeatures: Feature[] = [
         points: [
             'Every trailer with how close it is to closing',
             'Damage, trailer faults and dangerous goods weight surfaced without asking',
-            'Departure countdown and at risk alerts before a trailer misses its window',
-            'Open a manifest and message everyone loading it',
-            'On closing a manifest the paperwork is mostly prefilled and ready to hand off in one tap',
+            'Open any manifest for its connotes, driver, departure time and who is loading',
+            'Customer flags, must travel and trailer seals managed from the same place',
         ],
         media: {
             src: '/landing/admin.mp4',
@@ -431,8 +412,7 @@ export const officeFeatures: Feature[] = [
         points: [
             'Reads the fleet number or rego as a best guess, and a person always checks',
             'Photos join that trailer’s paperwork',
-            'Phone photos work too, through a QR code',
-            'The goal is photos going straight from the camera to the right folder, once there is Wi-Fi and drive access',
+            'The goal: straight from the camera to the right folder, once there is Wi-Fi and drive access',
         ],
         media: {
             src: '/landing/photos.mp4',
@@ -451,20 +431,16 @@ export const next = {
             needs: 'Needs the actual floor layout. An early draggable version works today.',
         },
         {
-            title: 'Photos filed straight into the day’s folder on the company drive',
-            needs: 'Needs permission, the drive and an account for the app to use.',
+            title: 'Photos going from the camera into the day’s folder by themselves',
+            needs: 'Needs permission for the camera’s Wi-Fi and the company drive.',
         },
         {
-            title: 'Must-travel lists pulled in automatically',
+            title: 'Must travel lists pulled in automatically',
             needs: 'Needs the source of the list. Today people paste or scan it in.',
         },
         {
             title: 'Dangerous goods quantities read from the paperwork',
             needs: 'Needs the paperwork as data. Today they are pasted or uploaded.',
-        },
-        {
-            title: 'The camera sending photos by itself',
-            needs: 'Needs access to its Wi-Fi, and depends on what the camera supports.',
         },
     ],
 };

@@ -192,7 +192,7 @@ export default function Overview() {
                     </div>
                 </section>
 
-                <FeatureRows items={officeFeatures} />
+                <FeatureRows items={officeFeatures.slice(0, 1)} />
 
                 <section className="border-y bg-muted/40">
                     <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 lg:grid-cols-2 lg:gap-14">
@@ -236,13 +236,15 @@ export default function Overview() {
                     </div>
                 </section>
 
+                <FeatureRows items={officeFeatures.slice(1)} />
+
                 <section
                     id="then-now"
                     className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20"
                 >
                     <Heading
-                        title="Before and now"
-                        subtitle="The same jobs, as the steps a person used to do and the steps they do now."
+                        title="Trailer photos, before and now"
+                        subtitle="One job, as the steps a person used to do and the steps they do now."
                     />
                     <ThenNow rows={thenNow} />
                 </section>
