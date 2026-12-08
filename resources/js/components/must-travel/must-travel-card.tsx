@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { whenShort } from '@/lib/when';
+import { isFinished } from '@/types/must-travel';
 import type { MustTravelRow, MustTravelStatus } from '@/types/must-travel';
 
 export const STATUS_TONE: Record<
@@ -24,6 +25,10 @@ export const STATUS_TONE: Record<
         chip: 'bg-warning text-warning-foreground',
     },
     loaded: {
+        border: 'border-l-border',
+        chip: 'bg-muted text-muted-foreground',
+    },
+    sent_without_scan: {
         border: 'border-l-border',
         chip: 'bg-muted text-muted-foreground',
     },
@@ -115,7 +120,25 @@ export default function MustTravelCard({
                         “{row.latest_note.body}” · {row.latest_note.by}
                     </p>
                 )}
-                {row.looking && row.status !== 'loaded' && (
+                {row.missed_departure_at && (
+                    <p className="text-sm font-bold text-destructive">
+                        Missed the last trailer,{' '}
+                        {whenShort(row.missed_departure_at)}
+                        {row.needs_reason && ' · reason needed'}
+                    </p>
+                )}
+                {row.reason && (
+                    <p className="text-sm font-medium">
+                        {row.reason.label} · {row.reason.by} ·{' '}
+                        {whenShort(row.reason.at)}
+                    </p>
+                )}
+                {row.escalated_at && (
+                    <p className="text-sm font-medium text-destructive">
+                        Supervisor told {whenShort(row.escalated_at)}
+                    </p>
+                )}
+                {row.looking && !isFinished(row) && (
                     <p className="text-sm font-bold text-primary">
                         {row.looking.name} is looking, since{' '}
                         {whenShort(row.looking.since)}

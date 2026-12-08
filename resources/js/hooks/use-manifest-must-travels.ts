@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { getJson } from '@/lib/http';
+import { isFinished } from '@/types/must-travel';
 import type { MustTravelRow } from '@/types/must-travel';
 
 const POLL_MS = 20_000;
+
+const canPickUp = (row: MustTravelRow) => row.in_bay > 0 && !isFinished(row);
 
 /**
  * The must travels for this trailer's destinations. Tells the loader when there
@@ -20,7 +23,7 @@ export function useManifestMustTravels(manifestId: string) {
             );
             setRows(data);
 
-            const inBay = data.filter((row) => row.in_bay > 0);
+            const inBay = data.filter(canPickUp);
 
             if (inBay.some((row) => !announced.current.has(row.id))) {
                 toast.warning(
@@ -48,6 +51,6 @@ export function useManifestMustTravels(manifestId: string) {
         rows,
         refresh,
         // The badge: connotes with something a loader can pick up right now.
-        inBayCount: rows.filter((row) => row.in_bay > 0).length,
+        inBayCount: rows.filter(canPickUp).length,
     };
 }

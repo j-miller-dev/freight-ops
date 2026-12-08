@@ -18,6 +18,7 @@ final class MustTravelStatusResolver
             ! $facts->known => MustTravelStatus::NotFound,
             // 3 of 5 on a trailer is still outstanding.
             $facts->loaded >= $facts->itemCount => MustTravelStatus::Loaded,
+            $facts->sentWithoutScan => MustTravelStatus::SentWithoutScan,
             $facts->notScanned > 0 => MustTravelStatus::Missing,
             $facts->inBay > 0 => MustTravelStatus::Ready,
             default => MustTravelStatus::Elsewhere,

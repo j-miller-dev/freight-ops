@@ -185,7 +185,21 @@ type MustTravelsRaisedItem = {
     };
 };
 
+type MustTravelsAtRiskItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\MustTravelsAtRisk';
+    data: {
+        connotes: string[];
+        destination_code: string;
+        departs_at: string;
+        missing: number;
+    };
+};
+
 type Item =
+    | MustTravelsAtRiskItem
     | MustTravelsRaisedItem
     | ManifestPaperworkSentItem
     | ManifestOverDgThresholdItem
@@ -203,6 +217,10 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\MustTravelsAtRisk') {
+        return `${item.data.connotes.length} must travel for ${item.data.destination_code} not loaded`;
+    }
+
     if (item.type === 'App\\Notifications\\MustTravelsRaised') {
         const count = item.data.connotes.length;
 
@@ -249,6 +267,19 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\MustTravelsAtRisk') {
+        const { connotes, departs_at, missing } = item.data;
+        const more = connotes.length - 3;
+
+        return [
+            `last trailer ${new Date(departs_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`,
+            connotes.slice(0, 3).join(', ') + (more > 0 ? ` +${more}` : ''),
+            missing > 0 && `${missing} missing`,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
     if (item.type === 'App\\Notifications\\MustTravelsRaised') {
         const { connotes, missing, added_by } = item.data;
         const more = connotes.length - 3;
@@ -416,7 +447,10 @@ export default function NotificationBell() {
             );
         }
 
-        if (item.type === 'App\\Notifications\\MustTravelsRaised') {
+        if (
+            item.type === 'App\\Notifications\\MustTravelsRaised' ||
+            item.type === 'App\\Notifications\\MustTravelsAtRisk'
+        ) {
             router.visit('/admin/must-travels');
         } else if (item.type === 'App\\Notifications\\ManifestPaperworkSent') {
             router.visit(`/admin/manifests/${item.data.manifest_id}/paperwork`);
@@ -495,7 +529,9 @@ export default function NotificationBell() {
                                     )}
                                 >
                                     {item.type ===
-                                    'App\\Notifications\\MustTravelsRaised' ? (
+                                        'App\\Notifications\\MustTravelsRaised' ||
+                                    item.type ===
+                                        'App\\Notifications\\MustTravelsAtRisk' ? (
                                         <Siren className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     ) : item.type ===
                                       'App\\Notifications\\ManifestLoadingFinished' ? (

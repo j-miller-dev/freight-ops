@@ -1,5 +1,10 @@
 export type MustTravelStatus =
-    'not_found' | 'missing' | 'ready' | 'elsewhere' | 'loaded';
+    | 'not_found'
+    | 'missing'
+    | 'ready'
+    | 'elsewhere'
+    | 'loaded'
+    | 'sent_without_scan';
 
 export type MustTravelRow = {
     id: string;
@@ -21,6 +26,10 @@ export type MustTravelRow = {
     looking: { user_id: number; name: string; since: string } | null;
     latest_note: { body: string; by: string; at: string } | null;
     last_scan: MustTravelScan | null;
+    reason: { value: string; label: string; by: string; at: string } | null;
+    missed_departure_at: string | null;
+    needs_reason: boolean;
+    escalated_at: string | null;
 };
 
 export type MustTravelScan = {
@@ -45,3 +54,9 @@ export type MustTravelSuggestion = {
     service_code: string | null;
     quiet_days: number;
 };
+
+export type MustTravelReason = { value: string; label: string };
+
+/** Nothing left for anyone to do. */
+export const isFinished = (row: { status: MustTravelStatus }) =>
+    row.status === 'loaded' || row.status === 'sent_without_scan';

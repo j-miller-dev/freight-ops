@@ -6,6 +6,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from '@/components/ui/sheet';
+import { isFinished } from '@/types/must-travel';
 import type { MustTravelRow } from '@/types/must-travel';
 
 type Props = {
@@ -17,7 +18,7 @@ type Props = {
 export default function MustTravelSheet({ rows, open, onOpenChange }: Props) {
     // What can be loaded now comes first; finished ones sink.
     const rank = (row: MustTravelRow) =>
-        row.in_bay > 0 ? 0 : row.status === 'loaded' ? 2 : 1;
+        isFinished(row) ? 2 : row.in_bay > 0 ? 0 : 1;
     const sorted = [...rows].sort((a, b) => rank(a) - rank(b));
 
     return (

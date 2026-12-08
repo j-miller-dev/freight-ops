@@ -40,7 +40,7 @@ class ShowMustTravelHistoryController extends Controller
         $updates = $mustTravel->updates()->with('user:id,name')->latest()->limit(self::LIMIT)->get()
             ->map(fn (MustTravelUpdate $update): array => [
                 'id' => (string) $update->getKey(),
-                'title' => $update->kind->label(),
+                'title' => $update->reason === null ? $update->kind->label() : $update->kind->label().': '.$update->reason->label(),
                 'body' => $update->body,
                 'by' => (string) $update->user->name,
                 'at' => (string) $update->created_at->toISOString(),
