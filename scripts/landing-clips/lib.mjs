@@ -27,7 +27,7 @@ export async function launch() {
     });
 }
 
-/** Sign in as the demo scaler, and skip the first-time tour. */
+/** Sign in as the demo scaler, and skip the first-time tour and heads-up. */
 export async function session(browser, { record = true } = {}) {
     const boot = await browser.newContext();
     await boot.request.get(`${BASE}/session/ping`);
@@ -58,6 +58,7 @@ export async function session(browser, { record = true } = {}) {
     });
     await context.addInitScript(() => {
         localStorage.setItem('freight.tourSeen.scaler', '1');
+        localStorage.setItem('freight.headsUpOff', '1');
     });
     await context.addInitScript(CURSOR);
 

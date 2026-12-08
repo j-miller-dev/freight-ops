@@ -32,14 +32,10 @@ export function useManifestPresence(manifestId: string): {
     // What the crew should plan around, as of the latest heartbeat. Null until
     // the first answer arrives.
     notices: UnitNotice[] | null;
-    // The same list as it stood when this page first heard back: the heads-up
-    // for someone who has just opened the manifest.
-    entryNotices: UnitNotice[] | null;
 } {
     const [others, setOthers] = useState<PresentUser[]>([]);
     const [incoming, setIncoming] = useState<ManifestMessage[] | null>(null);
     const [notices, setNotices] = useState<UnitNotice[] | null>(null);
-    const [entryNotices, setEntryNotices] = useState<UnitNotice[] | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -66,7 +62,6 @@ export function useManifestPresence(manifestId: string): {
                     }
 
                     setNotices(next);
-                    setEntryNotices((first) => first ?? next);
                 }
             } catch {
                 // Presence is a nicety; keep whatever we last knew.
@@ -85,5 +80,5 @@ export function useManifestPresence(manifestId: string): {
         };
     }, [manifestId]);
 
-    return { others, incoming, notices, entryNotices };
+    return { others, incoming, notices };
 }

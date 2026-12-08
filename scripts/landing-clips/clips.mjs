@@ -16,15 +16,6 @@ async function openTrailer(page, code, number) {
         .first()
         .waitFor();
     await sleep(600);
-    await dismissHeadsUp(page);
-}
-
-async function dismissHeadsUp(page) {
-    const gotIt = page.getByRole('button', { name: 'Got it' });
-
-    if (await gotIt.isVisible().catch(() => false)) {
-        await tap(page, gotIt);
-    }
 }
 
 /** Fictional connotes: some waiting in the Sydney bay, one already loaded. */

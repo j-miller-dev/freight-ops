@@ -26,9 +26,9 @@ import TrailerAlerts, {
     ClashBanner,
 } from '@/components/loading/trailer-alerts';
 import TrailerDialog from '@/components/loading/trailer-dialog';
+import TrailerHeadsUpDialog from '@/components/loading/trailer-heads-up-dialog';
 import TrailerMapDialog from '@/components/loading/trailer-map-dialog';
 import TrailerPhotosDialog from '@/components/loading/trailer-photos-dialog';
-import UnitHeadsUpDialog from '@/components/loading/unit-heads-up-dialog';
 import UnitLabelDialog from '@/components/loading/unit-label-dialog';
 import UnitStrip from '@/components/loading/unit-strip';
 import WarningDialog from '@/components/loading/warning-dialog';
@@ -62,6 +62,7 @@ import type {
     EquipmentCounts,
     EquipmentItemDef,
     FinishedState,
+    HeadsUpItem,
     LoadCategoryOption,
     ManifestSummary,
     TrailerInfo,
@@ -83,6 +84,8 @@ type Props = {
     };
     destination: { id: string; code: string; name: string } | null;
     summary: ManifestSummary;
+    // Only set on a first visit to a trailer someone else has been loading.
+    heads_up: HeadsUpItem[] | null;
     load_categories: LoadCategoryOption[];
     bay_code: string | null;
     trailer_types: TrailerTypeOption[];
@@ -99,6 +102,7 @@ export default function LoadingManifest({
     manifest,
     destination,
     summary: initialSummary,
+    heads_up: headsUp,
     load_categories: loadCategories,
     trailer_types: trailerTypes,
     trailer: trailerInfoProp,
@@ -120,9 +124,7 @@ export default function LoadingManifest({
     );
     const videoRef = useRef<HTMLVideoElement>(null);
     const removal = useManifestScanOff(manifest.id);
-    const { others, incoming, notices, entryNotices } = useManifestPresence(
-        manifest.id,
-    );
+    const { others, incoming, notices } = useManifestPresence(manifest.id);
 
     // A message from the scaler or admin: a callout that stays until dismissed.
     useEffect(() => {
@@ -134,7 +136,6 @@ export default function LoadingManifest({
             });
         });
     }, [incoming]);
-    const [headsUpSeen, setHeadsUpSeen] = useState(false);
     const [scanOffMode, setScanOffMode] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const [trailer, setTrailer] = useState(manifest.trailer_type);
@@ -753,10 +754,7 @@ export default function LoadingManifest({
                 onChange={(value) => void chooseTrailer(value)}
             />
 
-            <UnitHeadsUpDialog
-                notices={headsUpSeen ? [] : (entryNotices ?? [])}
-                onDismiss={() => setHeadsUpSeen(true)}
-            />
+            <TrailerHeadsUpDialog items={headsUp ?? []} />
 
             <TrailerMapDialog
                 open={mapVisible}

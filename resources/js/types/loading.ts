@@ -211,6 +211,16 @@ export type NextUpList = {
     };
 };
 
+// Freight already on a trailer that could seriously clash, told once to someone
+// joining it.
+export type HeadsUpItem = {
+    key: string;
+    label: string;
+    units: string[];
+    ibcs: number;
+    avoid: string[];
+};
+
 // A unit carrying something a rule keeps apart from something else, with what
 // to keep off that unit. Sent to every loader on the manifest.
 export type UnitNotice = {
