@@ -120,18 +120,19 @@ class OperationsOverview
     }
 
     /**
-     * There is no "resolve exception" action anywhere in the app yet, so an
-     * unresolved exception is simply any pallet currently sitting in
-     * Exception status.
+     * Any pallet in Exception status, plus any still flagged damaged: a move
+     * or a load changes the status but not the flag.
      *
      * @return list<array<string, mixed>>
      */
     private function exceptions(): array
     {
         $units = HandlingUnit::query()
-            ->where('current_status', HandlingUnitStatus::Exception)
-            ->with(['consignment:id,connote_number', 'currentLocation:id,code'])
-            ->get(['id', 'barcode', 'consignment_id', 'current_location_id']);
+            ->where(fn ($where) => $where
+                ->where('current_status', HandlingUnitStatus::Exception)
+                ->orWhereNotNull('damage_reported_at'))
+            ->with(['consignment:id,connote_number', 'currentLocation:id,code', 'damageAttendedBy:id,name'])
+            ->get(['id', 'barcode', 'consignment_id', 'current_location_id', 'damage_reported_at', 'damage_attended_by']);
 
         if ($units->isEmpty()) {
             return [];
@@ -172,6 +173,8 @@ class OperationsOverview
                 'reported_by' => $event?->actor?->name,
                 'reported_at' => $event !== null ? Carbon::parse($event->occurred_at)->toISOString() : null,
                 'photo_urls' => $photoUrls[$unit->getKey()] ?? [],
+                'damaged' => $unit->damage_reported_at !== null,
+                'attended_by' => $unit->damageAttendedBy?->name,
             ];
         }
 

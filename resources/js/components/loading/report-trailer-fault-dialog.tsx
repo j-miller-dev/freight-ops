@@ -1,7 +1,8 @@
-import { Camera, Check } from 'lucide-react';
+import { Camera, Check, QrCode } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
+import PhotoLinkPanel from '@/components/photos/photo-link-panel';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -50,15 +51,18 @@ export default function ReportTrailerFaultDialog({
     const [photo, setPhoto] = useState<File | null>(null);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
+    // Set once reported, when the photo is to come from a phone.
+    const [faultId, setFaultId] = useState<string | null>(null);
 
     function reset() {
+        setFaultId(null);
         setCategory(null);
         setNote('');
         setPhoto(null);
         setError('');
     }
 
-    async function submit() {
+    async function submit(photoFromPhone = false) {
         if (!category) {
             return;
         }
@@ -97,6 +101,16 @@ export default function ReportTrailerFaultDialog({
             }
 
             toast.success('Fault reported. The scaler has been told.');
+
+            if (photoFromPhone) {
+                const json = (await response.json()) as {
+                    data: { id: string };
+                };
+                setFaultId(json.data.id);
+
+                return;
+            }
+
             reset();
             onOpenChange(false);
         } catch {
@@ -119,21 +133,40 @@ export default function ReportTrailerFaultDialog({
                 onOpenChange(next);
             }}
         >
-            <DialogContent className="max-h-[85vh] overflow-y-auto">
+            <DialogContent className="max-h-[85vh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="text-xl">
                         Report trailer fault
                     </DialogTitle>
                     <DialogDescription>
-                        {category
-                            ? `${selected?.label} — add a photo or note, then report it.`
-                            : 'Tap what is wrong. This goes to the scaler as an official record.'}
+                        {faultId
+                            ? 'Reported. Scan the code to take the photo on your phone.'
+                            : category
+                              ? `${selected?.label} — add a photo or note, then report it.`
+                              : 'Tap what is wrong. This goes to the scaler as an official record.'}
                     </DialogDescription>
                 </DialogHeader>
 
                 {error && <AlertError errors={[error]} />}
 
-                {!category ? (
+                {faultId ? (
+                    <div className="space-y-3">
+                        <PhotoLinkPanel
+                            target={{ kind: 'trailer_fault', faultId }}
+                        />
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                onClick={() => {
+                                    reset();
+                                    onOpenChange(false);
+                                }}
+                            >
+                                Done
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                ) : !category ? (
                     <div className="space-y-2">
                         {CATEGORIES.map((item) => (
                             <Button
@@ -141,7 +174,7 @@ export default function ReportTrailerFaultDialog({
                                 type="button"
                                 variant="outline"
                                 size="touch"
-                                className="w-full justify-start"
+                                className="h-auto min-h-14 w-full justify-start py-3 text-left whitespace-normal"
                                 onClick={() => setCategory(item.value)}
                             >
                                 {item.label}
@@ -165,7 +198,7 @@ export default function ReportTrailerFaultDialog({
                             type="button"
                             variant="outline"
                             size="touch"
-                            className="w-full justify-start"
+                            className="h-auto min-h-14 w-full justify-start py-3 text-left whitespace-normal"
                             disabled={submitting}
                             onClick={() => inputRef.current?.click()}
                         >
@@ -174,8 +207,24 @@ export default function ReportTrailerFaultDialog({
                             ) : (
                                 <Camera />
                             )}
-                            {photo ? 'Photo added' : 'Add a photo (optional)'}
+                            {photo
+                                ? 'Photo added'
+                                : 'Photo on this tablet (optional)'}
                         </Button>
+
+                        {!photo && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="touch"
+                                className="h-auto min-h-14 w-full justify-start py-3 text-left whitespace-normal"
+                                disabled={submitting}
+                                onClick={() => void submit(true)}
+                            >
+                                <QrCode />
+                                Report, then photo on my phone
+                            </Button>
+                        )}
 
                         <Textarea
                             value={note}

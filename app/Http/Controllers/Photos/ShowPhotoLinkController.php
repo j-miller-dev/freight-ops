@@ -42,6 +42,8 @@ class ShowPhotoLinkController extends Controller
                         $sections[] = ['value' => $option->value, 'label' => $option->label()];
                     }
                 }
+            } elseif ($photoRequest->kind === PhotoRequest::KIND_TRAILER_FAULT) {
+                $label = 'Trailer fault on '.$photoRequest->trailerFault()->firstOrFail()->getAttribute('trailer_label');
             } else {
                 $label = 'Pallet '.$photoRequest->handlingUnit()->firstOrFail()->barcode;
             }

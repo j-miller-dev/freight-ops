@@ -70,6 +70,7 @@ class ManifestConsignmentBoard
                 'handlingUnits as other_trailer_count' => $onOtherTrailer,
                 'handlingUnits as in_bay_count' => $inBay,
                 'handlingUnits as not_in_bay_count' => $notInBay,
+                'handlingUnits as damaged_count' => fn (Builder $unit) => $unit->whereNotNull('damage_reported_at'),
             ])
             // Orders with something still to find come first; finished ones sink.
             ->orderByRaw('on_trailer_count >= item_count')
@@ -146,6 +147,7 @@ class ManifestConsignmentBoard
                 'dg_classes' => $unitFlags->pluck('dg_class')->filter()->unique()->sort()->values()->all(),
                 'has_food' => $unitFlags->contains('is_food', true),
                 'held_back' => $consignment->isHeldBack(),
+                'damaged' => (int) $consignment->getAttribute('damaged_count'),
             ];
         });
 
@@ -184,7 +186,7 @@ class ManifestConsignmentBoard
         $bay = $this->bayFor($manifest);
 
         $units = $consignment->handlingUnits()
-            ->with(['currentLocation', 'manifestItem.manifest'])
+            ->with(['currentLocation', 'manifestItem.manifest', 'damageAttendedBy'])
             ->orderBy('piece_number')
             ->get();
 
@@ -208,6 +210,12 @@ class ManifestConsignmentBoard
                 $unit->current_status->value === 'received' => ['elsewhere', 'Arrived, not in bay'],
                 default => ['not_scanned_in', 'Not arrived yet'],
             };
+
+            // Damage outranks everywhere else: say it is being dealt with, not just where it sits.
+            if ($unit->damage_reported_at !== null) {
+                $attendant = $unit->damageAttendedBy?->name;
+                [$state, $label] = ['damaged', $attendant === null ? 'Damaged, awaiting scaler' : "Damaged, with {$attendant}"];
+            }
 
             return [
                 'id' => $unit->getKey(),

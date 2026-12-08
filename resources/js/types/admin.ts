@@ -28,6 +28,8 @@ export type OverviewException = {
     reported_by: string | null;
     reported_at: string | null;
     photo_urls: string[];
+    damaged: boolean;
+    attended_by: string | null;
 };
 
 // An unresolved trailer fault or damage report, waiting on the scaler.

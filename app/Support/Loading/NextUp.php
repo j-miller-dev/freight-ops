@@ -51,6 +51,7 @@ class NextUp
 
         $ready = fn (Builder $query) => $query
             ->doesntHave('manifestItem')
+            ->whereNull('damage_reported_at')
             ->where('current_location_id', $bay->getKey());
         $onThisTrailer = fn (Builder $query) => $query
             ->whereHas('manifestItem', fn (Builder $item) => $item->where('manifest_id', $manifestId));

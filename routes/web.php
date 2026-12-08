@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Account\UpdateMyAreaController;
+use App\Http\Controllers\Admin\AttendDamagedFreightController;
+use App\Http\Controllers\Admin\ClearDamagedFreightController;
 use App\Http\Controllers\Admin\DestroyCustomerFlagController;
 use App\Http\Controllers\Admin\DestroyManifestSealsController;
 use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
@@ -323,6 +325,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/manifests/{manifest}/paperwork', ShowManifestPaperworkController::class)->name('admin.manifests.paperwork');
     Route::post('admin/manifests/{manifest}/paperwork/send', SendManifestPaperworkController::class)->name('admin.manifests.paperwork.send');
     Route::post('admin/manifests/{manifest}/broadcast', SendManifestBroadcastController::class)->name('admin.manifests.broadcast');
+
+    Route::post('admin/damaged-freight/{handlingUnit}/attend', AttendDamagedFreightController::class)
+        ->name('admin.damaged-freight.attend');
+    Route::post('admin/damaged-freight/{handlingUnit}/clear', ClearDamagedFreightController::class)
+        ->name('admin.damaged-freight.clear');
 
     Route::post('admin/trailer-faults/{trailerFault}/resolve', ResolveTrailerFaultController::class)
         ->name('admin.trailer-faults.resolve');

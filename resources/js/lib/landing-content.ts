@@ -316,9 +316,11 @@ export const features: Feature[] = [
             'Spot damage on a trailer? See freight that is not fit to send? Take a photo and send it straight away.',
         points: [
             'Freight: scan the pallet, say what happened, then add photos from your phone',
-            'Trailer: pick the fault and snap it on the tablet',
+            'Trailer: pick the fault and snap it on the tablet, or on your phone with a secure QR code',
             'Scalers hear about it straight away, not at the end of the shift',
-            'A damaged pallet is pulled out as an exception so it is not lost track of',
+            'Damaged freight stays flagged until a scaler clears it, so it never just goes missing while being looked at',
+            'Scalers mark it as theirs, so the floor can see who has it',
+            'Try to load it before it is cleared and the loader is warned',
         ],
         media: {
             src: '/landing/damage.mp4',

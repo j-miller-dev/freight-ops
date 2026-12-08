@@ -39,7 +39,14 @@ class ReportHandlingUnitException
             $locked->forceFill([
                 'current_status' => HandlingUnitStatus::Exception,
                 'current_location_id' => $exceptionArea->getKey(),
-            ])->save();
+            ]);
+
+            // Stays on the pallet until a scaler clears it, wherever it moves.
+            if ($category === ExceptionCategory::Damage) {
+                $locked->forceFill(['damage_reported_at' => $occurredAt, 'damage_attended_by' => null]);
+            }
+
+            $locked->save();
 
             $event = new OperationalEvent;
             $event->client_event_id = (string) Str::uuid();

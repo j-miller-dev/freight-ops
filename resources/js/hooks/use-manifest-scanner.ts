@@ -31,7 +31,8 @@ export type WarningCode =
     | 'destination_mismatch'
     | 'consignment_split'
     | 'handling_unit_already_assigned'
-    | 'segregation_clash';
+    | 'segregation_clash'
+    | 'damaged_freight';
 
 type PendingScan = {
     barcode: string;
@@ -51,6 +52,7 @@ const WARNING_CODES: readonly WarningCode[] = [
     'consignment_split',
     'handling_unit_already_assigned',
     'segregation_clash',
+    'damaged_freight',
 ];
 
 function isWarningCode(code: string): code is WarningCode {

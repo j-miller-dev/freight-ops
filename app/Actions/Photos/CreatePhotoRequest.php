@@ -6,6 +6,7 @@ use App\Enums\TrailerPhotoSection;
 use App\Models\HandlingUnit;
 use App\Models\Manifest;
 use App\Models\PhotoRequest;
+use App\Models\TrailerFault;
 use App\Models\User;
 use Illuminate\Support\Str;
 
@@ -42,6 +43,20 @@ class CreatePhotoRequest
     {
         $request = $this->blank(PhotoRequest::KIND_HANDLING_UNIT, self::MAX_PALLET_PHOTOS, $requestedBy, $token = Str::random(40));
         $request->handling_unit_id = $handlingUnit->getKey();
+        $request->save();
+
+        return ['request' => $request, 'token' => $token];
+    }
+
+    /**
+     * A fault record holds one photo, so the link takes one.
+     *
+     * @return array{request: PhotoRequest, token: string}
+     */
+    public function forTrailerFault(TrailerFault $fault, User $requestedBy): array
+    {
+        $request = $this->blank(PhotoRequest::KIND_TRAILER_FAULT, 1, $requestedBy, $token = Str::random(40));
+        $request->trailer_fault_id = $fault->getKey();
         $request->save();
 
         return ['request' => $request, 'token' => $token];

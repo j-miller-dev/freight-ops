@@ -2,6 +2,7 @@
 
 use App\Exceptions\Loading\ClientEventConflict;
 use App\Exceptions\Loading\ConsignmentSplit;
+use App\Exceptions\Loading\DamagedFreight;
 use App\Exceptions\Loading\DestinationMismatch;
 use App\Exceptions\Loading\HandlingUnitAlreadyAssigned;
 use App\Exceptions\Loading\HandlingUnitNotDg;
@@ -162,6 +163,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 $exception instanceof ClientEventConflict => [
                     'code' => 'client_event_conflict',
+                    'message' => $exception->getMessage(),
+                    'status' => 409,
+                ],
+
+                $exception instanceof DamagedFreight => [
+                    'code' => 'damaged_freight',
                     'message' => $exception->getMessage(),
                     'status' => 409,
                 ],
