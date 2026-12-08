@@ -53,7 +53,7 @@ export const glance: { id: string; label: string }[] = [
     { id: 'checklist', label: 'Built-in checklist' },
     { id: 'dg-print', label: 'Printed DG map' },
     { id: 'yard', label: 'Yard map (in progress)' },
-    { id: 'damage', label: 'Damage scan' },
+    { id: 'damage', label: 'Damage and faults' },
     { id: 'qr', label: 'QR reporting' },
     { id: 'alerts', label: 'Messages and alerts' },
     { id: 'must-travel', label: 'Must travel' },
@@ -310,12 +310,14 @@ export const features: Feature[] = [
     },
     {
         id: 'damage',
-        title: 'Report damage in seconds',
+        title: 'See it, snap it, send it',
         benefit:
-            'Scan the pallet, say what happened, done. Trailer faults can be reported from the same screen.',
+            'Spot damage on a trailer? See freight that is not fit to send? Take a photo and send it straight away.',
         points: [
+            'Freight: scan the pallet, say what happened, then add photos from your phone',
+            'Trailer: pick the fault and snap it on the tablet',
             'Scalers hear about it straight away, not at the end of the shift',
-            'The pallet is pulled out as an exception so it is not lost track of',
+            'A damaged pallet is pulled out as an exception so it is not lost track of',
         ],
         media: {
             src: '/landing/damage.mp4',
@@ -357,12 +359,13 @@ export const features: Feature[] = [
     },
     {
         id: 'must-travel',
-        title: 'One live list for freight that cannot wait',
+        title: 'Must travel: stay on top of it, live',
         benefit:
-            'One live list connects the office, scalers, loaders and supervisors until the freight is loaded.',
+            'The system for must travel freight: one live, real-time list that keeps the office, scalers, loaders and supervisors on top of it until it is loaded.',
         points: [
             'Office, scalers and supervisors add connotes by pasting, typing or scanning',
-            'Scalers see their own area first; loaders are told as it is scanned and see it first in Next up',
+            'Loaders are notified as must travel freight comes up in their bay, warned again on the scan, and see it first in Next up',
+            'Scalers see their own area first',
             'Anyone looking can say so, leave a note and see the last scan',
             'Not loaded two hours before the last trailer? The supervisor is told',
             'Loaded freight drops off the list',
