@@ -107,7 +107,7 @@ Route::get('/', HomeController::class)->name('home');
 // A public, send-it-as-a-link overview of the app. No sign-in, no data.
 Route::get('overview', fn () => Inertia::render('overview')->withViewData(['meta' => [
     'title' => 'freightOps: paperless freight operations',
-    'description' => 'A tablet app for the dock and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
+    'description' => 'A tablet app for the warehouse and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
     'image' => url('/landing/preview.jpg'),
 ]]))->name('overview');
 

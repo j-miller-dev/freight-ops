@@ -15,7 +15,7 @@ import type { Media } from '@/components/landing/feature-media';
 export const meta = {
     title: 'freightOps: paperless freight operations',
     description:
-        'A tablet app for the dock and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
+        'A tablet app for the warehouse and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
 };
 
 // The first screen: what the app is and does, readable in a few seconds.
@@ -23,7 +23,7 @@ export const hero = {
     eyebrow: 'freightOps',
     title: 'Run the freight depot from one app.',
     subtitle:
-        'A tablet app for the dock and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
+        'A tablet app for the warehouse and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
     does: [
         { label: 'Load', text: 'Scan freight on and place dangerous goods' },
         { label: 'Prioritise', text: 'See what must move and what can wait' },
