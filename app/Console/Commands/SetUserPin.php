@@ -19,7 +19,6 @@ class SetUserPin extends Command
     public function handle(): int
     {
         $identifier = $this->argument('user');
-        $identifier = is_string($identifier) ? $identifier : '';
 
         $user = User::query()
             ->where('email', $identifier)
