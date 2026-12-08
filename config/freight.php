@@ -41,6 +41,10 @@ return [
 
     'dg_placard_threshold_kg' => (int) env('FREIGHT_DG_PLACARD_THRESHOLD_KG', 1000),
 
+    // A piece longer or wider than this (cm) is shown as oversize: it needs
+    // planning before it goes on a trailer. A working figure, to be confirmed.
+    'oversize_cm' => ['length' => 240, 'width' => 150],
+
     /*
     |--------------------------------------------------------------------------
     | Demo data
