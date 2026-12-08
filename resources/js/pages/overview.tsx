@@ -11,6 +11,7 @@ import {
     flags,
     flagsIntro,
     glance,
+    goal,
     hero,
     meta,
     next,
@@ -104,6 +105,27 @@ export default function Overview() {
                     </Reveal>
                 </section>
 
+                <section className="mx-auto max-w-4xl px-4 pb-16 text-center">
+                    <Reveal>
+                        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                            {goal.title}
+                        </h2>
+                        <p className="mx-auto mt-3 max-w-2xl text-lg text-muted-foreground">
+                            {goal.body}
+                        </p>
+                        <ul className="mt-6 flex flex-wrap justify-center gap-2">
+                            {goal.aims.map((aim) => (
+                                <li
+                                    key={aim}
+                                    className="rounded-full bg-primary/10 px-4 py-2 font-semibold"
+                                >
+                                    {aim}
+                                </li>
+                            ))}
+                        </ul>
+                    </Reveal>
+                </section>
+
                 <nav
                     aria-label="Main features"
                     className="border-y bg-muted/40"
@@ -143,6 +165,18 @@ export default function Overview() {
                         ))}
                     </div>
                     <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                        {flagsIntro.control.map((item) => (
+                            <Reveal key={item.label}>
+                                <p className="h-full rounded-2xl border bg-card p-4">
+                                    <span className="block font-semibold">
+                                        Move it up or down: {item.label}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {item.text}
+                                    </span>
+                                </p>
+                            </Reveal>
+                        ))}
                         {flagsIntro.finding.map((item) => (
                             <Reveal key={item.label}>
                                 <p className="rounded-2xl bg-primary/10 p-4">

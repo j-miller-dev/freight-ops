@@ -25,16 +25,31 @@ export const hero = {
         'One app for the dock and the office. Scan, place, check and report as the work happens, and the people who need to know do.',
 };
 
+// Why it exists, said plainly before any feature.
+export const goal = {
+    title: 'The goal: move the whole operation forward',
+    body: 'To be concise and accurate in everything we do, while making the work easier and more accessible for the people doing it.',
+    aims: [
+        'More accurate freight movements',
+        'Faster freight movements',
+        'Less paperwork',
+        'Promises to customers kept',
+    ],
+};
+
 // The main things, in order. Each id is a section further down the page.
 export const glance: { id: string; label: string }[] = [
     { id: 'speed', label: 'Faster loader screen' },
+    { id: 'countdown', label: 'Departure countdown' },
     { id: 'dg', label: 'Dangerous goods map' },
     { id: 'consignments', label: 'Consignment tracker' },
     { id: 'checklist', label: 'Built-in checklist' },
     { id: 'dg-print', label: 'Printed DG map' },
-    { id: 'yard', label: 'Yard map' },
+    { id: 'yard', label: 'Yard map (in progress)' },
     { id: 'damage', label: 'Damage scan' },
     { id: 'qr', label: 'QR reporting' },
+    { id: 'labels', label: 'Bad label fix' },
+    { id: 'alerts', label: 'Messages and alerts' },
     { id: 'must-travel', label: 'Must travel' },
     { id: 'flags', label: 'Freight flags' },
     { id: 'admin', label: 'Admin dashboard' },
@@ -156,7 +171,17 @@ export const flags: { look: FlagLook; title: string; text: string }[] = [
 export const flagsIntro = {
     title: 'Flags that say what moves and what can sit',
     subtitle:
-        'Holding bays were considered and decided against: they take time and space and mean handling freight twice. Instead, flags make clear what needs to move and what can sit.',
+        'Customers and orders can be flagged up or down, live and on demand, to help keep the promises made to them. Holding bays were considered and decided against: they take time and space and mean handling freight twice.',
+    control: [
+        {
+            label: 'A customer',
+            text: 'Scalers, supervisors and admins mark a customer as priority or able to wait. Priority moves up Next up, and anything waiting too long turns red.',
+        },
+        {
+            label: 'An order',
+            text: 'Add it to must travel to push it up, or hold a consignment back so more important freight goes first.',
+        },
+    ],
     finding: [
         {
             label: 'Next up',
@@ -193,6 +218,21 @@ export const features: Feature[] = [
             src: '/landing/scan.mp4',
             alt: 'Pallets being scanned onto a trailer, each with a quick callout',
             shotList: 'Three scans in a row.',
+        },
+    },
+    {
+        id: 'countdown',
+        title: 'Every loader can see when it has to be finished',
+        benefit:
+            'The departure time and a live countdown sit at the top of the trailer screen, so nobody has to ask how long is left.',
+        points: [
+            'Turns amber inside two hours and red inside thirty minutes',
+            'Scalers, supervisors and admins are warned when a trailer is close to leaving and not finished',
+        ],
+        media: {
+            src: '/landing/countdown.mp4',
+            alt: 'The departure countdown on the trailer screen changing colour',
+            shotList: 'Open a trailer near departure.',
         },
     },
     {
@@ -264,13 +304,14 @@ export const features: Feature[] = [
     },
     {
         id: 'yard',
-        title: 'A yard map that puts freight in the right bay',
+        title: 'A yard map of every bay, now being built',
         benefit:
-            'Anyone, including a new starter, can see where each destination goes. When the yard changes, drag the areas to match.',
+            'Still under construction. The main goal is clarity: anyone, including a new starter, can see where every bay and location is throughout the warehouse, so freight ends up in the right place.',
         points: [
-            'Drag an area, or tap it and tap where it goes',
+            'Working today as an early version: drag an area, or tap it and tap where it goes',
             'Saves as you go, with undo',
             'Runners see the same map while they work',
+            'Still to come: the real warehouse layout',
         ],
         media: {
             src: '/landing/yard-map.mp4',
@@ -307,6 +348,39 @@ export const features: Feature[] = [
             src: '/landing/qr.mp4',
             alt: 'Making a QR code for damage photos',
             shotList: 'Report damage, make a code.',
+        },
+    },
+    {
+        id: 'labels',
+        title: 'Bad labels sorted from the fork',
+        benefit:
+            'A label that will not scan is one of the most annoying jobs on the floor. Look up the connote and print a new one, or flag it and keep moving.',
+        points: [
+            'Type the connote, pick the piece and send it to a Zebra label printer',
+            'No label, damaged, or just will not scan? Report it in a couple of taps',
+            'The scaler is told, so the pallet does not quietly sit',
+        ],
+        media: {
+            src: '/landing/labels.mp4',
+            alt: 'Looking up a connote to reprint a label',
+            shotList: 'Search a connote on the reprint page.',
+        },
+    },
+    {
+        id: 'alerts',
+        title: 'Messages and alerts that reach the right person',
+        benefit:
+            'No walking over or hunting someone down. The app tells the admin side what needs attention, and the admin side can talk back to the floor.',
+        points: [
+            'One press to say IBCs are loaded, a scaler is needed, freight will not fit or placards need checking',
+            'IBC flagged? The scaler gets what the EIP sticker needs',
+            'Damage to inspect, trailer faults, unscannable freight and finished trailers show in notifications',
+            'The office can send a message to everyone loading a trailer',
+        ],
+        media: {
+            src: '/landing/alerts.mp4',
+            alt: 'Opening the notifications list on the admin side',
+            shotList: 'Open the bell.',
         },
     },
     {
@@ -372,6 +446,10 @@ export const next = {
     title: 'What is next',
     subtitle: 'Being straight about what is built and what is still to come.',
     items: [
+        {
+            title: 'The yard map drawn to the real warehouse',
+            needs: 'Needs the actual floor layout. An early draggable version works today.',
+        },
         {
             title: 'Photos filed straight into the day’s folder on the company drive',
             needs: 'Needs permission, the drive and an account for the app to use.',

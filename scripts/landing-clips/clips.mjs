@@ -272,6 +272,70 @@ export const clips = {
         );
     },
 
+    async countdown(page) {
+        const leaveIn = (minutes) =>
+            php(
+                `App\\Models\\Manifest::where('manifest_number', 'like', 'MEL-SYD-%-3')->update(['departs_at' => now()->addMinutes(${minutes})]); echo 'ok';`,
+            );
+        leaveIn(95);
+        await openTrailer(page, 'SYD', 3);
+        await page.mouse.move(1000, 105, { steps: 20 });
+        await sleep(2600);
+        leaveIn(25);
+        await page.reload();
+        await page.getByText(/Ready to scan/).waitFor();
+        await page.mouse.move(1000, 105);
+        await sleep(2800);
+    },
+
+    async labels(page) {
+        const connote = php(
+            `echo App\\Models\\Consignment::whereHas('handlingUnits')->orderBy('connote_number')->value('connote_number');`,
+        )
+            .split('\n')
+            .pop();
+        await page.goto(`${BASE}/loading/labels`);
+        await sleep(1200);
+        await tap(page, page.getByPlaceholder('Connote number'), {
+            pause: 300,
+        });
+        await page.keyboard.type(connote, { delay: 90 });
+        await tap(page, page.getByRole('button', { name: 'Search' }), {
+            pause: 1500,
+        });
+        const print = page.getByRole('button', { name: 'Print' }).first();
+        const box = await print.boundingBox();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
+            steps: 20,
+        });
+        await sleep(2200);
+    },
+
+    async alerts(page) {
+        // Made-up alerts of the kinds the floor sends, for the demo scaler.
+        php(`
+            DB::table('notifications')->delete();
+            $user = App\\Models\\User::where('username', 'demo')->firstOrFail();
+            $m = ['manifest_number' => 'MEL-SYD-DEMO-3', 'manifest_id' => null, 'trailer_name' => 'F-Ops 3'];
+            $rows = [
+                'LoaderMessageSent' => $m + ['message' => 'IBCs loaded', 'sent_by' => 'Demo Loader'],
+                'IbcNeedsEipSticker' => $m + ['dg_class' => '8', 'un_number' => 'UN1789', 'proper_shipping_name' => 'HYDROCHLORIC ACID', 'connote_number' => 'SY400001', 'sender_name' => 'Demo Chemicals', 'flagged_by' => 'Demo Loader'],
+                'HandlingUnitExceptionReported' => $m + ['category_label' => 'Damage', 'barcode' => 'SY400002-01', 'connote_number' => 'SY400002', 'reason_label' => 'Found damaged in bay', 'location_code' => 'the scaler hut'],
+                'TrailerFaultReported' => $m + ['category_label' => 'Curtain', 'trailer_label' => 'F-Ops 3', 'reported_by' => 'Demo Loader'],
+            ];
+            $i = 0;
+            foreach ($rows as $type => $data) {
+                $user->notifications()->create(['id' => (string) Str::uuid(), 'type' => 'App\\\\Notifications\\\\'.$type, 'data' => $data, 'created_at' => now()->subMinutes(++$i)]);
+            }
+            echo 'ok';
+        `);
+        await page.goto(`${BASE}/dashboard`);
+        await sleep(1500);
+        await tap(page, page.getByRole('button', { name: /^Notifications/ }), {
+            pause: 4000,
+        });
+    },
+
     async admin(page) {
         await page.goto(`${BASE}/admin/operations`);
         await sleep(1500);
