@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\MustTravel\EscalateMustTravels;
 use App\Enums\LocationType;
 use App\Models\Consignment;
 use App\Models\Depot;
@@ -10,6 +11,7 @@ use App\Models\ManifestItem;
 use App\Models\MustTravel;
 use App\Models\OperationalEvent;
 use App\Models\User;
+use App\Notifications\MustTravelsAtRisk;
 use App\Notifications\MustTravelsRaised;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -258,4 +260,91 @@ it('keeps loaders out of the follow-up', function () {
     $this->actingAs(User::factory()->create(['role' => 'operator']));
     $this->getJson(route('must-travels.history', $mustTravel))->assertForbidden();
     $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'looking'])->assertForbidden();
+});
+
+/** A must travel for SYD, with two trailers going there tonight from MEL. */
+function mustTravelWithTrailers(TestCase $test): array
+{
+    config(['freight.home_depot_code' => 'MEL']);
+    $test->travelTo(now()->startOfDay()->addHours(8));
+    $home = Depot::factory()->create(['code' => 'MEL']);
+    $sydney = Depot::factory()->create(['code' => 'SYD']);
+    Consignment::factory()->create(['connote_number' => '0000000001', 'destination_depot_id' => $sydney->getKey()]);
+
+    $trailer = function (int $hours) use ($home, $sydney): Manifest {
+        $manifest = Manifest::factory()->create([
+            'depot_id' => $home->getKey(),
+            'service_date' => now()->toDateString(),
+            'departs_at' => now()->addHours($hours),
+        ]);
+        $manifest->destinations()->attach($sydney->getKey(), ['is_primary' => true]);
+
+        return $manifest;
+    };
+    $early = $trailer(3);
+    $last = $trailer(10);
+
+    $test->actingAs(User::factory()->scaler()->create())
+        ->postJson(route('must-travels.store'), ['connotes' => '0000000001'])->assertOk();
+
+    return [MustTravel::query()->sole(), $early, $last];
+}
+
+it('tells the supervisor once, two hours before the last trailer and not an earlier one', function () {
+    Notification::fake();
+    [, , $last] = mustTravelWithTrailers($this);
+    $supervisor = User::factory()->create(['role' => 'supervisor']);
+    $escalate = fn () => app(EscalateMustTravels::class)->handle();
+
+    $this->travel(2)->hours(); // an hour before the first trailer
+    expect($escalate())->toBe(0);
+
+    $this->travel(7)->hours(); // an hour before the last
+    expect($escalate())->toBe(1)->and($escalate())->toBe(0);
+    Notification::assertSentToTimes($supervisor, MustTravelsAtRisk::class, 1);
+
+    // Pushed back: a new deadline.
+    $last->forceFill(['departs_at' => $last->departs_at->addMinutes(30)])->save();
+    expect($escalate())->toBe(1);
+});
+
+it('does not chase what a supervisor chose to hold or what already left', function (string $reason) {
+    Notification::fake();
+    [$mustTravel] = mustTravelWithTrailers($this);
+    User::factory()->create(['role' => 'supervisor']);
+    $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'reason', 'reason' => $reason])->assertCreated();
+
+    $this->travel(9)->hours();
+
+    expect(app(EscalateMustTravels::class)->handle())->toBe(0);
+})->with(['held_by_supervisor', 'sent_without_scan']);
+
+it('carries a missed must travel over and asks why', function () {
+    [$mustTravel] = mustTravelWithTrailers($this);
+    $this->getJson(route('must-travels.index'))->assertJsonPath('data.0.missed_departure_at', null);
+
+    $this->travel(11)->hours();
+    $this->getJson(route('must-travels.index'))->assertJsonPath('data.0.needs_reason', true);
+
+    $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'reason'])->assertUnprocessable();
+    $this->postJson(route('must-travels.updates.store', $mustTravel), ['kind' => 'reason', 'reason' => 'no_room'])->assertCreated();
+
+    $this->getJson(route('must-travels.index'))
+        ->assertJsonPath('data.0.needs_reason', false)
+        ->assertJsonPath('data.0.reason.label', 'No room')
+        ->assertJsonPath('data.0.status', 'missing');
+});
+
+it('takes sent with no scan off the to-do list until it is put back', function () {
+    [$mustTravel] = mustTravelWithTrailers($this);
+    $say = fn (array $update) => $this->postJson(route('must-travels.updates.store', $mustTravel), $update)->assertCreated();
+
+    $say(['kind' => 'reason', 'reason' => 'sent_without_scan']);
+    $this->getJson(route('must-travels.index'))->assertJsonPath('data.0.status', 'sent_without_scan');
+
+    $this->travel(1)->minutes();
+    $say(['kind' => 'reopened']);
+    $this->getJson(route('must-travels.index'))
+        ->assertJsonPath('data.0.status', 'missing')
+        ->assertJsonPath('data.0.reason', null);
 });

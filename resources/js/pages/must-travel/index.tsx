@@ -13,7 +13,9 @@ import { Input } from '@/components/ui/input';
 import { deleteJson, getJson, postJson } from '@/lib/http';
 import { rememberMyArea } from '@/lib/my-area';
 import { loadMyDestinations } from '@/lib/my-destinations';
+import { isFinished } from '@/types/must-travel';
 import type {
+    MustTravelReason,
     MustTravelRow,
     MustTravelStatus,
     MustTravelSuggestion,
@@ -31,8 +33,10 @@ const SECTIONS: { status: MustTravelStatus; title: string }[] = [
 
 export default function MustTravelPage({
     depots,
+    reasons,
 }: {
     depots: { code: string; name: string }[];
+    reasons: MustTravelReason[];
 }) {
     const { auth } = usePage().props;
     const [rows, setRows] = useState<MustTravelRow[] | null>(null);
@@ -146,12 +150,19 @@ export default function MustTravelPage({
         }
     }
 
-    async function follow(id: string, kind: string, body?: string) {
+    async function follow(
+        id: string,
+        kind: string,
+        extra: { body?: string; reason?: string } = {},
+    ) {
         setBusy(true);
         setError('');
 
         try {
-            await postJson(`/admin/must-travels/${id}/updates`, { kind, body });
+            await postJson(`/admin/must-travels/${id}/updates`, {
+                kind,
+                ...extra,
+            });
             await refresh();
 
             return true;
@@ -169,8 +180,8 @@ export default function MustTravelPage({
     const inView = (code: string | null) =>
         !mine || code === null || area.includes(code);
     const shown = (rows ?? []).filter((row) => inView(row.destination_code));
-    const loaded = shown.filter((row) => row.status === 'loaded');
-    const outstanding = shown.length - loaded.length;
+    const done = shown.filter(isFinished);
+    const outstanding = shown.length - done.length;
     const quiet = suggestions.filter((row) => inView(row.destination_code));
 
     const card = (row: MustTravelRow) => (
@@ -191,7 +202,39 @@ export default function MustTravelPage({
             }
             footer={
                 <div className="mt-2 flex flex-wrap gap-2">
-                    {row.status !== 'loaded' && (
+                    {!isFinished(row) && (
+                        <select
+                            aria-label={`Why ${row.connote_number} did not go`}
+                            value=""
+                            disabled={busy}
+                            onChange={(event) =>
+                                void follow(row.id, 'reason', {
+                                    reason: event.target.value,
+                                })
+                            }
+                            className="h-9 rounded-md border bg-background px-3 text-sm font-medium"
+                        >
+                            <option value="" disabled>
+                                Didn&apos;t go…
+                            </option>
+                            {reasons.map((reason) => (
+                                <option key={reason.value} value={reason.value}>
+                                    {reason.label}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                    {row.status === 'sent_without_scan' && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => void follow(row.id, 'reopened')}
+                        >
+                            Put back on the list
+                        </Button>
+                    )}
+                    {!isFinished(row) && (
                         <Button
                             type="button"
                             variant="outline"
@@ -368,10 +411,10 @@ export default function MustTravelPage({
                 );
             })}
 
-            {loaded.length > 0 && (
+            {done.length > 0 && (
                 <details className="mb-6">
                     <summary className="cursor-pointer py-2 font-semibold text-muted-foreground">
-                        Loaded, nothing to do ({loaded.length})
+                        Gone, nothing to do ({done.length})
                     </summary>
                     <div className="mt-2 space-y-3">
                         <Button
@@ -379,12 +422,12 @@ export default function MustTravelPage({
                             variant="outline"
                             disabled={busy}
                             onClick={() =>
-                                void remove(loaded.map((row) => row.id))
+                                void remove(done.map((row) => row.id))
                             }
                         >
-                            Clear loaded
+                            Clear these
                         </Button>
-                        <ul className="space-y-3">{loaded.map(card)}</ul>
+                        <ul className="space-y-3">{done.map(card)}</ul>
                     </div>
                 </details>
             )}
@@ -443,7 +486,7 @@ export default function MustTravelPage({
                 row={rows?.find((row) => row.id === openId) ?? null}
                 busy={busy}
                 onClose={() => setOpenId(null)}
-                onNote={(id, body) => follow(id, 'note', body)}
+                onNote={(id, body) => follow(id, 'note', { body })}
             />
         </>
     );

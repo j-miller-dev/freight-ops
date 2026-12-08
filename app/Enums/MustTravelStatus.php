@@ -11,6 +11,7 @@ enum MustTravelStatus: string implements HasLabel
     case Ready = 'ready';
     case Elsewhere = 'elsewhere';
     case Loaded = 'loaded';
+    case SentWithoutScan = 'sent_without_scan';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum MustTravelStatus: string implements HasLabel
             self::Ready => 'In bay, ready to load',
             self::Elsewhere => 'In depot, not in bay',
             self::Loaded => 'Loaded',
+            self::SentWithoutScan => 'Sent, no scan',
         };
     }
 }

@@ -27,6 +27,7 @@ class AlertScalersToMustTravels
 
         $outstanding = collect($this->board->rows(connotes: $connotes))->whereNotIn('status', [
             MustTravelStatus::Loaded->value,
+            MustTravelStatus::SentWithoutScan->value,
             MustTravelStatus::NotFound->value,
         ]);
 

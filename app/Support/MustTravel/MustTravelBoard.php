@@ -2,13 +2,17 @@
 
 namespace App\Support\MustTravel;
 
+use App\Actions\MustTravel\EscalateMustTravels;
 use App\Enums\HandlingUnitStatus;
 use App\Enums\LocationType;
+use App\Enums\MustTravelReason;
+use App\Enums\MustTravelStatus;
 use App\Enums\MustTravelUpdateKind;
 use App\Models\Consignment;
 use App\Models\HandlingUnit;
 use App\Models\MustTravel;
 use App\Models\MustTravelUpdate;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /** Every must travel with where its pieces are, grouped by the resolved status. */
@@ -17,7 +21,13 @@ class MustTravelBoard
     /** A forgotten "I'm looking" stops counting after about a shift. */
     private const LOOKING_HOURS = 12;
 
-    public function __construct(private readonly MustTravelStatusResolver $resolver) {}
+    /** How far back a missed trailer is still worth mentioning. */
+    private const MISSED_DAYS = 14;
+
+    public function __construct(
+        private readonly MustTravelStatusResolver $resolver,
+        private readonly LastDepartures $departures,
+    ) {}
 
     /**
      * @param  list<string>|null  $destinationIds  only freight for these places
@@ -26,6 +36,8 @@ class MustTravelBoard
      */
     public function rows(?array $destinationIds = null, ?array $connotes = null): array
     {
+        $departed = $this->departures->between(now()->subDays(self::MISSED_DAYS), now());
+
         $rows = MustTravel::query()
             ->when($connotes !== null, fn ($query) => $query->whereIn('connote_number', $connotes))
             ->when($destinationIds !== null, fn ($query) => $query->whereHas(
@@ -42,15 +54,16 @@ class MustTravelBoard
             ])
             ->orderBy('connote_number')
             ->get()
-            ->map(fn (MustTravel $mustTravel): array => $this->row($mustTravel));
+            ->map(fn (MustTravel $mustTravel): array => $this->row($mustTravel, $departed));
 
         return array_values($rows->all());
     }
 
     /**
+     * @param  list<array{destination_id: string, departs_at: CarbonInterface}>  $departed
      * @return array<string, mixed>
      */
-    private function row(MustTravel $mustTravel): array
+    private function row(MustTravel $mustTravel, array $departed): array
     {
         $consignment = $mustTravel->consignment;
         $counts = ['loaded' => 0, 'inBay' => 0, 'elsewhere' => 0, 'notScanned' => 0];
@@ -78,8 +91,16 @@ class MustTravelBoard
         $itemCount = $consignment->item_count ?? 0;
         $counts['notScanned'] += max($itemCount - array_sum($counts), 0);
 
-        $facts = new MustTravelFacts($consignment !== null, $itemCount, ...$counts);
+        $reason = $this->reason($mustTravel);
+        $facts = new MustTravelFacts(
+            $consignment !== null,
+            $itemCount,
+            ...$counts,
+            sentWithoutScan: $reason?->reason === MustTravelReason::SentWithoutScan,
+        );
         $status = $this->resolver->resolve($facts);
+        $finished = $status === MustTravelStatus::Loaded || $status === MustTravelStatus::SentWithoutScan;
+        $missed = $finished ? null : $this->missedDeparture($mustTravel, (string) $consignment?->destination_depot_id, $departed);
 
         return [
             'id' => $mustTravel->getKey(),
@@ -105,7 +126,51 @@ class MustTravelBoard
             'looking' => $this->looking($mustTravel),
             'latest_note' => $this->latestNote($mustTravel),
             'last_scan' => $this->lastScan($consignment),
+            'reason' => $reason?->reason === null ? null : [
+                'value' => $reason->reason->value,
+                'label' => $reason->reason->label(),
+                'by' => (string) $reason->user->name,
+                'at' => (string) $reason->created_at->toISOString(),
+            ],
+            'missed_departure_at' => $missed?->toISOString(),
+            // Missed a trailer and nobody has said why yet.
+            'needs_reason' => $missed !== null && ($reason === null || $reason->created_at->lt($missed->copy()->subHours(EscalateMustTravels::HOURS_BEFORE))),
+            'escalated_at' => $finished ? null : $mustTravel->escalated_at?->toISOString(),
         ];
+    }
+
+    /** The reason that still stands: the latest, unless it was put back on the list since. */
+    private function reason(MustTravel $mustTravel): ?MustTravelUpdate
+    {
+        $latest = $this->newestFirst($mustTravel)->first(fn (MustTravelUpdate $update): bool => in_array(
+            $update->kind,
+            [MustTravelUpdateKind::Reason, MustTravelUpdateKind::Reopened],
+            true,
+        ));
+
+        return $latest?->kind === MustTravelUpdateKind::Reason ? $latest : null;
+    }
+
+    /**
+     * The most recent last trailer to its destination that left while it was on the list.
+     *
+     * @param  list<array{destination_id: string, departs_at: CarbonInterface}>  $departed
+     */
+    private function missedDeparture(MustTravel $mustTravel, string $destinationId, array $departed): ?CarbonInterface
+    {
+        $latest = null;
+
+        foreach ($departed as $departure) {
+            $departs = $departure['departs_at'];
+
+            if ($departure['destination_id'] === $destinationId
+                && $departs->greaterThan($mustTravel->created_at)
+                && ($latest === null || $departs->greaterThan($latest))) {
+                $latest = $departs;
+            }
+        }
+
+        return $latest;
     }
 
     /**
@@ -114,7 +179,11 @@ class MustTravelBoard
     private function looking(MustTravel $mustTravel): ?array
     {
         $latest = $this->newestFirst($mustTravel)
-            ->first(fn (MustTravelUpdate $update): bool => $update->kind !== MustTravelUpdateKind::Note);
+            ->first(fn (MustTravelUpdate $update): bool => in_array(
+                $update->kind,
+                [MustTravelUpdateKind::Looking, MustTravelUpdateKind::StoppedLooking],
+                true,
+            ));
 
         if ($latest === null
             || $latest->kind !== MustTravelUpdateKind::Looking

@@ -15,5 +15,7 @@ final readonly class MustTravelFacts
         public int $inBay = 0,
         public int $elsewhere = 0,
         public int $notScanned = 0,
+        // Someone has said it left without being scanned.
+        public bool $sentWithoutScan = false,
     ) {}
 }
