@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import type { YardArea } from '@/types/yard';
 
-const TYPE_STYLE: Record<string, string> = {
+export const TYPE_STYLE: Record<string, string> = {
     bay: 'border-primary/40 bg-primary/10',
     holding_area: 'border-warning/50 bg-warning/15',
     dg_area: 'border-destructive/40 bg-destructive/10',
