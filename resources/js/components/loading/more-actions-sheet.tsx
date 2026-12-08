@@ -1,9 +1,8 @@
 import {
-    Boxes,
     Camera,
     FileText,
-    ListChecks,
     ListOrdered,
+    MessageSquare,
     OctagonAlert,
     TriangleAlert,
     Truck,
@@ -23,14 +22,11 @@ type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     trailerLabel: string;
-    consignmentsBadge: string;
     nextUpDisabled: boolean;
     trailerDisabled: boolean;
-    equipmentDisabled: boolean;
-    onConsignments: () => void;
+    onMessage: () => void;
     onNextUp: () => void;
     onTrailer: () => void;
-    onEquipment: () => void;
     movementSummaryHref: string;
     damageDisabled: boolean;
     mapDisabled: boolean;
@@ -78,14 +74,11 @@ export default function MoreActionsSheet({
     open,
     onOpenChange,
     trailerLabel,
-    consignmentsBadge,
     nextUpDisabled,
     trailerDisabled,
-    equipmentDisabled,
-    onConsignments,
+    onMessage,
     onNextUp,
     onTrailer,
-    onEquipment,
     movementSummaryHref,
     damageDisabled,
     mapDisabled,
@@ -140,10 +133,9 @@ export default function MoreActionsSheet({
                         onClick={() => go(onPhotos)}
                     />
                     <Tile
-                        icon={ListChecks}
-                        label="Consignments"
-                        sub={consignmentsBadge}
-                        onClick={() => go(onConsignments)}
+                        icon={MessageSquare}
+                        label="Message"
+                        onClick={() => go(onMessage)}
                     />
                     <Tile
                         icon={ListOrdered}
@@ -156,12 +148,6 @@ export default function MoreActionsSheet({
                         label={trailerLabel}
                         disabled={trailerDisabled}
                         onClick={() => go(onTrailer)}
-                    />
-                    <Tile
-                        icon={Boxes}
-                        label="Equipment"
-                        disabled={equipmentDisabled}
-                        onClick={() => go(onEquipment)}
                     />
                     <Tile
                         icon={FileText}

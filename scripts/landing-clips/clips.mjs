@@ -144,6 +144,9 @@ export const clips = {
             .split('\n')
             .pop();
         await openTrailer(page, 'SYD', 3);
+        await tap(page, page.getByRole('button', { name: /^More$/ }), {
+            pause: 700,
+        });
         await tap(page, page.getByRole('button', { name: /^Report damage/ }), {
             pause: 900,
         });
