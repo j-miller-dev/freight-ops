@@ -9,6 +9,7 @@ enum LoaderMessage: string
     case NeedScaler = 'need_scaler';
     case WontFit = 'wont_fit';
     case CheckPlacards = 'check_placards';
+    case LabelReprint = 'label_reprint';
 
     public function label(): string
     {
@@ -17,6 +18,7 @@ enum LoaderMessage: string
             self::NeedScaler => 'Need a scaler at my trailer',
             self::WontFit => 'Freight won\'t all fit',
             self::CheckPlacards => 'DG loaded, check placards',
+            self::LabelReprint => 'Pallet dropped off for label reprint',
         };
     }
 }

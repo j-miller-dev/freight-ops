@@ -288,29 +288,6 @@ export const clips = {
         await sleep(2800);
     },
 
-    async labels(page) {
-        const connote = php(
-            `echo App\\Models\\Consignment::whereHas('handlingUnits')->orderBy('connote_number')->value('connote_number');`,
-        )
-            .split('\n')
-            .pop();
-        await page.goto(`${BASE}/loading/labels`);
-        await sleep(1200);
-        await tap(page, page.getByPlaceholder('Connote number'), {
-            pause: 300,
-        });
-        await page.keyboard.type(connote, { delay: 90 });
-        await tap(page, page.getByRole('button', { name: 'Search' }), {
-            pause: 1500,
-        });
-        const print = page.getByRole('button', { name: 'Print' }).first();
-        const box = await print.boundingBox();
-        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
-            steps: 20,
-        });
-        await sleep(2200);
-    },
-
     async alerts(page) {
         // Made-up alerts of the kinds the floor sends, for the demo scaler.
         php(`

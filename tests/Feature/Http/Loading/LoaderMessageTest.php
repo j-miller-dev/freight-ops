@@ -46,6 +46,22 @@ it('goes to a supervisor when no scaler looks after that place', function () {
     Notification::assertSentTo($supervisor, LoaderMessageSent::class);
 });
 
+it('tells the scaler a pallet has been dropped off for a new label', function () {
+    Notification::fake();
+    $manifest = sydneyTrailer();
+    $scaler = User::factory()->scaler()->create(['area_codes' => ['SYD']]);
+
+    $this->actingAs(User::factory()->create(['role' => 'operator']))
+        ->postJson(route('loading.manifest.message', $manifest), ['message' => 'label_reprint'])
+        ->assertCreated();
+
+    Notification::assertSentTo(
+        $scaler,
+        LoaderMessageSent::class,
+        fn (LoaderMessageSent $sent): bool => $sent->toArray($scaler)['message'] === 'Pallet dropped off for label reprint',
+    );
+});
+
 it('only sends the listed messages', function () {
     $this->actingAs(User::factory()->create(['role' => 'operator']))
         ->postJson(route('loading.manifest.message', sydneyTrailer()), ['message' => 'hello'])
