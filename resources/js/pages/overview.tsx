@@ -6,6 +6,7 @@ import Reveal from '@/components/landing/reveal';
 import ThenNow from '@/components/landing/then-now';
 import { Button } from '@/components/ui/button';
 import {
+    about,
     closing,
     features,
     flags,
@@ -276,6 +277,35 @@ export default function Overview() {
                             </li>
                         ))}
                     </ul>
+                </section>
+
+                <section id="about" className="border-t bg-muted/40">
+                    <Reveal className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-4 py-20 sm:flex-row sm:items-start">
+                        <img
+                            src={about.photo.src}
+                            alt={about.photo.alt}
+                            width={480}
+                            height={480}
+                            loading="lazy"
+                            className="size-40 shrink-0 rounded-full border sm:size-52"
+                        />
+                        <div>
+                            <h2 className="text-3xl font-bold tracking-tight">
+                                {about.title}
+                            </h2>
+                            <p className="mt-2 font-semibold text-primary">
+                                {about.name}. {about.role}.
+                            </p>
+                            {about.story.map((paragraph) => (
+                                <p
+                                    key={paragraph}
+                                    className="mt-4 text-lg text-muted-foreground"
+                                >
+                                    {paragraph}
+                                </p>
+                            ))}
+                        </div>
+                    </Reveal>
                 </section>
 
                 <section className="bg-primary text-primary-foreground">

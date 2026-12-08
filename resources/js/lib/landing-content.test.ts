@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+    about,
     features,
     flags,
     glance,
@@ -14,14 +15,15 @@ import {
 const publicFile = (src: string) => join(process.cwd(), 'public', src);
 
 describe('overview content', () => {
-    it('only points at clips that exist', () => {
+    it('only points at clips and photos that exist', () => {
         const sources = [
             ...[...features, ...officeFeatures].map((f) => f.media.src),
             paperless.media.src,
+            about.photo.src,
         ];
 
         for (const src of sources) {
-            expect(src, 'every feature has a clip').toBeTruthy();
+            expect(src, 'every feature has media').toBeTruthy();
             expect(existsSync(publicFile(src as string)), `${src} exists`).toBe(
                 true,
             );
