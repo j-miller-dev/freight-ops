@@ -100,9 +100,9 @@ export const thenNow: ThenNowRow[] = [
 ];
 
 export const paperless = {
-    title: 'Paper that is now done on the tablet',
+    title: 'Close the manifest and the paperwork is ready',
     subtitle:
-        'Each form is filled in as the work happens, so there is nothing to write up afterwards and nothing to carry across the yard.',
+        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off.',
     items: [
         {
             label: 'Load restraint checklist',
@@ -415,7 +415,7 @@ export const officeFeatures: Feature[] = [
             'Damage, trailer faults and dangerous goods weight surfaced without asking',
             'Departure countdown and at risk alerts before a trailer misses its window',
             'Open a manifest and message everyone loading it',
-            'Paperwork is built for you and sent to the office in one tap',
+            'On closing a manifest the paperwork is mostly prefilled and ready to hand off in one tap',
         ],
         media: {
             src: '/landing/admin.mp4',
