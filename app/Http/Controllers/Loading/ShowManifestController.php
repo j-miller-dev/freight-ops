@@ -10,6 +10,7 @@ use App\Support\Loading\LoadCategories;
 use App\Support\Loading\ManifestConsignmentBoard;
 use App\Support\Loading\ManifestEquipmentCounts;
 use App\Support\Loading\ManifestSummary;
+use App\Support\Loading\TrailerHeadsUp;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -23,6 +24,7 @@ class ShowManifestController extends Controller
         ManifestSummary $summary,
         ManifestConsignmentBoard $board,
         ManifestEquipmentCounts $equipment,
+        TrailerHeadsUp $headsUp,
     ): Response {
         $manifest->loadCount('manifestItems')->load('trailer', 'finishedBy', 'closedBy');
 
@@ -58,6 +60,8 @@ class ShowManifestController extends Controller
             'equipment' => $equipment->for($manifest),
             'equipment_items' => ManifestEquipmentCounts::items(),
             'summary' => $summary->for($manifest),
+            // Worked out before this page's first heartbeat records the visit.
+            'heads_up' => $headsUp->for($manifest, SignedIn::user($request)),
             'load_categories' => LoadCategories::options(),
             'bay_code' => $board->bayFor($manifest)?->code,
             'trailer_types' => array_map(fn (TrailerType $type): array => [
