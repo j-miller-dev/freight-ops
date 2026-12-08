@@ -488,7 +488,7 @@ export default function LoadingManifest({
         if (result) {
             toast.success(
                 choice === 'dock'
-                    ? `Back at the dock (${result.locationCode}).`
+                    ? `Back in the breezeway (${result.locationCode}).`
                     : `Moved to ${result.locationCode}.`,
             );
             setRelocatePrompt(null);

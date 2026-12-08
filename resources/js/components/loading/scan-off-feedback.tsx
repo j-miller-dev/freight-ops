@@ -60,7 +60,7 @@ export default function ScanOffFeedback({ result, error, busy }: Props) {
                     <p className="text-muted-foreground">
                         {result.locationCode
                             ? `Back in ${result.locationCode}`
-                            : 'Back on the dock, no bay on record'}
+                            : 'Back in the breezeway, no bay on record'}
                     </p>
                     <p className="text-muted-foreground">
                         {result.consignmentProgress.loaded_count} of{' '}
