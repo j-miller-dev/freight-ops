@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
 import DestinationPicker from '@/components/destination-picker';
+import FollowUpSheet from '@/components/must-travel/follow-up-sheet';
 import MustTravelCard from '@/components/must-travel/must-travel-card';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ export default function MustTravelPage({
     );
     // Looking further afield to help out does not change which area is mine.
     const [everywhere, setEverywhere] = useState(false);
+    const [openId, setOpenId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [notFound, setNotFound] = useState<string[]>([]);
@@ -144,6 +146,24 @@ export default function MustTravelPage({
         }
     }
 
+    async function follow(id: string, kind: string, body?: string) {
+        setBusy(true);
+        setError('');
+
+        try {
+            await postJson(`/admin/must-travels/${id}/updates`, { kind, body });
+            await refresh();
+
+            return true;
+        } catch (followError) {
+            toast.error((followError as Error).message);
+
+            return false;
+        } finally {
+            setBusy(false);
+        }
+    }
+
     const mine = area.length > 0 && !everywhere;
     // An unknown number has no destination, so everyone sees it.
     const inView = (code: string | null) =>
@@ -168,6 +188,38 @@ export default function MustTravelPage({
                 >
                     <Trash2 />
                 </Button>
+            }
+            footer={
+                <div className="mt-2 flex flex-wrap gap-2">
+                    {row.status !== 'loaded' && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                                void follow(
+                                    row.id,
+                                    row.looking?.user_id === auth.user.id
+                                        ? 'stopped_looking'
+                                        : 'looking',
+                                )
+                            }
+                        >
+                            {!row.looking
+                                ? "I'm looking"
+                                : row.looking.user_id === auth.user.id
+                                  ? 'Stop looking'
+                                  : 'Take over'}
+                        </Button>
+                    )}
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setOpenId(row.id)}
+                    >
+                        Notes and history
+                    </Button>
+                </div>
             }
         />
     );
@@ -387,6 +439,12 @@ export default function MustTravelPage({
                     </ul>
                 </section>
             )}
+            <FollowUpSheet
+                row={rows?.find((row) => row.id === openId) ?? null}
+                busy={busy}
+                onClose={() => setOpenId(null)}
+                onNote={(id, body) => follow(id, 'note', body)}
+            />
         </>
     );
 }
