@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
 use App\Http\Controllers\Admin\ImportManifestDgQuantitiesController;
 use App\Http\Controllers\Admin\ListPhotoFoldersController;
 use App\Http\Controllers\Admin\ListPhotoInboxController;
+use App\Http\Controllers\Admin\MoveYardLocationController;
 use App\Http\Controllers\Admin\OperationsOverviewDataController;
 use App\Http\Controllers\Admin\ReopenManifestController;
 use App\Http\Controllers\Admin\ResolveTrailerFaultController;
@@ -309,6 +310,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('admin/yard-map', ShowAdminYardMapController::class)->name('admin.yard-map');
     Route::post('admin/yard-map', StoreYardLocationController::class)->name('admin.yard-map.store');
     Route::patch('admin/yard-map/{location}', UpdateYardLocationController::class)->name('admin.yard-map.update');
+    Route::post('admin/yard-map/{location}/move', MoveYardLocationController::class)->name('admin.yard-map.move');
 
     Route::post('admin/manifests/{manifest}/reopen', ReopenManifestController::class)->name('admin.manifests.reopen');
     Route::get('admin/operations', ShowOperationsOverviewController::class)->name('admin.operations');

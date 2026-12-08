@@ -135,3 +135,31 @@ it('keeps the yard map editor to scalers, supervisors and admins', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('admin/yard-map'));
 });
+
+it('swaps two areas when one is moved onto the other', function () {
+    $mover = yardBay('B1', attributes: ['map_row' => 1, 'map_col' => 1]);
+    $other = yardBay('B2', attributes: ['map_row' => 2, 'map_col' => 3]);
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->postJson(route('admin.yard-map.move', $mover), ['row' => 2, 'col' => 3])
+        ->assertOk();
+
+    expect([$mover->refresh()->map_row, $mover->map_col])->toBe([2, 3])
+        ->and([$other->refresh()->map_row, $other->map_col])->toBe([1, 1]);
+});
+
+it('takes an area off the map, and refuses half a position or a loader', function () {
+    $bay = yardBay('B1', attributes: ['map_row' => 1, 'map_col' => 1]);
+
+    $this->actingAs(User::factory()->create())
+        ->postJson(route('admin.yard-map.move', $bay), ['row' => null, 'col' => null])
+        ->assertForbidden();
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->postJson(route('admin.yard-map.move', $bay), ['row' => 2, 'col' => null])
+        ->assertUnprocessable();
+
+    $this->postJson(route('admin.yard-map.move', $bay), ['row' => null, 'col' => null])->assertOk();
+
+    expect($bay->refresh()->map_row)->toBeNull();
+});

@@ -1,23 +1,28 @@
 import { Head, router } from '@inertiajs/react';
 import { Plus, Save } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import AlertError from '@/components/alert-error';
 import PageHeader from '@/components/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import YardGrid from '@/components/unload/yard-grid';
+import YardEditor from '@/components/unload/yard-editor';
 import { HttpError, patchJson, postJson } from '@/lib/http';
+import { moveArea } from '@/lib/yard-move';
+import type { Square } from '@/lib/yard-move';
 import type { YardArea } from '@/types/yard';
 
 type Depot = { id: string; code: string; name: string };
-type Props = { areas: YardArea[]; depots: Depot[] };
+type Props = {
+    areas: YardArea[];
+    depots: Depot[];
+    grid: { rows: number; cols: number };
+};
 
 type Draft = {
     name: string;
     destination_depot_id: string;
-    map_row: string;
-    map_col: string;
     map_note: string;
     is_active: boolean;
 };
@@ -26,8 +31,6 @@ function draftFor(area: YardArea): Draft {
     return {
         name: area.name,
         destination_depot_id: area.destination_id ?? '',
-        map_row: area.row?.toString() ?? '',
-        map_col: area.col?.toString() ?? '',
         map_note: area.note ?? '',
         is_active: area.is_active,
     };
@@ -36,11 +39,11 @@ function draftFor(area: YardArea): Draft {
 function AreaCard({
     area,
     depots,
-    onFocus,
+    onTakeOff,
 }: {
     area: YardArea;
     depots: Depot[];
-    onFocus: () => void;
+    onTakeOff: () => void;
 }) {
     const [draft, setDraft] = useState(() => draftFor(area));
     const [saving, setSaving] = useState(false);
@@ -65,8 +68,6 @@ function AreaCard({
                               draft.destination_depot_id || null,
                       }
                     : {}),
-                map_row: draft.map_row === '' ? null : Number(draft.map_row),
-                map_col: draft.map_col === '' ? null : Number(draft.map_col),
                 map_note: draft.map_note || null,
                 is_active: draft.is_active,
             });
@@ -84,7 +85,7 @@ function AreaCard({
     }
 
     return (
-        <Card className="rounded-3xl shadow-xs" onFocus={onFocus}>
+        <Card className="rounded-3xl shadow-xs">
             <CardHeader>
                 <CardTitle className="flex items-baseline justify-between text-base">
                     <span>{area.code}</span>
@@ -116,22 +117,6 @@ function AreaCard({
                         ))}
                     </select>
                 )}
-                <div className="grid grid-cols-2 gap-2">
-                    <Input
-                        inputMode="numeric"
-                        placeholder="Row"
-                        value={draft.map_row}
-                        onChange={(event) => set('map_row', event.target.value)}
-                        aria-label={`${area.code} map row`}
-                    />
-                    <Input
-                        inputMode="numeric"
-                        placeholder="Column"
-                        value={draft.map_col}
-                        onChange={(event) => set('map_col', event.target.value)}
-                        aria-label={`${area.code} map column`}
-                    />
-                </div>
                 <Input
                     placeholder="Hint for runners, e.g. past the scaler hut"
                     value={draft.map_note}
@@ -149,16 +134,93 @@ function AreaCard({
                     In use
                 </label>
                 {error && <AlertError errors={[error]} />}
-                <Button onClick={() => void save()} disabled={saving}>
-                    <Save /> {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button onClick={() => void save()} disabled={saving}>
+                        <Save /> {saving ? 'Saving…' : saved ? 'Saved' : 'Save'}
+                    </Button>
+                    {area.row !== null && (
+                        <Button variant="outline" onClick={onTakeOff}>
+                            Take off the map
+                        </Button>
+                    )}
+                </div>
             </CardContent>
         </Card>
     );
 }
 
-export default function AdminYardMap({ areas, depots }: Props) {
-    const [focusId, setFocusId] = useState<string | null>(null);
+export default function AdminYardMap({ areas: saved, depots, grid }: Props) {
+    // Shown at once, then replaced by what the server has.
+    const [areas, setAreas] = useState(saved);
+    const [lastSaved, setLastSaved] = useState(saved);
+    const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [moving, setMoving] = useState(false);
+    const selected = areas.find((area) => area.id === selectedId);
+
+    if (saved !== lastSaved) {
+        setLastSaved(saved);
+        setAreas(saved);
+    }
+
+    async function move(id: string, to: Square | null, undoable = true) {
+        const area = areas.find((candidate) => candidate.id === id);
+
+        if (!area || moving) {
+            return;
+        }
+
+        const from =
+            area.row !== null && area.col !== null
+                ? { row: area.row, col: area.col }
+                : null;
+
+        if (from?.row === to?.row && from?.col === to?.col) {
+            setSelectedId(null);
+
+            return;
+        }
+
+        setMoving(true);
+        setSelectedId(null);
+        setAreas(moveArea(areas, id, to));
+
+        try {
+            await postJson(`/admin/yard-map/${id}/move`, {
+                row: to?.row ?? null,
+                col: to?.col ?? null,
+            });
+            toast.success(
+                `${area.code} ${to ? 'moved' : 'taken off the map'}`,
+                {
+                    // Moving back also swaps back anything it displaced.
+                    action:
+                        undoable && from
+                            ? {
+                                  label: 'Undo',
+                                  onClick: () => undo(id, from),
+                              }
+                            : undefined,
+                },
+            );
+        } catch (caught) {
+            toast.error(
+                caught instanceof HttpError
+                    ? caught.message
+                    : 'Could not move it. Check the connection.',
+            );
+            setAreas(saved);
+        } finally {
+            setMoving(false);
+            router.reload({ only: ['areas'] });
+        }
+    }
+
+    // Sent straight to the server: the toast outlives this render's state.
+    function undo(id: string, to: Square) {
+        void postJson(`/admin/yard-map/${id}/move`, to)
+            .catch(() => toast.error('Could not undo that move.'))
+            .finally(() => router.reload({ only: ['areas'] }));
+    }
     const [code, setCode] = useState('');
     const [name, setName] = useState('');
     const [adding, setAdding] = useState(false);
@@ -189,28 +251,34 @@ export default function AdminYardMap({ areas, depots }: Props) {
             <Head title="Yard map" />
             <PageHeader
                 title="Yard map"
-                subtitle="Move a bay, change where it sends freight, or add one. Runners see it straight away."
+                subtitle="Drag, or tap then tap. Saves as you go."
                 backHref="/dashboard"
             />
 
             <div className="mb-6">
-                <YardGrid
+                <YardEditor
                     areas={areas}
-                    highlightId={focusId}
-                    onSelect={(area) => setFocusId(area.id)}
+                    max={grid}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                    onMove={(id, to) => void move(id, to)}
                 />
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {areas.map((area) => (
+            <div className="grid gap-4 md:grid-cols-2">
+                {selected ? (
                     <AreaCard
                         // Re-seed the draft when the saved values change underneath it.
-                        key={`${area.id}-${area.name}-${area.destination_id}-${area.row}-${area.col}-${area.note}-${area.is_active}`}
-                        area={area}
+                        key={`${selected.id}-${selected.name}-${selected.destination_id}-${selected.note}-${selected.is_active}`}
+                        area={selected}
                         depots={depots}
-                        onFocus={() => setFocusId(area.id)}
+                        onTakeOff={() => void move(selected.id, null)}
                     />
-                ))}
+                ) : (
+                    <p className="rounded-3xl border border-dashed p-6 text-sm text-muted-foreground">
+                        Tap an area to change its name, destination or hint.
+                    </p>
+                )}
 
                 <Card className="rounded-3xl border-dashed shadow-xs">
                     <CardHeader>
