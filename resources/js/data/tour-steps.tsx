@@ -20,7 +20,7 @@ const LOADER_STEPS: TourStep[] = [
         icon: Truck,
         title: 'Welcome to freightOps',
         description:
-            'A quick look at what you can do here. Skip any time - you can reopen this from your account menu later.',
+            'A quick look at what you can do here. Skip any time - you can reopen this from the menu under your name later.',
     },
     {
         icon: Truck,
@@ -38,7 +38,7 @@ const LOADER_STEPS: TourStep[] = [
         icon: OctagonAlert,
         title: "Can't scan it? Something damaged?",
         description:
-            "Use Report damage, or flag an unreadable label from the Consignments list. Either way, it's routed straight to the scaler without stopping you.",
+            "Press Message to tell the scaler in one tap. Report damage and the Consignments list, for unreadable labels, are under More. Either way, it's routed straight to the scaler without stopping you.",
     },
     {
         icon: Bell,
@@ -53,7 +53,7 @@ const OPERATIONS_STEPS: TourStep[] = [
         icon: Truck,
         title: 'Welcome to freightOps',
         description:
-            'A quick look at what you can do here. Skip any time - you can reopen this from your account menu later.',
+            'A quick look at what you can do here. Skip any time - you can reopen this from the menu under your name later.',
     },
     {
         icon: Truck,

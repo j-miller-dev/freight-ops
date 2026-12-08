@@ -198,7 +198,22 @@ type MustTravelsAtRiskItem = {
     };
 };
 
+type LoaderMessageSentItem = {
+    id: string;
+    read: boolean;
+    created_at: string | null;
+    type: 'App\\Notifications\\LoaderMessageSent';
+    data: {
+        manifest_id: string;
+        manifest_number: string;
+        trailer_name: string | null;
+        message: string;
+        sent_by: string;
+    };
+};
+
 type Item =
+    | LoaderMessageSentItem
     | MustTravelsAtRiskItem
     | MustTravelsRaisedItem
     | ManifestPaperworkSentItem
@@ -217,6 +232,10 @@ type Payload = { data: Item[]; unread_count: number };
 const POLL_MS = 20_000;
 
 function title(item: Item): string {
+    if (item.type === 'App\\Notifications\\LoaderMessageSent') {
+        return item.data.message;
+    }
+
     if (item.type === 'App\\Notifications\\MustTravelsAtRisk') {
         return `${item.data.connotes.length} must travel for ${item.data.destination_code} not loaded`;
     }
@@ -267,6 +286,16 @@ function title(item: Item): string {
 }
 
 function description(item: Item): string {
+    if (item.type === 'App\\Notifications\\LoaderMessageSent') {
+        return [
+            item.data.trailer_name,
+            item.data.manifest_number,
+            item.data.sent_by,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+    }
+
     if (item.type === 'App\\Notifications\\MustTravelsAtRisk') {
         const { connotes, departs_at, missing } = item.data;
         const more = connotes.length - 3;
@@ -456,6 +485,7 @@ export default function NotificationBell() {
             router.visit(`/admin/manifests/${item.data.manifest_id}/paperwork`);
         } else if (
             item.type === 'App\\Notifications\\IbcNeedsEipSticker' ||
+            item.type === 'App\\Notifications\\LoaderMessageSent' ||
             item.type === 'App\\Notifications\\ManifestOverDgThreshold'
         ) {
             router.visit(`/admin/manifests/${item.data.manifest_id}`);
@@ -529,9 +559,12 @@ export default function NotificationBell() {
                                     )}
                                 >
                                     {item.type ===
-                                        'App\\Notifications\\MustTravelsRaised' ||
-                                    item.type ===
-                                        'App\\Notifications\\MustTravelsAtRisk' ? (
+                                    'App\\Notifications\\LoaderMessageSent' ? (
+                                        <MessageSquare className="mt-0.5 size-5 shrink-0 text-warning" />
+                                    ) : item.type ===
+                                          'App\\Notifications\\MustTravelsRaised' ||
+                                      item.type ===
+                                          'App\\Notifications\\MustTravelsAtRisk' ? (
                                         <Siren className="mt-0.5 size-5 shrink-0 text-destructive" />
                                     ) : item.type ===
                                       'App\\Notifications\\ManifestLoadingFinished' ? (

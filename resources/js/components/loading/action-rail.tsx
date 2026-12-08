@@ -50,13 +50,13 @@ export function RailButton({
     );
 }
 
-// Icon-only shortcuts to everything the manifest page can do besides scanning:
-// two columns beside the scan area on a tablet, so nothing needs scrolling, a scrolling row on a phone.
+// Shortcuts to what the manifest page does besides scanning:
+// one column beside the scan area on a tablet, so nothing needs scrolling, a scrolling row on a phone.
 export default function ActionRail({ children }: { children: ReactNode }) {
     return (
         <nav
             aria-label="Manifest actions"
-            className="flex gap-3 overflow-x-auto pt-2 pr-2 pb-1 md:sticky md:top-20 md:grid md:w-52 md:shrink-0 md:grid-cols-2 md:gap-2 md:self-start md:overflow-visible md:pt-0 md:pr-0 phone-land:top-12 phone-land:w-60 phone-land:grid-cols-3 phone-land:gap-1.5"
+            className="flex gap-3 overflow-x-auto pt-2 pr-2 pb-1 md:sticky md:top-20 md:grid md:w-28 md:shrink-0 md:gap-2 md:self-start md:overflow-visible md:pt-0 md:pr-0 phone-land:top-12 phone-land:w-44 phone-land:grid-cols-2 phone-land:gap-1.5"
         >
             {children}
         </nav>

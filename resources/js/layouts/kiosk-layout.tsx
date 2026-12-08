@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { House, Siren, Truck, UserRound, WifiOff } from 'lucide-react';
+import { House, Siren, Truck, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -48,12 +48,6 @@ const FOOTER_ITEMS: FooterItem[] = [
         icon: Siren,
         match: ['/admin/must-travels'],
         alertRolesOnly: true,
-    },
-    {
-        title: 'Account',
-        href: '/settings/profile',
-        icon: UserRound,
-        match: ['/settings'],
     },
 ];
 

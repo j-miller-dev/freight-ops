@@ -490,9 +490,19 @@ export default function PhotoImport({
             <Head title="Trailer photos" />
             <PageHeader
                 title="Trailer photos"
-                subtitle="Drop a camera card's photos. They sort into trailers; check them and save."
+                subtitle="Add photos from a camera card or phone. They sort into trailers; check them and save."
                 backHref="/dashboard"
             />
+
+            <p className="mb-4 rounded-2xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+                <span className="font-semibold">
+                    Planned, not connected yet:
+                </span>{' '}
+                photos from the shared camera arriving on this PC by themselves
+                and being saved to the company drive by day and area. It needs
+                permission to link the camera&apos;s Wi-Fi and the drive. Until
+                then, add photos from the camera card or a phone.
+            </p>
 
             <div className="mb-4">
                 <DestinationPicker

@@ -1,4 +1,14 @@
-import { Boxes, FileText, ListChecks, ListOrdered, Truck } from 'lucide-react';
+import {
+    Boxes,
+    Camera,
+    FileText,
+    ListChecks,
+    ListOrdered,
+    OctagonAlert,
+    TriangleAlert,
+    Truck,
+    Wrench,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
     Sheet,
@@ -22,8 +32,13 @@ type Props = {
     onTrailer: () => void;
     onEquipment: () => void;
     movementSummaryHref: string;
-    simple: boolean;
-    onSimpleChange: (value: boolean) => void;
+    damageDisabled: boolean;
+    mapDisabled: boolean;
+    photosBadge: string | undefined;
+    onDamage: () => void;
+    onFault: () => void;
+    onMap: () => void;
+    onPhotos: () => void;
     unitLabels: boolean;
     onUnitLabelsChange: (value: boolean) => void;
 };
@@ -57,9 +72,8 @@ function Tile({
     );
 }
 
-// Everything a loader needs only occasionally - checked a handful of times a
-// shift rather than constantly - tucked out of the way so the main screen
-// stays to scanning, damage, DG and finishing up.
+// Everything a loader needs only now and then, tucked out of the way so the main
+// screen stays to scanning and the few things used all the time.
 export default function MoreActionsSheet({
     open,
     onOpenChange,
@@ -73,8 +87,13 @@ export default function MoreActionsSheet({
     onTrailer,
     onEquipment,
     movementSummaryHref,
-    simple,
-    onSimpleChange,
+    damageDisabled,
+    mapDisabled,
+    photosBadge,
+    onDamage,
+    onFault,
+    onMap,
+    onPhotos,
     unitLabels,
     onUnitLabelsChange,
 }: Props) {
@@ -85,15 +104,41 @@ export default function MoreActionsSheet({
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent side="bottom" className="max-h-[80vh]">
+            <SheetContent
+                side="bottom"
+                className="max-h-[85vh] overflow-y-auto"
+            >
                 <SheetHeader>
                     <SheetTitle>More</SheetTitle>
                     <SheetDescription>
-                        Things you'll only need now and then.
+                        Everything else for this trailer.
                     </SheetDescription>
                 </SheetHeader>
 
-                <div className="grid grid-cols-2 gap-3 px-4">
+                <div className="grid grid-cols-3 gap-3 px-4">
+                    <Tile
+                        icon={OctagonAlert}
+                        label="Report damage"
+                        disabled={damageDisabled}
+                        onClick={() => go(onDamage)}
+                    />
+                    <Tile
+                        icon={Wrench}
+                        label="Trailer fault"
+                        onClick={() => go(onFault)}
+                    />
+                    <Tile
+                        icon={TriangleAlert}
+                        label="DG map"
+                        disabled={mapDisabled}
+                        onClick={() => go(onMap)}
+                    />
+                    <Tile
+                        icon={Camera}
+                        label="Photos"
+                        sub={photosBadge}
+                        onClick={() => go(onPhotos)}
+                    />
                     <Tile
                         icon={ListChecks}
                         label="Consignments"
@@ -127,32 +172,6 @@ export default function MoreActionsSheet({
                         }}
                     />
                 </div>
-
-                <label className="flex cursor-pointer items-center justify-between gap-3 border-t px-4 py-4 text-sm">
-                    <span>
-                        Keep these on the main screen
-                        <span className="block text-xs text-muted-foreground">
-                            Off by default to keep things simple.
-                        </span>
-                    </span>
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={!simple}
-                        onClick={() => onSimpleChange(!simple)}
-                        className={cn(
-                            'relative h-6 w-11 shrink-0 rounded-full border transition-colors',
-                            !simple ? 'bg-primary' : 'bg-muted',
-                        )}
-                    >
-                        <span
-                            className={cn(
-                                'absolute top-0.5 left-0.5 size-4.5 rounded-full bg-background shadow transition-transform',
-                                !simple && 'translate-x-5',
-                            )}
-                        />
-                    </button>
-                </label>
 
                 <label className="flex cursor-pointer items-center justify-between gap-3 border-t px-4 py-4 text-sm">
                     <span>

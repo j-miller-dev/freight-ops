@@ -7,7 +7,6 @@ import ScanOffFeedback from '@/components/loading/scan-off-feedback';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { useBarcodeCamera } from '@/hooks/use-barcode-camera';
-import type { useFlagIbc } from '@/hooks/use-flag-ibc';
 import type { useManifestScanOff } from '@/hooks/use-manifest-scan-off';
 import type { useManifestScanner } from '@/hooks/use-manifest-scanner';
 import { cn } from '@/lib/utils';
@@ -15,7 +14,6 @@ import { cn } from '@/lib/utils';
 type Props = {
     scanner: ReturnType<typeof useManifestScanner>;
     removal: ReturnType<typeof useManifestScanOff>;
-    ibcFlag: ReturnType<typeof useFlagIbc>;
     camera: ReturnType<typeof useBarcodeCamera>;
     inputRef: RefObject<HTMLInputElement | null>;
     videoRef: RefObject<HTMLVideoElement | null>;
@@ -35,7 +33,6 @@ type Props = {
 export default function ScanCard({
     scanner,
     removal,
-    ibcFlag,
     camera,
     inputRef,
     videoRef,
@@ -201,26 +198,6 @@ export default function ScanCard({
                         result={scanner.result}
                         error={scanner.error}
                         scanning={busy}
-                        ibc={
-                            scanner.result?.handlingUnitId
-                                ? {
-                                      flagged: ibcFlag.flagged.has(
-                                          scanner.result.handlingUnitId,
-                                      ),
-                                      busy:
-                                          ibcFlag.busyId ===
-                                          scanner.result.handlingUnitId,
-                                      onFlag: () =>
-                                          void ibcFlag.flag(
-                                              scanner.result!.handlingUnitId!,
-                                          ),
-                                      onUnflag: () =>
-                                          void ibcFlag.unflag(
-                                              scanner.result!.handlingUnitId!,
-                                          ),
-                                  }
-                                : undefined
-                        }
                     />
                 )}
 

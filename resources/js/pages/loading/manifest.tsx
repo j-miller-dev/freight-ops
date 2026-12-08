@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { CircleCheck, PackageMinus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import FinishDialog from '@/components/loading/finish-dialog';
 import LoadingChecklistDialog from '@/components/loading/loading-checklist-dialog';
 import ManifestActionRail from '@/components/loading/manifest-action-rail';
 import type { Panel } from '@/components/loading/manifest-action-rail';
+import MessageSheet from '@/components/loading/message-sheet';
 import MoreActionsSheet from '@/components/loading/more-actions-sheet';
 import MustTravelSheet from '@/components/loading/must-travel-sheet';
 import NextUpSheet from '@/components/loading/next-up-sheet';
@@ -46,7 +47,6 @@ import { useManifestScanner } from '@/hooks/use-manifest-scanner';
 import type { WarningPrompt } from '@/hooks/use-manifest-scanner';
 import { useManifestSummary } from '@/hooks/use-manifest-summary';
 import { useRelocateMismatched } from '@/hooks/use-relocate-mismatched';
-import { useSimpleMode } from '@/hooks/use-simple-mode';
 import { useUnitLabels } from '@/hooks/use-unit-labels';
 import { useUnitNoticeToasts } from '@/hooks/use-unit-notice-toasts';
 import {
@@ -109,10 +109,9 @@ export default function LoadingManifest({
     equipment: initialEquipment,
     equipment_items: equipmentItems,
 }: Props) {
-    const { auth } = usePage().props;
-    const [simpleMode, setSimpleMode] = useSimpleMode(auth.user.role ?? '');
     const [unitLabels, setUnitLabels] = useUnitLabels();
     const [moreOpen, setMoreOpen] = useState(false);
+    const [messageOpen, setMessageOpen] = useState(false);
     const scanner = useManifestScanner(manifest.id);
     const ibcFlag = useFlagIbc(manifest.id);
     const relocateMismatched = useRelocateMismatched(manifest.id);
@@ -298,6 +297,7 @@ export default function LoadingManifest({
             equipment: () => setEquipmentOpen(true),
             photos: () => setPhotosOpen(true),
             checklist: () => setChecklistOpen(true),
+            message: () => setMessageOpen(true),
             more: () => setMoreOpen(true),
             finish: () => setFinishOpen(true),
             close: () => setCloseOpen(true),
@@ -597,13 +597,11 @@ export default function LoadingManifest({
             <div className="flex flex-col gap-4 md:flex-row md:items-start phone-land:gap-2">
                 <ManifestActionRail
                     summary={summary}
-                    simpleMode={simpleMode}
                     closed={closed}
                     scanOffActive={scanOffActive}
                     status={status}
                     finished={finished !== null}
                     canClose={canClose}
-                    trailerLabel={trailerInfo.label}
                     mustTravelsInBay={mustTravels.inBayCount}
                     onOpen={openPanel}
                     onToggleScanOff={toggleScanOff}
@@ -697,7 +695,6 @@ export default function LoadingManifest({
                     <ScanCard
                         scanner={scanner}
                         removal={removal}
-                        ibcFlag={ibcFlag}
                         camera={camera}
                         inputRef={inputRef}
                         videoRef={videoRef}
@@ -796,6 +793,14 @@ export default function LoadingManifest({
                 onOpenChange={setConsignmentsOpen}
             />
 
+            <MessageSheet
+                manifestId={manifest.id}
+                open={messageOpen}
+                onOpenChange={setMessageOpen}
+                lastScan={scanner.result}
+                ibcFlag={ibcFlag}
+            />
+
             <MoreActionsSheet
                 open={moreOpen}
                 onOpenChange={setMoreOpen}
@@ -809,8 +814,17 @@ export default function LoadingManifest({
                 onTrailer={() => setTrailerOpen(true)}
                 onEquipment={() => setEquipmentOpen(true)}
                 movementSummaryHref={`/loading/manifests/${manifest.id}/movement-summary`}
-                simple={simpleMode}
-                onSimpleChange={setSimpleMode}
+                damageDisabled={closed}
+                mapDisabled={summary.dg_items.length === 0}
+                photosBadge={
+                    summary.photos_count
+                        ? String(summary.photos_count)
+                        : undefined
+                }
+                onDamage={() => openPanel('damage')}
+                onFault={() => openPanel('fault')}
+                onMap={() => openPanel('map')}
+                onPhotos={() => openPanel('photos')}
                 unitLabels={unitLabels}
                 onUnitLabelsChange={setUnitLabels}
             />

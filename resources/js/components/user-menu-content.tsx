@@ -42,7 +42,7 @@ export function UserMenuContent({ user, onOpenTour }: Props) {
                         onClick={cleanup}
                     >
                         <Settings className="mr-2" />
-                        Settings
+                        Account
                     </Link>
                 </DropdownMenuItem>
                 {onOpenTour && (
