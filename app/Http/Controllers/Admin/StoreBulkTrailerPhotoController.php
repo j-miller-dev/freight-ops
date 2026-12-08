@@ -12,6 +12,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
@@ -41,6 +42,16 @@ class StoreBulkTrailerPhotoController extends Controller
             ->first();
 
         $duplicate = $existing !== null;
+
+        // A record whose file has gone is repaired by adding the same photo again.
+        if ($existing !== null) {
+            $disk = Storage::disk(config('freight.photo_disk'));
+
+            if (! $disk->exists($existing->disk_path)) {
+                abort_if($file->storeAs(dirname($existing->disk_path), basename($existing->disk_path), config('freight.photo_disk')) === false, 500, 'Could not save the trailer photo to disk.');
+                $duplicate = false;
+            }
+        }
 
         $photo = $existing ?? $action->handle(
             $manifest,
