@@ -84,7 +84,7 @@ export default function Overview() {
                     </div>
                 </header>
 
-                <section className="mx-auto max-w-4xl px-4 py-20 text-center sm:py-28">
+                <section className="mx-auto max-w-4xl px-4 py-10 text-center sm:py-20">
                     <Reveal>
                         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
                             {hero.title}
@@ -92,6 +92,21 @@ export default function Overview() {
                         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
                             {hero.subtitle}
                         </p>
+                        <ul className="mt-8 grid grid-cols-2 gap-2 text-left lg:grid-cols-4">
+                            {hero.does.map((item) => (
+                                <li
+                                    key={item.label}
+                                    className="rounded-2xl border bg-card p-3"
+                                >
+                                    <span className="block font-bold text-primary">
+                                        {item.label}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground">
+                                        {item.text}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                         <div className="mt-8 flex flex-wrap justify-center gap-3">
                             <Button asChild size="lg">
                                 <a href="#speed">
