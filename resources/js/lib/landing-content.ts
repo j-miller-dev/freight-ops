@@ -142,7 +142,7 @@ export const flags: { look: FlagLook; title: string; text: string }[] = [
     {
         look: 'ibc',
         title: 'IBC',
-        text: 'Flagged by the loader from the Message button. The scaler gets the class, UN number and name for the EIP sticker.',
+        text: 'Flagged by the loader from Message, under More. The scaler gets the class, UN number and name for the EIP sticker.',
     },
     {
         look: 'held-back',

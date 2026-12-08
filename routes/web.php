@@ -131,6 +131,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', fn () => Inertia::render('dashboard'))
         ->name('dashboard');
 
+    Route::get('help', fn () => Inertia::render('help'))
+        ->name('help');
+
     Route::post('photo-requests', StorePhotoRequestController::class)->name('photo-requests.store');
     Route::get('photo-requests/{photoRequest}', ShowPhotoRequestController::class)->name('photo-requests.show');
 

@@ -1,4 +1,4 @@
-import { Camera, CameraOff, Keyboard } from 'lucide-react';
+import { Camera, CameraOff, Keyboard, PackageMinus } from 'lucide-react';
 import { useState } from 'react';
 import type { RefObject } from 'react';
 import AlertError from '@/components/alert-error';
@@ -25,6 +25,7 @@ type Props = {
     loadedOnLoad: number;
     onSubmit: (value: string) => Promise<void> | void;
     onSimulateScanOff: () => Promise<void> | void;
+    onToggleScanOff: () => void;
 };
 
 // The middle of the loader's screen: the barcode field, the Load / Take off
@@ -43,6 +44,7 @@ export default function ScanCard({
     loadedOnLoad,
     onSubmit,
     onSimulateScanOff,
+    onToggleScanOff,
 }: Props) {
     const [keyboard, setKeyboard] = useState(false);
 
@@ -139,6 +141,19 @@ export default function ScanCard({
                             </Button>
                         )}
                     </div>
+
+                    {/* Outlined and below Load, so it is not hit by mistake. */}
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="h-12 w-full rounded-xl text-base"
+                        aria-pressed={scanOffActive}
+                        onClick={onToggleScanOff}
+                        disabled={closed}
+                    >
+                        <PackageMinus />
+                        {scanOffActive ? 'Done taking off' : 'Scan off'}
+                    </Button>
 
                     <div
                         className={cn(

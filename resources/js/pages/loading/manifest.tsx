@@ -599,13 +599,11 @@ export default function LoadingManifest({
                 <ManifestActionRail
                     summary={summary}
                     closed={closed}
-                    scanOffActive={scanOffActive}
                     status={status}
                     finished={finished !== null}
                     canClose={canClose}
                     mustTravelsInBay={mustTravels.inBayCount}
                     onOpen={openPanel}
-                    onToggleScanOff={toggleScanOff}
                 />
                 <div className="min-w-0 flex-1">
                     <div className="mb-4 space-y-2 empty:hidden">
@@ -706,6 +704,7 @@ export default function LoadingManifest({
                         loadedOnLoad={manifest.manifest_items_count}
                         onSubmit={submitBarcode}
                         onSimulateScanOff={simulateScanOff}
+                        onToggleScanOff={toggleScanOff}
                     />
                 </div>
             </div>
@@ -803,14 +802,11 @@ export default function LoadingManifest({
                 open={moreOpen}
                 onOpenChange={setMoreOpen}
                 trailerLabel={trailerInfo.label}
-                consignmentsBadge={`${summary.consignments_complete}/${summary.consignments_total}`}
                 nextUpDisabled={closed}
                 trailerDisabled={closed}
-                equipmentDisabled={closed}
-                onConsignments={() => setConsignmentsOpen(true)}
+                onMessage={() => openPanel('message')}
                 onNextUp={() => setNextUpOpen(true)}
                 onTrailer={() => setTrailerOpen(true)}
-                onEquipment={() => setEquipmentOpen(true)}
                 movementSummaryHref={`/loading/manifests/${manifest.id}/movement-summary`}
                 damageDisabled={closed}
                 mapDisabled={summary.dg_items.length === 0}

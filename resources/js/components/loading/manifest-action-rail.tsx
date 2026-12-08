@@ -1,10 +1,10 @@
 import {
+    Boxes,
     CircleCheck,
     ClipboardCheck,
     EllipsisVertical,
+    ListChecks,
     Lock,
-    MessageSquare,
-    PackageMinus,
     Siren,
     TriangleAlert,
 } from 'lucide-react';
@@ -30,13 +30,11 @@ export type Panel =
 type Props = {
     summary: ManifestSummary;
     closed: boolean;
-    scanOffActive: boolean;
     status: string;
     finished: boolean;
     canClose: boolean;
     mustTravelsInBay: number;
     onOpen: (panel: Panel) => void;
-    onToggleScanOff: () => void;
 };
 
 // The icon rail down the side of the loader's manifest screen: only what is used
@@ -45,13 +43,11 @@ type Props = {
 export default function ManifestActionRail({
     summary,
     closed,
-    scanOffActive,
     status,
     finished,
     canClose,
     mustTravelsInBay,
     onOpen,
-    onToggleScanOff,
 }: Props) {
     return (
         <ActionRail>
@@ -74,16 +70,21 @@ export default function ManifestActionRail({
                 onClick={() => onOpen('mustTravel')}
             />
             <RailButton
-                icon={PackageMinus}
-                label={scanOffActive ? 'Done' : 'Scan off'}
-                tone={scanOffActive ? 'danger' : 'default'}
-                onClick={onToggleScanOff}
+                icon={Boxes}
+                label="Equipment"
+                onClick={() => onOpen('equipment')}
                 disabled={closed}
             />
+            {/* Used all the time to check on split orders. */}
             <RailButton
-                icon={MessageSquare}
-                label="Message"
-                onClick={() => onOpen('message')}
+                icon={ListChecks}
+                label="Consignments"
+                badge={
+                    summary.consignments_total > 0
+                        ? `${summary.consignments_complete}/${summary.consignments_total}`
+                        : undefined
+                }
+                onClick={() => onOpen('consignments')}
             />
             {/* Only on a trailer carrying dangerous goods; it is also under More. */}
             {summary.dg_items.length > 0 && (
