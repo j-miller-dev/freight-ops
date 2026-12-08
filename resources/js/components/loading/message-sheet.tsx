@@ -19,6 +19,7 @@ const MESSAGES = [
     { value: 'need_scaler', label: 'Need a scaler here' },
     { value: 'wont_fit', label: "Freight won't all fit" },
     { value: 'check_placards', label: 'DG loaded, check placards' },
+    { value: 'label_reprint', label: 'Dropped off for label reprint' },
 ];
 
 type Props = {

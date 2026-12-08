@@ -11,6 +11,7 @@ import {
     flags,
     flagsIntro,
     glance,
+    goal,
     hero,
     meta,
     next,
@@ -83,7 +84,7 @@ export default function Overview() {
                     </div>
                 </header>
 
-                <section className="mx-auto max-w-4xl px-4 py-20 text-center sm:py-28">
+                <section className="mx-auto max-w-4xl px-4 py-10 text-center sm:py-20">
                     <Reveal>
                         <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
                             {hero.title}
@@ -91,6 +92,21 @@ export default function Overview() {
                         <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
                             {hero.subtitle}
                         </p>
+                        <ul className="mt-8 grid grid-cols-2 gap-2 text-left lg:grid-cols-4">
+                            {hero.does.map((item) => (
+                                <li
+                                    key={item.label}
+                                    className="rounded-2xl border bg-card p-3"
+                                >
+                                    <span className="block font-bold text-primary">
+                                        {item.label}
+                                    </span>
+                                    <span className="text-sm text-muted-foreground">
+                                        {item.text}
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
                         <div className="mt-8 flex flex-wrap justify-center gap-3">
                             <Button asChild size="lg">
                                 <a href="#speed">
@@ -101,6 +117,27 @@ export default function Overview() {
                                 <a href="/login">Try the live demo</a>
                             </Button>
                         </div>
+                    </Reveal>
+                </section>
+
+                <section className="mx-auto max-w-4xl px-4 pb-16 text-center">
+                    <Reveal>
+                        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                            {goal.title}
+                        </h2>
+                        <p className="mx-auto mt-3 max-w-2xl text-lg text-muted-foreground">
+                            {goal.body}
+                        </p>
+                        <ul className="mt-6 flex flex-wrap justify-center gap-2">
+                            {goal.aims.map((aim) => (
+                                <li
+                                    key={aim}
+                                    className="rounded-full bg-primary/10 px-4 py-2 font-semibold"
+                                >
+                                    {aim}
+                                </li>
+                            ))}
+                        </ul>
                     </Reveal>
                 </section>
 
@@ -143,6 +180,18 @@ export default function Overview() {
                         ))}
                     </div>
                     <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                        {flagsIntro.control.map((item) => (
+                            <Reveal key={item.label}>
+                                <p className="h-full rounded-2xl border bg-card p-4">
+                                    <span className="block font-semibold">
+                                        Move it up or down: {item.label}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {item.text}
+                                    </span>
+                                </p>
+                            </Reveal>
+                        ))}
                         {flagsIntro.finding.map((item) => (
                             <Reveal key={item.label}>
                                 <p className="rounded-2xl bg-primary/10 p-4">
@@ -158,7 +207,7 @@ export default function Overview() {
                     </div>
                 </section>
 
-                <FeatureRows items={officeFeatures} />
+                <FeatureRows items={officeFeatures.slice(0, 1)} />
 
                 <section className="border-y bg-muted/40">
                     <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 lg:grid-cols-2 lg:gap-14">
@@ -202,13 +251,15 @@ export default function Overview() {
                     </div>
                 </section>
 
+                <FeatureRows items={officeFeatures.slice(1)} />
+
                 <section
                     id="then-now"
                     className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20"
                 >
                     <Heading
-                        title="Before and now"
-                        subtitle="The same jobs, as the steps a person used to do and the steps they do now."
+                        title="Trailer photos, before and now"
+                        subtitle="One job, as the steps a person used to do and the steps they do now."
                     />
                     <ThenNow rows={thenNow} />
                 </section>

@@ -118,7 +118,8 @@ export default function PrintLabel() {
                             event.key === 'Enter' && void search()
                         }
                         placeholder="Connote number"
-                        inputMode="numeric"
+                        autoCapitalize="characters"
+                        autoComplete="off"
                         className="h-14 text-lg"
                     />
                     <Button

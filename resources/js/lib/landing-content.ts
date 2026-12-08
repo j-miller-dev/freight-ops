@@ -15,26 +15,47 @@ import type { Media } from '@/components/landing/feature-media';
 export const meta = {
     title: 'freightOps: paperless freight operations',
     description:
-        'A faster freight floor: dangerous goods mapped precisely, consignments tracked, checklists built in, must travel freight chased, and trailer photos filed.',
+        'A tablet app for the warehouse and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
 };
 
+// The first screen: what the app is and does, readable in a few seconds.
 export const hero = {
     eyebrow: 'freightOps',
-    title: 'Faster loading. Fewer mistakes. No paper chase.',
+    title: 'Run the freight depot from one app.',
     subtitle:
-        'One app for the dock and the office. Scan, place, check and report as the work happens, and the people who need to know do.',
+        'A tablet app for the warehouse and the office that takes a trailer from first scan to finished paperwork: faster, more accurate and with far less paper.',
+    does: [
+        { label: 'Load', text: 'Scan freight on and place dangerous goods' },
+        { label: 'Prioritise', text: 'See what must move and what can wait' },
+        { label: 'Report', text: 'Damage, alerts and messages, on the spot' },
+        { label: 'Hand off', text: 'Checklists, maps and paperwork ready' },
+    ],
+};
+
+// Why it exists, said plainly before any feature.
+export const goal = {
+    title: 'Built to move us into the future',
+    body: 'The goal is simple: be concise and accurate in everything we do, and make the work easier and more accessible for everyone doing it.',
+    aims: [
+        'More accurate freight movements',
+        'Faster freight movements',
+        'Less paperwork',
+        'Promises to customers kept',
+    ],
 };
 
 // The main things, in order. Each id is a section further down the page.
 export const glance: { id: string; label: string }[] = [
     { id: 'speed', label: 'Faster loader screen' },
+    { id: 'countdown', label: 'Departure countdown' },
     { id: 'dg', label: 'Dangerous goods map' },
     { id: 'consignments', label: 'Consignment tracker' },
     { id: 'checklist', label: 'Built-in checklist' },
     { id: 'dg-print', label: 'Printed DG map' },
-    { id: 'yard', label: 'Yard map' },
+    { id: 'yard', label: 'Yard map (in progress)' },
     { id: 'damage', label: 'Damage scan' },
     { id: 'qr', label: 'QR reporting' },
+    { id: 'alerts', label: 'Messages and alerts' },
     { id: 'must-travel', label: 'Must travel' },
     { id: 'flags', label: 'Freight flags' },
     { id: 'admin', label: 'Admin dashboard' },
@@ -66,32 +87,16 @@ export const thenNow: ThenNowRow[] = [
         ],
         result: 'Filing by hand, trailer by trailer, becomes one drop, one check and one save.',
     },
-    {
-        id: 'paperwork',
-        title: 'Trailer paperwork',
-        then: [
-            'Fill in the forms by hand',
-            'Copy the equipment, rego and times onto the movement summary',
-            'Walk from the hut to the office',
-            'Hand it all in',
-        ],
-        now: [
-            'Tick the load restraint checklist and count equipment on the tablet',
-            'The movement summary and dangerous goods schedule are built from what was already recorded',
-            'Check the list and press Send to office',
-        ],
-        result: 'A walk to the office for every trailer becomes none.',
-    },
 ];
 
 export const paperless = {
-    title: 'Paper that is now done on the tablet',
+    title: 'Close the manifest and the paperwork is ready',
     subtitle:
-        'Each form is filled in as the work happens, so there is nothing to write up afterwards and nothing to carry across the yard.',
+        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off. No walk from the hut to the office.',
     items: [
         {
             label: 'Load restraint checklist',
-            text: 'Ticked by the loader before the trailer leaves. Anything flagged tells the scaler straight away.',
+            text: 'Already signed by the loader on the tablet.',
         },
         {
             label: 'Linehaul movement summary',
@@ -108,7 +113,7 @@ export const paperless = {
     ],
     send: {
         label: 'Send to office',
-        text: 'One tap. The office is told, and the pack is one clean printable page.',
+        text: 'One tap. The office is told, and everything is in one printable pack.',
     },
     media: {
         src: '/landing/paperwork.mp4',
@@ -156,11 +161,21 @@ export const flags: { look: FlagLook; title: string; text: string }[] = [
 export const flagsIntro = {
     title: 'Flags that say what moves and what can sit',
     subtitle:
-        'Holding bays were considered and decided against: they take time and space and mean handling freight twice. Instead, flags make clear what needs to move and what can sit.',
+        'Customers and orders can be flagged up or down, live and on demand, to help keep the promises made to them. Holding bays were considered and decided against: they take time and space and mean handling freight twice.',
+    control: [
+        {
+            label: 'A customer',
+            text: 'Scalers, supervisors and admins mark a customer as priority or able to wait. Priority moves up Next up, and anything waiting too long turns red.',
+        },
+        {
+            label: 'An order',
+            text: 'Add it to must travel to push it up, or hold a consignment back so more important freight goes first.',
+        },
+    ],
     finding: [
         {
             label: 'Next up',
-            text: 'What to load next, with must-travel freight at the top.',
+            text: 'What to load next, with must travel freight at the top.',
         },
         {
             label: 'In the bay',
@@ -180,7 +195,7 @@ export type Feature = {
 export const features: Feature[] = [
     {
         id: 'speed',
-        title: 'A faster, clearer loader screen',
+        title: 'One clear screen for loaders',
         benefit:
             'Everything a loader needs sits on one screen: scan in the middle, the common jobs one tap away down the side.',
         points: [
@@ -196,8 +211,23 @@ export const features: Feature[] = [
         },
     },
     {
+        id: 'countdown',
+        title: 'Everyone knows when the trailer has to go',
+        benefit:
+            'The departure time and a live countdown sit at the top of the trailer screen, so nobody has to ask how long is left.',
+        points: [
+            'Turns amber inside two hours and red inside thirty minutes',
+            'Scalers, supervisors and admins are warned when a trailer is close to leaving and not finished',
+        ],
+        media: {
+            src: '/landing/countdown.mp4',
+            alt: 'The departure countdown on the trailer screen changing colour',
+            shotList: 'Open a trailer near departure.',
+        },
+    },
+    {
         id: 'dg',
-        title: 'Dangerous goods mapped as they are loaded',
+        title: 'Every dangerous goods pallet accounted for',
         benefit:
             'Every dangerous goods pallet is placed on a picture of the trailer, so each one is accounted for and clashes are caught before it leaves.',
         points: [
@@ -214,7 +244,7 @@ export const features: Feature[] = [
     },
     {
         id: 'consignments',
-        title: 'Consignments and splits at a glance',
+        title: 'Find any consignment in a tap',
         benefit:
             'One tap shows every consignment on the trailer, what is loaded, and what is still waiting.',
         points: [
@@ -231,7 +261,7 @@ export const features: Feature[] = [
     },
     {
         id: 'checklist',
-        title: 'Restraint and dimension checklist, built in',
+        title: 'Load checks done properly, without paper',
         benefit:
             'The load restraint and dimension checks are done on the tablet, with no form to find, write up or walk across the yard.',
         points: [
@@ -248,7 +278,7 @@ export const features: Feature[] = [
     },
     {
         id: 'dg-print',
-        title: 'A precise dangerous goods map on paper',
+        title: 'A DG map you can print and trust',
         benefit:
             'The map made while loading prints as it is, so the sheet matches the trailer.',
         points: [
@@ -264,11 +294,11 @@ export const features: Feature[] = [
     },
     {
         id: 'yard',
-        title: 'A yard map that puts freight in the right bay',
+        title: 'Know where every bay is (being built)',
         benefit:
-            'Anyone, including a new starter, can see where each destination goes. When the yard changes, drag the areas to match.',
+            'Still under construction. The main goal is clarity: anyone, including a new starter, can see where every bay and location is throughout the warehouse, so freight ends up in the right place.',
         points: [
-            'Drag an area, or tap it and tap where it goes',
+            'Working today as an early version: drag an area, or tap it and tap where it goes',
             'Saves as you go, with undo',
             'Runners see the same map while they work',
         ],
@@ -280,7 +310,7 @@ export const features: Feature[] = [
     },
     {
         id: 'damage',
-        title: 'Damage reported with a quick scan',
+        title: 'Report damage in seconds',
         benefit:
             'Scan the pallet, say what happened, done. Trailer faults can be reported from the same screen.',
         points: [
@@ -295,7 +325,7 @@ export const features: Feature[] = [
     },
     {
         id: 'qr',
-        title: 'Scan a QR code and report from your phone',
+        title: 'Your phone is the camera',
         benefit:
             'Standing at the damage? Scan the code on the tablet and your phone becomes the camera.',
         points: [
@@ -310,8 +340,24 @@ export const features: Feature[] = [
         },
     },
     {
+        id: 'alerts',
+        title: 'The right person hears straight away',
+        benefit:
+            'No walking over or hunting someone down. The app tells the admin side what needs attention, and the admin side can talk back to the floor.',
+        points: [
+            'One press to say IBCs are loaded, a scaler is needed, freight will not fit or placards need checking',
+            'IBCs needing a sticker, damage to inspect, trailer faults and finished trailers show in notifications',
+            'The office can send a message to everyone loading a trailer',
+        ],
+        media: {
+            src: '/landing/alerts.mp4',
+            alt: 'Opening the notifications list on the admin side',
+            shotList: 'Open the bell.',
+        },
+    },
+    {
         id: 'must-travel',
-        title: 'Must travel keeps everyone on the same page',
+        title: 'One live list for freight that cannot wait',
         benefit:
             'One live list connects the office, scalers, loaders and supervisors until the freight is loaded.',
         points: [
@@ -333,15 +379,14 @@ export const features: Feature[] = [
 export const officeFeatures: Feature[] = [
     {
         id: 'admin',
-        title: 'An admin dashboard that joins it up',
+        title: 'The whole operation at a glance',
         benefit:
             'What used to be chased by walking, calling and copying is gathered automatically from the work already recorded.',
         points: [
             'Every trailer with how close it is to closing',
             'Damage, trailer faults and dangerous goods weight surfaced without asking',
-            'Departure countdown and at risk alerts before a trailer misses its window',
-            'Open a manifest and message everyone loading it',
-            'Paperwork is built for you and sent to the office in one tap',
+            'Open any manifest for its connotes, driver, departure time and who is loading',
+            'Customer flags, must travel and trailer seals managed from the same place',
         ],
         media: {
             src: '/landing/admin.mp4',
@@ -351,14 +396,14 @@ export const officeFeatures: Feature[] = [
     },
     {
         id: 'photos',
-        title: 'Trailer photos filed for you',
+        title: 'Trailer photos, heading for hands-free',
         benefit:
-            'Drop in a whole camera card. The app groups the photos by trailer, suggests which one each group is, and you check and save.',
+            'Today you drop in a whole camera card, check the trailers the app suggests, and save. The next step is photos that upload and file themselves.',
         points: [
-            'Reads the fleet number or rego as a best guess, and a person always checks',
-            'Photos join that trailer’s paperwork',
-            'Phone photos work too, through a QR code',
-            'The goal is photos going straight from the camera to the right folder, once there is Wi-Fi and drive access',
+            'Working now: photos are grouped by trailer, with the fleet number or rego read as a best guess that a person checks',
+            'Working now: saved photos join that trailer’s paperwork',
+            'Not built yet: the camera has its own Wi-Fi, so with the right permissions photos could upload with nothing plugged in',
+            'Not built yet: text recognition placing each photo in the folder for its exact trailer',
         ],
         media: {
             src: '/landing/photos.mp4',
@@ -369,29 +414,29 @@ export const officeFeatures: Feature[] = [
 ];
 
 export const next = {
-    title: 'What is next',
-    subtitle: 'Being straight about what is built and what is still to come.',
+    title: 'Where it goes next',
+    subtitle: 'What is still to come, and what each one needs.',
     items: [
         {
-            title: 'Photos filed straight into the day’s folder on the company drive',
-            needs: 'Needs permission, the drive and an account for the app to use.',
+            title: 'Trailer photos that upload and file themselves',
+            needs: 'From the camera’s own Wi-Fi into each trailer’s folder. Needs permission for the camera and the company drive.',
         },
         {
-            title: 'Must-travel lists pulled in automatically',
+            title: 'The yard map drawn to the real warehouse',
+            needs: 'Needs the actual floor layout. An early draggable version works today.',
+        },
+        {
+            title: 'Must travel lists pulled in automatically',
             needs: 'Needs the source of the list. Today people paste or scan it in.',
         },
         {
             title: 'Dangerous goods quantities read from the paperwork',
             needs: 'Needs the paperwork as data. Today they are pasted or uploaded.',
         },
-        {
-            title: 'The camera sending photos by itself',
-            needs: 'Needs access to its Wi-Fi, and depends on what the camera supports.',
-        },
     ],
 };
 
 export const closing = {
-    title: 'Less paper, fewer steps, nothing missed.',
-    body: 'Every screen is built to remove a step, a trip or a guess. The live demo moves freight all day, so there is always a trailer to try.',
+    title: 'Move freight faster, and get it right.',
+    body: 'More accurate movements, less paperwork, and promises to customers kept. Every screen is built to remove a step, a trip or a guess. Try it: the live demo always has a trailer to load.',
 };
