@@ -17,11 +17,8 @@ import { Button } from '@/components/ui/button';
 import { useOperationsOverview } from '@/hooks/use-operations-overview';
 import { formatWeight } from '@/lib/format-weight';
 import { postJson } from '@/lib/http';
-import {
-    loadMyDestinations,
-    parseDestinations,
-    saveMyDestinations,
-} from '@/lib/my-destinations';
+import { rememberMyArea } from '@/lib/my-area';
+import { loadMyDestinations, parseDestinations } from '@/lib/my-destinations';
 import { cn } from '@/lib/utils';
 import type {
     OperationsFilters,
@@ -376,7 +373,7 @@ export default function AdminOperations({
                     depots={depots}
                     chosen={parseDestinations(filters.destination)}
                     onChange={(codes) => {
-                        saveMyDestinations(codes);
+                        void rememberMyArea(codes);
                         setFilters({
                             ...filters,
                             destination: codes.join(','),

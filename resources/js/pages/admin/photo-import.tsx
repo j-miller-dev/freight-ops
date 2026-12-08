@@ -12,11 +12,8 @@ import type { Outcome } from '@/components/photos/save-outcomes';
 import TrailerFolders from '@/components/photos/trailer-folders';
 import { Button } from '@/components/ui/button';
 import { HttpError, deleteJson, getJson, postForm } from '@/lib/http';
-import {
-    goesTo,
-    loadMyDestinations,
-    saveMyDestinations,
-} from '@/lib/my-destinations';
+import { rememberMyArea } from '@/lib/my-area';
+import { goesTo, loadMyDestinations } from '@/lib/my-destinations';
 import {
     groupByNumber,
     longestPause,
@@ -503,7 +500,7 @@ export default function PhotoImport({
                     chosen={myDestinations}
                     disabled={locked}
                     onChange={(codes) => {
-                        saveMyDestinations(codes);
+                        void rememberMyArea(codes);
                         setMyDestinations(codes);
                     }}
                 />

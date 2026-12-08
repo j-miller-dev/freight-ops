@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Account\UpdateMyAreaController;
 use App\Http\Controllers\Admin\DestroyCustomerFlagController;
 use App\Http\Controllers\Admin\DestroyManifestSealsController;
 use App\Http\Controllers\Admin\DestroyPhotoInboxItemController;
@@ -133,6 +134,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::post('notifications/read', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
+
+    Route::put('me/area', UpdateMyAreaController::class)->name('me.area');
 
     Route::get('admin/must-travels', ShowMustTravelPageController::class)->name('must-travels.page');
     Route::get('admin/must-travels/data', ListMustTravelsController::class)->name('must-travels.index');

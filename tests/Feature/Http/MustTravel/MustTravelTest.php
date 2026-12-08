@@ -10,7 +10,9 @@ use App\Models\ManifestItem;
 use App\Models\MustTravel;
 use App\Models\OperationalEvent;
 use App\Models\User;
+use App\Notifications\MustTravelsRaised;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -131,4 +133,68 @@ it('suggests express quiet for two days and other freight quiet for a week', fun
         ->getJson(route('must-travels.suggestions'))
         ->assertOk()
         ->assertJsonPath('data.*.connote_number', ['NORMAL-OLD', 'EXPRESS-OLD']);
+});
+
+it('alerts only the scalers whose area the new freight is going to', function () {
+    Notification::fake();
+    $depot = Depot::factory()->create(['code' => 'SYD']);
+    Consignment::factory()->create(['connote_number' => '0000000001', 'destination_depot_id' => $depot->getKey()]);
+
+    $scaler = fn (?array $area) => User::factory()->scaler()->create(['area_codes' => $area]);
+    $mine = $scaler(['SYD', 'CBR']);
+    $everywhere = $scaler(null);
+    $other = $scaler(['ADL']);
+    $adder = $scaler(['SYD']);
+    $loader = User::factory()->create(['role' => 'operator']);
+
+    // The unknown number has no destination, so it is not part of any alert.
+    $this->actingAs($adder)->postJson(route('must-travels.store'), ['connotes' => "0000000001\n9999999999"])->assertOk();
+
+    Notification::assertSentTo(
+        [$mine, $everywhere],
+        MustTravelsRaised::class,
+        fn (MustTravelsRaised $alert) => $alert->toArray($mine)['connotes'] === ['0000000001'],
+    );
+    Notification::assertNotSentTo([$other, $adder, $loader], MustTravelsRaised::class);
+
+    // Pasting the same list again is not news.
+    $this->postJson(route('must-travels.store'), ['connotes' => '0000000001'])->assertOk();
+    Notification::assertSentToTimes($mine, MustTravelsRaised::class, 1);
+});
+
+it('does not alert anyone about freight that is already loaded', function () {
+    Notification::fake();
+    $consignment = Consignment::factory()->create(['connote_number' => '0000000001', 'item_count' => 1]);
+    ManifestItem::factory()->create(['handling_unit_id' => HandlingUnit::factory()->for($consignment)->create()->getKey()]);
+    User::factory()->scaler()->create();
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->postJson(route('must-travels.store'), ['connotes' => '0000000001'])
+        ->assertOk();
+
+    Notification::assertNothingSent();
+});
+
+it('takes a scanned pallet label as its connote', function () {
+    $consignment = Consignment::factory()->create(['connote_number' => '0000000001']);
+    $pallet = HandlingUnit::factory()->for($consignment)->create();
+
+    $this->actingAs(User::factory()->scaler()->create())
+        ->postJson(route('must-travels.store'), ['connotes' => $pallet->barcode])
+        ->assertOk()
+        ->assertJsonPath('data.not_found', []);
+
+    expect(MustTravel::query()->sole()->connote_number)->toBe('0000000001');
+});
+
+it('saves my area and refuses anything that is not a place code', function () {
+    $scaler = User::factory()->scaler()->create();
+
+    $this->actingAs($scaler)->putJson(route('me.area'), ['codes' => ['SYD', 'CBR']])->assertOk();
+    $this->putJson(route('me.area'), ['codes' => ['<b>']])->assertUnprocessable();
+
+    expect($scaler->refresh()->area_codes)->toBe(['SYD', 'CBR']);
+
+    $this->putJson(route('me.area'), ['codes' => []])->assertOk();
+    expect($scaler->refresh()->area_codes)->toBe([]);
 });

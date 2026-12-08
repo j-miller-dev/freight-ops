@@ -14,11 +14,13 @@ class MustTravelBoard
 
     /**
      * @param  list<string>|null  $destinationIds  only freight for these places
+     * @param  list<string>|null  $connotes  only these numbers
      * @return list<array<string, mixed>>
      */
-    public function rows(?array $destinationIds = null): array
+    public function rows(?array $destinationIds = null, ?array $connotes = null): array
     {
         $rows = MustTravel::query()
+            ->when($connotes !== null, fn ($query) => $query->whereIn('connote_number', $connotes))
             ->when($destinationIds !== null, fn ($query) => $query->whereHas(
                 'consignment',
                 fn ($consignment) => $consignment->whereIn('destination_depot_id', $destinationIds),
