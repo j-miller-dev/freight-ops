@@ -159,3 +159,16 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* A showcase page on a big monitor: scale everything up together. */
+@media (min-width: 1800px) {
+    html:has([data-wide-page]) {
+        font-size: 112.5%;
+    }
+}
+
+@media (min-width: 2400px) {
+    html:has([data-wide-page]) {
+        font-size: 137.5%;
+    }
+}
