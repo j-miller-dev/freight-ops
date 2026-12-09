@@ -114,6 +114,13 @@ Route::get('overview', fn () => Inertia::render('overview')->withViewData(['meta
     'image' => url('/landing/preview.jpg'),
 ]]))->name('overview');
 
+// The same idea for developers and IT: how it is built, and what is missing.
+Route::get('tech', fn () => Inertia::render('tech')->withViewData(['meta' => [
+    'title' => 'freightOps: how it is built',
+    'description' => 'Notes for developers and IT: the stack, the design choices, how it is tested, what is still missing, and where a team could help.',
+    'image' => url('/landing/preview.jpg'),
+]]))->name('tech');
+
 // A phone opens this from a QR code to add photos to one trailer or pallet.
 // Looking is open (it only says whether the link is good); uploading needs sign-in.
 Route::get('p/{token}', ShowPhotoLinkController::class)->middleware('throttle:60,1')->name('photo-link.show');
