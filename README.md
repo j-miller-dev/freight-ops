@@ -6,21 +6,25 @@ scalers reconcile and close manifests, and everyone gets told the moment
 something needs their attention. Built as a portfolio piece, not a product —
 all depot, sender and business names in the demo data are fictional.
 
-**Live demo:** ask for the current URL and demo login — the deployment
-refreshes its own data hourly so there's always freight to work with.
+- **Live demo:** <https://freight-ops.millerdevs.com> — use the demo buttons on
+  the sign-in page. The deployment refreshes its own data hourly, so there is
+  always freight to work with.
+- **What it does, shown:** [/overview](https://freight-ops.millerdevs.com/overview)
+  walks through the features with short clips.
+- **How it is built:** [/tech](https://freight-ops.millerdevs.com/tech) covers
+  the design choices, testing, security and the known gaps, written for
+  developers and IT.
 
 ## Why this exists
 
-A real depot runs this workflow on a mix of paper, a legacy terminal app and
-tribal knowledge. freightOps is my attempt at modelling the parts of that
-workflow that are genuinely hard to get right — concurrent scanning,
-manifest reconciliation, dangerous-goods segregation, chasing urgent
-freight — as a real, tested, deployed application, not a mockup.
-
-`docs/domain-decisions.md` is the source of truth for the business rules
-this app is built against (terminology, scope, what's deliberately out of
-scope and why). `docs/manifest-loading-status.md` tracks what's actually
-implemented against that scope.
+Linehaul depots often run this workflow on a mix of paper, older terminal
+systems and experience that lives in people's heads. freightOps is my attempt
+at the parts of it that are genuinely hard to get right — concurrent scanning,
+manifest reconciliation, dangerous-goods segregation, chasing urgent freight —
+as a real, tested, deployed application rather than a mockup. I work on the
+floor as a loader and scaler and build software in my own time, so the rules
+come from doing the job. The dangerous-goods segregation rules are working
+rules that still need validating against the official code.
 
 ## Features
 

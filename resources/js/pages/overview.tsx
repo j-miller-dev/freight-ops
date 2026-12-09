@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from 'react';
 import FeatureMedia from '@/components/landing/feature-media';
 import FeatureShowcase from '@/components/landing/feature-showcase';
 import FlagLegend from '@/components/landing/flag-legend';
+import Heading from '@/components/landing/heading';
 import Reveal from '@/components/landing/reveal';
 import ThenNow from '@/components/landing/then-now';
 import { Button } from '@/components/ui/button';
@@ -24,17 +25,6 @@ import {
 } from '@/lib/landing-content';
 import type { Feature } from '@/lib/landing-content';
 import { cn } from '@/lib/utils';
-
-function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
-    return (
-        <Reveal className="mb-8 max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-tight">{title}</h2>
-            {subtitle && (
-                <p className="mt-2 text-lg text-muted-foreground">{subtitle}</p>
-            )}
-        </Reveal>
-    );
-}
 
 // Words on one side, the clip on the other, swapping sides down the page.
 function FeatureRows({ items }: { items: Feature[] }) {
@@ -147,11 +137,19 @@ export default function Overview() {
                                 </a>
                             ))}
                         </nav>
-                        <Button asChild variant="outline" size="sm">
-                            <a href="/login">
-                                <LogIn /> Try the demo
+                        <div className="flex items-center gap-3">
+                            <a
+                                href="/tech"
+                                className="hidden text-sm font-medium text-muted-foreground hover:text-foreground sm:block"
+                            >
+                                For the tech team
                             </a>
-                        </Button>
+                            <Button asChild variant="outline" size="sm">
+                                <a href="/login">
+                                    <LogIn /> Try the demo
+                                </a>
+                            </Button>
+                        </div>
                     </div>
                 </header>
 
@@ -382,6 +380,14 @@ export default function Overview() {
                         >
                             <a href="/login">Try the live demo</a>
                         </Button>
+                        <p className="mt-6">
+                            <a
+                                href="/tech"
+                                className="underline underline-offset-4 opacity-90 hover:opacity-100"
+                            >
+                                For the tech team: how it is built
+                            </a>
+                        </p>
                     </Reveal>
                 </section>
             </div>

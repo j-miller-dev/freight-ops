@@ -25,3 +25,10 @@ it('puts link preview tags in the server HTML so a shared link shows a title, su
 it('leaves the preview tags off the rest of the app', function () {
     $this->get(route('login'))->assertOk()->assertDontSee('og:title', false);
 });
+
+it('serves the public tech page without signing in, with its own preview tags', function () {
+    $this->get(route('tech'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('tech'))
+        ->assertSee('<meta property="og:title" content="freightOps: how it is built">', false);
+});
