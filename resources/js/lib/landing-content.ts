@@ -477,7 +477,7 @@ export const about = {
     },
     story: [
         'I have spent more than five years in freight, and in my own time I have been learning to build software.',
-        'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more sensible? The ideas kept coming, so I started building them.',
+        'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more accurate? The ideas kept coming, so I started building them.',
         'freightOps is the result: practical tools shaped by the work itself, with the main ones linked just below. I want to help the company move forward, and show that nothing can stop us.',
     ],
 };
