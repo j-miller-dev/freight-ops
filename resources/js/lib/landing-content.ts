@@ -432,7 +432,7 @@ export const officeFeatures: Feature[] = [
         points: [
             'Working now: photos are grouped by trailer, with the fleet number or rego read as a best guess that a person checks',
             'Working now: saved photos join that trailer’s paperwork',
-            'Not built yet: our Kodak cameras have Wi-Fi, which could be the way to upload to the cloud drive automatically, almost as soon as a photo is taken',
+            'Not built yet: modern Kodak digital cameras have Wi-Fi capability that we can use to upload to the cloud drive automatically, almost as soon as a photo is taken',
             'Not built yet: text recognition placing each photo in the folder for its exact trailer',
         ],
         media: {
