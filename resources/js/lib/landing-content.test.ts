@@ -6,6 +6,8 @@ import {
     features,
     flags,
     glance,
+    moreFeatures,
+    moreGlance,
     next,
     officeFeatures,
     paperless,
@@ -17,7 +19,9 @@ const publicFile = (src: string) => join(process.cwd(), 'public', src);
 describe('overview content', () => {
     it('only points at clips and photos that exist', () => {
         const sources = [
-            ...[...features, ...officeFeatures].map((f) => f.media.src),
+            ...[...features, ...moreFeatures, ...officeFeatures].map(
+                (f) => f.media.src,
+            ),
             paperless.media.src,
             about.photo.src,
         ];
@@ -31,19 +35,29 @@ describe('overview content', () => {
     });
 
     it('gives each feature a unique id', () => {
-        const ids = [...features, ...officeFeatures].map((f) => f.id);
+        const ids = [...features, ...moreFeatures, ...officeFeatures].map(
+            (f) => f.id,
+        );
 
         expect(new Set(ids).size).toBe(ids.length);
     });
 
     it('links the at-a-glance list to sections on the page, in order', () => {
-        const sections = [
+        expect(glance.map((item) => item.id)).toEqual([
             ...features.map((f) => f.id),
             'flags',
-            ...officeFeatures.map((f) => f.id),
-        ];
+        ]);
+    });
 
-        expect(glance.map((item) => item.id)).toEqual(sections);
+    it('names everything behind the more features button, in order', () => {
+        const [admin, ...rest] = officeFeatures.map((f) => f.id);
+
+        expect(moreGlance.map((item) => item.id)).toEqual([
+            ...moreFeatures.map((f) => f.id),
+            admin,
+            'paperwork',
+            ...rest,
+        ]);
     });
 
     it('shows the old way and the new way for every comparison', () => {
@@ -62,6 +76,7 @@ describe('overview content', () => {
     it('states no timings it cannot back up', () => {
         const everything = JSON.stringify({
             features,
+            moreFeatures,
             officeFeatures,
             flags,
             thenNow,
