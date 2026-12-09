@@ -72,6 +72,24 @@ export type ThenNowRow = {
 
 export const thenNow: ThenNowRow[] = [
     {
+        id: 'must-travel',
+        title: 'Must travel',
+        then: [
+            'Gather the urgent freight from messages and paperwork',
+            'Copy it into a separate list by hand',
+            'Search for each consignment, one by one, to see if it is still on the floor',
+            'Mark the freight by hand',
+            'Pass the word on to the loader',
+            'Check back that it all left, then tick each one off',
+        ],
+        now: [
+            'Enter the must travel connotes: paste, type or scan',
+            'They appear under the must travel button for the loaders concerned',
+            'Loading the freight checks it off',
+        ],
+        result: 'A job of searching, marking and ticking off becomes almost fully automated.',
+    },
+    {
         id: 'photos',
         title: 'Trailer photos',
         then: [
@@ -92,7 +110,7 @@ export const thenNow: ThenNowRow[] = [
 export const paperless = {
     title: 'Close the manifest and the paperwork is ready',
     subtitle:
-        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off. No walk from the hut to the office.',
+        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off. The aim is to hand it over electronically and almost instantly, with no walk from the hut to the office.',
     items: [
         {
             label: 'Load restraint checklist',
@@ -114,6 +132,10 @@ export const paperless = {
     send: {
         label: 'Send to office',
         text: 'One tap. The office is told, and everything is in one printable pack.',
+    },
+    greener: {
+        label: 'Looking to a greener future',
+        text: 'Recycling paper helps, but not printing it at all is better. Screens have a footprint too, so the idea is to use the tablets already on the floor and print only when needed.',
     },
     media: {
         src: '/landing/paperwork.mp4',
@@ -161,7 +183,7 @@ export const flags: { look: FlagLook; title: string; text: string }[] = [
 export const flagsIntro = {
     title: 'Flags that say what moves and what can sit',
     subtitle:
-        'Customers and orders can be flagged up or down, live and on demand, to help keep the promises made to them. Holding bays were considered and decided against: they take time and space and mean handling freight twice.',
+        'The aim is for freight to leave in a clear order of priority: must travel, then priority customers, then urgent down to standard. That means timely shipping and a floor that runs well. A more precise and intuitive flagging system is the best answer so far, because holding freight takes too much time, space and double handling.',
     control: [
         {
             label: 'A customer',
@@ -197,7 +219,7 @@ export const features: Feature[] = [
         id: 'speed',
         title: 'One clear screen for loaders',
         benefit:
-            'Everything a loader needs sits on one screen: scan in the middle, the common jobs one tap away down the side.',
+            'The aim is trailer load photos uploaded super quickly and viewable as soon as possible. Today you drop in a whole camera card, check the trailers the app suggests, and save.',
         points: [
             'Sender, receiver and suburb flash up on each scan, then get out of the way',
             'Wrong bay pallet? Put it back or move it, and it is recorded either way',
@@ -214,7 +236,7 @@ export const features: Feature[] = [
         id: 'countdown',
         title: 'Everyone knows when the trailer has to go',
         benefit:
-            'The departure time and a live countdown sit at the top of the trailer screen, so nobody has to ask how long is left.',
+            'Trailers leaving on time matters. The departure time and a live countdown sit at the top of the trailer screen, so everyone can see at a glance how long is left.',
         points: [
             'Turns amber inside two hours and red inside thirty minutes',
             'Scalers, supervisors and admins are warned when a trailer is close to leaving and not finished',
@@ -229,9 +251,10 @@ export const features: Feature[] = [
         id: 'dg',
         title: 'Every dangerous goods pallet accounted for',
         benefit:
-            'Every dangerous goods pallet is accounted for on an interactive DG map, so clashes are caught while loading, not after the trailer has gone.',
+            'The aim is to account for every dangerous goods pallet on an interactive DG map, and to make it effortless to stop goods that cannot travel together being combined.',
         points: [
             'Tap the row, side and deck: done',
+            'The app warns when freight breaks one of its segregation rules, while there is still time to fix it',
             'Label a trailer unit as food, and placing toxic or corrosive freight on it stops with a warning',
             'Food on the same trailer as toxic or corrosive freight also alerts the scalers',
             'Over a tonne declared flags the trailer for placards, and the scaler is notified for compliance',
@@ -247,7 +270,7 @@ export const features: Feature[] = [
         id: 'consignments',
         title: 'Find any consignment in a tap',
         benefit:
-            'One tap shows every consignment on the trailer, what is loaded, and what is still waiting.',
+            'The main aim is fewer split consignments, with a quick and easy reference for what is on the trailer: what is loaded and what is still waiting.',
         points: [
             'Colour shows whether the rest is ready in the bay or missing from it',
             'Filter to splits, ready, not in bay or complete',
@@ -264,8 +287,9 @@ export const features: Feature[] = [
         id: 'checklist',
         title: 'Load checks done properly, without paper',
         benefit:
-            'The load restraint and dimension checks are done on the tablet, with no form to find, write up or walk across the yard.',
+            'A pre-departure trailer check with as little friction as possible. No paper sheet or pen to find, so a thorough check takes hardly any effort.',
         points: [
+            'Always one tap away, and easy to change and sign again',
             'Everything starts as OK: tap only what is not',
             'Items that rarely apply start as not applicable',
             'Signed on screen, and anything flagged goes to the scaler',
@@ -281,7 +305,7 @@ export const features: Feature[] = [
         id: 'dg-print',
         title: 'A DG map you can print and trust',
         benefit:
-            'The map made while loading prints as it is, so the sheet matches the trailer.',
+            'The aim is a complete and accurate record of the dangerous goods on each trailer, available on screen and printed only if needed.',
         points: [
             'Each trailer unit drawn row by row, with class diamonds and UN numbers',
             'Top deck and food are marked',
@@ -297,7 +321,7 @@ export const features: Feature[] = [
         id: 'yard',
         title: 'Know where every bay is (being built)',
         benefit:
-            'Still under construction. The main goal is clarity: anyone, including a new starter, can see where every bay and location is throughout the warehouse, so freight ends up in the right place.',
+            'Still under construction. The goal is to help end misplaced freight with a definitive, customisable, live map of the floor and its bay areas.',
         points: [
             'Working today as an early version: drag an area, or tap it and tap where it goes',
             'Saves as you go, with undo',
@@ -408,7 +432,7 @@ export const officeFeatures: Feature[] = [
         points: [
             'Working now: photos are grouped by trailer, with the fleet number or rego read as a best guess that a person checks',
             'Working now: saved photos join that trailer’s paperwork',
-            'Not built yet: the camera has its own Wi-Fi, so with the right permissions photos could upload with nothing plugged in',
+            'Not built yet: modern Kodak digital cameras have Wi-Fi capability that we can use to upload to the cloud drive automatically, almost as soon as a photo is taken',
             'Not built yet: text recognition placing each photo in the folder for its exact trailer',
         ],
         media: {
@@ -425,7 +449,7 @@ export const next = {
     items: [
         {
             title: 'Trailer photos that upload and file themselves',
-            needs: 'From the camera’s own Wi-Fi into each trailer’s folder. Needs permission for the camera and the company drive.',
+            needs: 'Over the camera’s Wi-Fi into each trailer’s folder on the cloud drive. Needs testing with the camera, and permission to use it and the drive.',
         },
         {
             title: 'The yard map drawn to the real warehouse',
