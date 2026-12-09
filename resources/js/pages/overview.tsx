@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { ArrowDown, Check, LogIn, Send } from 'lucide-react';
+import { ArrowDown, Check, Leaf, LogIn, Send } from 'lucide-react';
 import FeatureMedia from '@/components/landing/feature-media';
 import FlagLegend from '@/components/landing/flag-legend';
 import Reveal from '@/components/landing/reveal';
@@ -288,6 +288,17 @@ export default function Overview() {
                                     </span>
                                 </span>
                             </p>
+                            <p className="mt-4 flex gap-3 rounded-2xl border p-4">
+                                <Leaf className="mt-1 size-5 shrink-0 text-primary" />
+                                <span>
+                                    <span className="block font-semibold">
+                                        {paperless.greener.label}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {paperless.greener.text}
+                                    </span>
+                                </span>
+                            </p>
                         </Reveal>
                         <Reveal className="lg:col-span-7">
                             <FeatureMedia media={paperless.media} />
@@ -302,8 +313,8 @@ export default function Overview() {
                     className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20"
                 >
                     <Heading
-                        title="Trailer photos, before and now"
-                        subtitle="One job, as the steps a person used to do and the steps they do now."
+                        title="Before and now"
+                        subtitle="Real jobs, as the steps a person used to do and the steps they do now."
                     />
                     <ThenNow rows={thenNow} />
                 </section>
