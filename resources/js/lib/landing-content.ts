@@ -460,7 +460,7 @@ export const about = {
     name: 'Jason',
     role: 'Freight loader, scaler and aspiring software developer',
     story: [
-        'I have spent more than five years in freight, and in my own time I have been learning to build software.',
+        'I have spent more than five years in the logistics industry, and in my own time I have been learning web and software development.',
         'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more accurate? The ideas kept coming, so I started building them.',
         'freightOps is the result: practical tools shaped by the work itself, with the main ones linked just below. I want to help the company move forward.',
     ],
