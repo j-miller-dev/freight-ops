@@ -1,5 +1,7 @@
 import { Head } from '@inertiajs/react';
-import { ArrowDown, Check, Leaf, LogIn, Send } from 'lucide-react';
+import { ArrowDown, Check, ChevronDown, Leaf, LogIn, Send } from 'lucide-react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 import FeatureMedia from '@/components/landing/feature-media';
 import FlagLegend from '@/components/landing/flag-legend';
 import Reveal from '@/components/landing/reveal';
@@ -15,6 +17,8 @@ import {
     goal,
     hero,
     meta,
+    moreFeatures,
+    moreGlance,
     next,
     officeFeatures,
     paperless,
@@ -84,8 +88,47 @@ const SECTIONS = [
     { id: 'next', label: 'What is next' },
 ];
 
+const isHidden = (id: string) => moreGlance.some((item) => item.id === id);
+
+function subscribeToHash(onChange: () => void) {
+    window.addEventListener('hashchange', onChange);
+
+    return () => window.removeEventListener('hashchange', onChange);
+}
+
+// The extra features stay closed until asked for. A link to one of them,
+// followed or shared, opens them so it never leads nowhere.
+function useMoreFeatures() {
+    const hash = useSyncExternalStore(
+        subscribeToHash,
+        () => window.location.hash.slice(1),
+        () => '',
+    );
+    // null until the reader presses the button or a link that needs it.
+    const [choice, setChoice] = useState<boolean | null>(null);
+
+    useEffect(() => {
+        if (isHidden(hash)) {
+            document.getElementById(hash)?.scrollIntoView();
+        }
+    }, [hash]);
+
+    return {
+        showMore: choice ?? isHidden(hash),
+        setShowMore: setChoice,
+        // Render the section now, so the link's own jump can find it.
+        openFor: (id: string) => {
+            if (isHidden(id)) {
+                flushSync(() => setChoice(true));
+            }
+        },
+    };
+}
+
 // A public, scroll-down page you can send as a link: what changed, shown.
 export default function Overview() {
+    const { showMore, setShowMore, openFor } = useMoreFeatures();
+
     return (
         <>
             <Head title={meta.title} />
@@ -107,6 +150,7 @@ export default function Overview() {
                                 <a
                                     key={section.id}
                                     href={`#${section.id}`}
+                                    onClick={() => openFor(section.id)}
                                     className="hover:text-foreground"
                                 >
                                     {section.label}
@@ -221,7 +265,7 @@ export default function Overview() {
                     aria-label="Main features"
                     className="border-y bg-muted/40"
                 >
-                    <ol className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+                    <ol className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-8 sm:grid-cols-3 lg:grid-cols-6">
                         {glance.map((item, index) => (
                             <li key={item.id}>
                                 <a
@@ -283,62 +327,94 @@ export default function Overview() {
                     </div>
                 </section>
 
-                <FeatureRows items={officeFeatures.slice(0, 1)} />
-
-                <section className="border-y bg-muted/40">
-                    <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 lg:grid-cols-12 lg:gap-14">
-                        <Reveal className="lg:col-span-5">
-                            <h2 className="text-3xl font-bold tracking-tight">
-                                {paperless.title}
-                            </h2>
-                            <p className="mt-3 text-lg text-muted-foreground">
-                                {paperless.subtitle}
-                            </p>
-                            <ul className="mt-6 space-y-4">
-                                {paperless.items.map((item) => (
-                                    <li key={item.label} className="flex gap-3">
-                                        <Check className="mt-1 size-5 shrink-0 text-primary" />
-                                        <span>
-                                            <span className="block font-semibold">
-                                                {item.label}
-                                            </span>
-                                            <span className="text-muted-foreground">
-                                                {item.text}
-                                            </span>
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                            <p className="mt-6 flex gap-3 rounded-2xl bg-primary/10 p-4">
-                                <Send className="mt-1 size-5 shrink-0 text-primary" />
-                                <span>
-                                    <span className="block font-semibold">
-                                        {paperless.send.label}
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                        {paperless.send.text}
-                                    </span>
-                                </span>
-                            </p>
-                            <p className="mt-4 flex gap-3 rounded-2xl border p-4">
-                                <Leaf className="mt-1 size-5 shrink-0 text-primary" />
-                                <span>
-                                    <span className="block font-semibold">
-                                        {paperless.greener.label}
-                                    </span>
-                                    <span className="text-muted-foreground">
-                                        {paperless.greener.text}
-                                    </span>
-                                </span>
-                            </p>
-                        </Reveal>
-                        <Reveal className="lg:col-span-7">
-                            <FeatureMedia media={paperless.media} />
-                        </Reveal>
-                    </div>
+                <section className="mx-auto max-w-3xl px-4 pb-16 text-center">
+                    <Button
+                        size="lg"
+                        variant="outline"
+                        aria-expanded={showMore}
+                        aria-controls="more-features"
+                        onClick={() => setShowMore(!showMore)}
+                    >
+                        {showMore
+                            ? 'Show fewer features'
+                            : `Show ${moreGlance.length} more features`}
+                        <ChevronDown className={cn(showMore && 'rotate-180')} />
+                    </Button>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                        {moreGlance.map((item) => item.label).join(' · ')}
+                    </p>
                 </section>
 
-                <FeatureRows items={officeFeatures.slice(1)} />
+                <div id="more-features">
+                    {showMore && (
+                        <>
+                            <FeatureRows items={moreFeatures} />
+
+                            <FeatureRows items={officeFeatures.slice(0, 1)} />
+
+                            <section
+                                id="paperwork"
+                                className="scroll-mt-16 border-y bg-muted/40"
+                            >
+                                <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 lg:grid-cols-12 lg:gap-14">
+                                    <Reveal className="lg:col-span-5">
+                                        <h2 className="text-3xl font-bold tracking-tight">
+                                            {paperless.title}
+                                        </h2>
+                                        <p className="mt-3 text-lg text-muted-foreground">
+                                            {paperless.subtitle}
+                                        </p>
+                                        <ul className="mt-6 space-y-4">
+                                            {paperless.items.map((item) => (
+                                                <li
+                                                    key={item.label}
+                                                    className="flex gap-3"
+                                                >
+                                                    <Check className="mt-1 size-5 shrink-0 text-primary" />
+                                                    <span>
+                                                        <span className="block font-semibold">
+                                                            {item.label}
+                                                        </span>
+                                                        <span className="text-muted-foreground">
+                                                            {item.text}
+                                                        </span>
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <p className="mt-6 flex gap-3 rounded-2xl bg-primary/10 p-4">
+                                            <Send className="mt-1 size-5 shrink-0 text-primary" />
+                                            <span>
+                                                <span className="block font-semibold">
+                                                    {paperless.send.label}
+                                                </span>
+                                                <span className="text-muted-foreground">
+                                                    {paperless.send.text}
+                                                </span>
+                                            </span>
+                                        </p>
+                                        <p className="mt-4 flex gap-3 rounded-2xl border p-4">
+                                            <Leaf className="mt-1 size-5 shrink-0 text-primary" />
+                                            <span>
+                                                <span className="block font-semibold">
+                                                    {paperless.greener.label}
+                                                </span>
+                                                <span className="text-muted-foreground">
+                                                    {paperless.greener.text}
+                                                </span>
+                                            </span>
+                                        </p>
+                                    </Reveal>
+                                    <Reveal className="lg:col-span-7">
+                                        <FeatureMedia media={paperless.media} />
+                                    </Reveal>
+                                </div>
+                            </section>
+
+                            <FeatureRows items={officeFeatures.slice(1)} />
+                        </>
+                    )}
+                </div>
 
                 <section
                     id="then-now"

@@ -48,17 +48,22 @@ export const goal = {
 export const glance: { id: string; label: string }[] = [
     { id: 'speed', label: 'Faster loader screen' },
     { id: 'countdown', label: 'Departure countdown' },
-    { id: 'dg', label: 'Dangerous goods map' },
     { id: 'consignments', label: 'Consignment tracker' },
+    { id: 'dg', label: 'Dangerous goods map' },
+    { id: 'must-travel', label: 'Must travel' },
+    { id: 'flags', label: 'Freight flags' },
+];
+
+// Everything else, named beside the button that reveals it.
+export const moreGlance: { id: string; label: string }[] = [
     { id: 'checklist', label: 'Built-in checklist' },
     { id: 'dg-print', label: 'Printed DG map' },
     { id: 'yard', label: 'Yard map (in progress)' },
     { id: 'damage', label: 'Damage and faults' },
     { id: 'qr', label: 'QR reporting' },
     { id: 'alerts', label: 'Messages and alerts' },
-    { id: 'must-travel', label: 'Must travel' },
-    { id: 'flags', label: 'Freight flags' },
     { id: 'admin', label: 'Admin dashboard' },
+    { id: 'paperwork', label: 'Paperwork' },
     { id: 'photos', label: 'Trailer photos' },
 ];
 
@@ -248,6 +253,23 @@ export const features: Feature[] = [
         },
     },
     {
+        id: 'consignments',
+        title: 'Find any consignment in a tap',
+        benefit:
+            'The main aim is fewer split consignments, with a quick and easy reference for what is on the trailer: what is loaded and what is still waiting.',
+        points: [
+            'Colour shows whether the rest is ready in the bay or missing from it',
+            'Filter to splits, ready, not in bay or complete',
+            'Open one to see each piece and where it was last scanned',
+            'Finishing a trailer lists anything part loaded, and asks if you are sure',
+        ],
+        media: {
+            src: '/landing/consignments.mp4',
+            alt: 'Opening the consignment list and checking one',
+            shotList: 'Open Consignments, filter, open one.',
+        },
+    },
+    {
         id: 'dg',
         title: 'Every dangerous goods pallet accounted for',
         benefit:
@@ -268,22 +290,28 @@ export const features: Feature[] = [
         },
     },
     {
-        id: 'consignments',
-        title: 'Find any consignment in a tap',
+        id: 'must-travel',
+        title: 'Must travel: stay on top of it, live',
         benefit:
-            'The main aim is fewer split consignments, with a quick and easy reference for what is on the trailer: what is loaded and what is still waiting.',
+            'The system for must travel freight: one live, real-time list that keeps the office, scalers, loaders and supervisors on top of it until it is loaded.',
         points: [
-            'Colour shows whether the rest is ready in the bay or missing from it',
-            'Filter to splits, ready, not in bay or complete',
-            'Open one to see each piece and where it was last scanned',
-            'Finishing a trailer lists anything part loaded, and asks if you are sure',
+            'Office, scalers and supervisors add connotes by pasting, typing or scanning',
+            'Loaders are notified as must travel freight comes up in their bay, warned again on the scan, and see it first in Next up',
+            'Scalers see their own area first',
+            'Anyone looking can say so, leave a note and see the last scan',
+            'Not loaded two hours before the last trailer? The supervisor is told',
+            'Loaded freight drops off the list',
         ],
         media: {
-            src: '/landing/consignments.mp4',
-            alt: 'Opening the consignment list and checking one',
-            shotList: 'Open Consignments, filter, open one.',
+            src: '/landing/must-travel.mp4',
+            alt: 'Pasting connote numbers, then the list appearing on a trailer',
+            shotList: 'Paste connotes, then open the list on a trailer.',
         },
     },
+];
+
+// Behind the "more features" button, so the page does not overwhelm.
+export const moreFeatures: Feature[] = [
     {
         id: 'checklist',
         title: 'Load checks done properly, without paper',
@@ -383,25 +411,6 @@ export const features: Feature[] = [
             src: '/landing/alerts.mp4',
             alt: 'Opening the notifications list on the admin side',
             shotList: 'Open the bell.',
-        },
-    },
-    {
-        id: 'must-travel',
-        title: 'Must travel: stay on top of it, live',
-        benefit:
-            'The system for must travel freight: one live, real-time list that keeps the office, scalers, loaders and supervisors on top of it until it is loaded.',
-        points: [
-            'Office, scalers and supervisors add connotes by pasting, typing or scanning',
-            'Loaders are notified as must travel freight comes up in their bay, warned again on the scan, and see it first in Next up',
-            'Scalers see their own area first',
-            'Anyone looking can say so, leave a note and see the last scan',
-            'Not loaded two hours before the last trailer? The supervisor is told',
-            'Loaded freight drops off the list',
-        ],
-        media: {
-            src: '/landing/must-travel.mp4',
-            alt: 'Pasting connote numbers, then the list appearing on a trailer',
-            shotList: 'Paste connotes, then open the list on a trailer.',
         },
     },
 ];
