@@ -219,7 +219,7 @@ export const features: Feature[] = [
         id: 'speed',
         title: 'One clear screen for loaders',
         benefit:
-            'The aim is trailer load photos uploaded super quickly and viewable as soon as possible. Today you drop in a whole camera card, check the trailers the app suggests, and save.',
+            'The aim is to keep a loader’s eyes on the freight: one screen, quick messages and as few taps as possible.',
         points: [
             'Sender, receiver and suburb flash up on each scan, then get out of the way',
             'Wrong bay pallet? Put it back or move it, and it is recorded either way',
@@ -259,6 +259,7 @@ export const features: Feature[] = [
             'Food on the same trailer as toxic or corrosive freight also alerts the scalers',
             'Over a tonne declared flags the trailer for placards, and the scaler is notified for compliance',
             'Anything not placed yet is listed, not forgotten',
+            'Still to be validated: the segregation rules need checking against the official dangerous goods code',
         ],
         media: {
             src: '/landing/dg.mp4',
@@ -303,7 +304,7 @@ export const features: Feature[] = [
     },
     {
         id: 'dg-print',
-        title: 'A DG map you can print and trust',
+        title: 'A clear DG map, ready to print',
         benefit:
             'The aim is a complete and accurate record of the dangerous goods on each trailer, available on screen and printed only if needed.',
         points: [
@@ -428,7 +429,7 @@ export const officeFeatures: Feature[] = [
         id: 'photos',
         title: 'Trailer photos, heading for hands-free',
         benefit:
-            'Today you drop in a whole camera card, check the trailers the app suggests, and save. The next step is photos that upload and file themselves.',
+            'The aim is trailer load photos uploaded super quickly and viewable as soon as possible. Today you drop in a whole camera card, check the trailers the app suggests, and save. The next step is photos that upload and file themselves.',
         points: [
             'Working now: photos are grouped by trailer, with the fleet number or rego read as a best guess that a person checks',
             'Working now: saved photos join that trailer’s paperwork',
@@ -478,7 +479,7 @@ export const about = {
     story: [
         'I have spent more than five years in freight, and in my own time I have been learning to build software.',
         'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more accurate? The ideas kept coming, so I started building them.',
-        'freightOps is the result: practical tools shaped by the work itself, with the main ones linked just below. I want to help the company move forward, and show that nothing can stop us.',
+        'freightOps is the result: practical tools shaped by the work itself, with the main ones linked just below. I want to help the company move forward.',
     ],
 };
 
