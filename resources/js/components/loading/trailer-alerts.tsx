@@ -2,7 +2,11 @@ import { Apple, TriangleAlert } from 'lucide-react';
 import DgDiamond from '@/components/loading/dg-diamond';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { ManifestSummary, SegregationIssue } from '@/types/loading';
+import type {
+    ManifestSummary,
+    SegregationIssue,
+    TrailerUnitState,
+} from '@/types/loading';
 
 function describe(issue: SegregationIssue, labelsShown: boolean): string {
     const pair = `${issue.a_label} and ${issue.b_label}`;
@@ -22,14 +26,17 @@ function describe(issue: SegregationIssue, labelsShown: boolean): string {
 export function ClashBanner({
     summary,
     labelsShown,
-    onShowLabels,
+    disabled,
+    onLabel,
 }: {
     summary: ManifestSummary;
-    // The A/B/C strip is an add-on; when it is off, the warning offers it.
+    // The A/B/C strip is an add-on; when it is off, the warning offers a way
+    // to label a part without switching the strip on.
     labelsShown: boolean;
-    onShowLabels: () => void;
+    disabled?: boolean;
+    onLabel: (unit: TrailerUnitState) => void;
 }) {
-    const { issues } = summary.segregation;
+    const { issues, units } = summary.segregation;
 
     if (issues.length === 0) {
         return null;
@@ -61,7 +68,26 @@ export function ClashBanner({
                         <Button
                             type="button"
                             className="ml-auto h-10 shrink-0 rounded-xl"
-                            onClick={onShowLabels}
+                            disabled={disabled}
+                            onClick={() => {
+                                // The first part involved that nobody has labelled yet.
+                                const involved = units.filter((unit) =>
+                                    issue.units.includes(unit.unit),
+                                );
+                                const next =
+                                    involved.find(
+                                        (unit) =>
+                                            !unit.categories.some(
+                                                (category) =>
+                                                    category.source !==
+                                                    'placed',
+                                            ),
+                                    ) ?? involved[0];
+
+                                if (next) {
+                                    onLabel(next);
+                                }
+                            }}
                         >
                             Label trailer
                         </Button>

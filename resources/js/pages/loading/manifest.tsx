@@ -644,7 +644,8 @@ export default function LoadingManifest({
                     <ClashBanner
                         summary={summary}
                         labelsShown={unitLabels}
-                        onShowLabels={() => setUnitLabels(true)}
+                        disabled={closed}
+                        onLabel={setLabelUnit}
                     />
 
                     {unitLabels && (
