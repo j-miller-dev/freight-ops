@@ -77,11 +77,11 @@ const heroClip = features.find((feature) => feature.id === 'dg')?.media;
 
 // Jump links shown in the header on wide screens.
 const SECTIONS = [
+    { id: 'about', label: 'About' },
     { id: 'speed', label: 'Features' },
     { id: 'flags', label: 'Freight flags' },
     { id: 'admin', label: 'The office' },
     { id: 'next', label: 'What is next' },
-    { id: 'about', label: 'About' },
 ];
 
 // A public, scroll-down page you can send as a link: what changed, shown.
@@ -164,7 +164,39 @@ export default function Overview() {
                     </Reveal>
                 </section>
 
-                <section className="mx-auto max-w-4xl px-4 pb-16 text-center">
+                <section
+                    id="about"
+                    className="scroll-mt-14 border-y bg-muted/40"
+                >
+                    <Reveal className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-4 py-14 sm:flex-row sm:items-start">
+                        <img
+                            src={about.photo.src}
+                            alt={about.photo.alt}
+                            width={480}
+                            height={480}
+                            loading="lazy"
+                            className="size-40 shrink-0 rounded-full border sm:size-52"
+                        />
+                        <div>
+                            <h2 className="text-3xl font-bold tracking-tight">
+                                {about.title}
+                            </h2>
+                            <p className="mt-2 font-semibold text-primary">
+                                {about.name}. {about.role}.
+                            </p>
+                            {about.story.map((paragraph) => (
+                                <p
+                                    key={paragraph}
+                                    className="mt-4 text-lg text-muted-foreground"
+                                >
+                                    {paragraph}
+                                </p>
+                            ))}
+                        </div>
+                    </Reveal>
+                </section>
+
+                <section className="mx-auto max-w-4xl px-4 py-16 text-center">
                     <Reveal>
                         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
                             {goal.title}
@@ -337,35 +369,6 @@ export default function Overview() {
                             </li>
                         ))}
                     </ul>
-                </section>
-
-                <section id="about" className="border-t bg-muted/40">
-                    <Reveal className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-4 py-20 sm:flex-row sm:items-start">
-                        <img
-                            src={about.photo.src}
-                            alt={about.photo.alt}
-                            width={480}
-                            height={480}
-                            loading="lazy"
-                            className="size-40 shrink-0 rounded-full border sm:size-52"
-                        />
-                        <div>
-                            <h2 className="text-3xl font-bold tracking-tight">
-                                {about.title}
-                            </h2>
-                            <p className="mt-2 font-semibold text-primary">
-                                {about.name}. {about.role}.
-                            </p>
-                            {about.story.map((paragraph) => (
-                                <p
-                                    key={paragraph}
-                                    className="mt-4 text-lg text-muted-foreground"
-                                >
-                                    {paragraph}
-                                </p>
-                            ))}
-                        </div>
-                    </Reveal>
                 </section>
 
                 <section className="bg-primary text-primary-foreground">
