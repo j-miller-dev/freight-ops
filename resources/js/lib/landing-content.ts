@@ -54,7 +54,7 @@ export const glance: { id: string; label: string }[] = [
     { id: 'flags', label: 'Freight flags' },
 ];
 
-// Everything else, named beside the button that reveals it.
+// Everything else, as the names to pick from in the showcase.
 export const moreGlance: { id: string; label: string }[] = [
     { id: 'checklist', label: 'Built-in checklist' },
     { id: 'dg-print', label: 'Printed DG map' },
@@ -111,43 +111,6 @@ export const thenNow: ThenNowRow[] = [
         result: 'Filing by hand, trailer by trailer, becomes one drop, one check and one save.',
     },
 ];
-
-export const paperless = {
-    title: 'Close the manifest and the paperwork is ready',
-    subtitle:
-        'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off. The aim is to hand it over electronically and almost instantly, with no walk from the hut to the office.',
-    items: [
-        {
-            label: 'Load restraint checklist',
-            text: 'Already signed by the loader on the tablet.',
-        },
-        {
-            label: 'Linehaul movement summary',
-            text: 'Built from the equipment counts, rego and times already recorded. No copying out by hand.',
-        },
-        {
-            label: 'Dangerous goods schedule',
-            text: 'Where each dangerous goods pallet sits and how much, ready to print.',
-        },
-        {
-            label: 'Trailer photos',
-            text: 'Added to the same pack, so the office has everything in one place.',
-        },
-    ],
-    send: {
-        label: 'Send to office',
-        text: 'One tap. The office is told, and everything is in one printable pack.',
-    },
-    greener: {
-        label: 'Looking to a greener future',
-        text: 'Recycling paper helps, but not printing it at all is better. Screens have a footprint too, so the idea is to use the tablets already on the floor and print only when needed.',
-    },
-    media: {
-        src: '/landing/paperwork.mp4',
-        alt: 'Checking a trailer’s paperwork and sending it to the office',
-        shotList: 'Send paperwork.',
-    } satisfies Media,
-};
 
 export type FlagLook =
     'must-travel' | 'dg' | 'food' | 'ibc' | 'held-back' | 'split';
@@ -310,7 +273,7 @@ export const features: Feature[] = [
     },
 ];
 
-// Behind the "more features" button, so the page does not overwhelm.
+// Shown one at a time in a single box, so the page does not overwhelm.
 export const moreFeatures: Feature[] = [
     {
         id: 'checklist',
@@ -413,10 +376,6 @@ export const moreFeatures: Feature[] = [
             shotList: 'Open the bell.',
         },
     },
-];
-
-// Shown after the flags: where it all comes together.
-export const officeFeatures: Feature[] = [
     {
         id: 'admin',
         title: 'The whole operation at a glance',
@@ -432,6 +391,25 @@ export const officeFeatures: Feature[] = [
             src: '/landing/admin.mp4',
             alt: 'The operations overview, a manifest, and a message to the loaders',
             shotList: 'Open a manifest and message loaders.',
+        },
+    },
+    {
+        id: 'paperwork',
+        title: 'Close the manifest and the paperwork is ready',
+        benefit:
+            'By the time a manifest closes, the required paperwork is mostly automated and prefilled from the work already recorded, ready to be handed off. The aim is to hand it over electronically and almost instantly, with no walk from the hut to the office.',
+        points: [
+            'Load restraint checklist: already signed by the loader on the tablet',
+            'Linehaul movement summary: built from the equipment counts, rego and times already recorded, with no copying out by hand',
+            'Dangerous goods schedule: where each dangerous goods pallet sits and how much, ready to print',
+            'Trailer photos: added to the same pack, so the office has everything in one place',
+            'Send to office: one tap, the office is told, and everything is in one printable pack',
+            'Looking to a greener future: recycling paper helps, but not printing it at all is better. Screens have a footprint too, so the idea is to use the tablets already on the floor and print only when needed',
+        ],
+        media: {
+            src: '/landing/paperwork.mp4',
+            alt: 'Checking a trailer’s paperwork and sending it to the office',
+            shotList: 'Send paperwork.',
         },
     },
     {

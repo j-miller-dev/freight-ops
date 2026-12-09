@@ -9,8 +9,6 @@ import {
     moreFeatures,
     moreGlance,
     next,
-    officeFeatures,
-    paperless,
     thenNow,
 } from './landing-content';
 
@@ -19,10 +17,7 @@ const publicFile = (src: string) => join(process.cwd(), 'public', src);
 describe('overview content', () => {
     it('only points at clips and photos that exist', () => {
         const sources = [
-            ...[...features, ...moreFeatures, ...officeFeatures].map(
-                (f) => f.media.src,
-            ),
-            paperless.media.src,
+            ...[...features, ...moreFeatures].map((f) => f.media.src),
             about.photo.src,
         ];
 
@@ -35,9 +30,7 @@ describe('overview content', () => {
     });
 
     it('gives each feature a unique id', () => {
-        const ids = [...features, ...moreFeatures, ...officeFeatures].map(
-            (f) => f.id,
-        );
+        const ids = [...features, ...moreFeatures].map((f) => f.id);
 
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -49,15 +42,10 @@ describe('overview content', () => {
         ]);
     });
 
-    it('names everything behind the more features button, in order', () => {
-        const [admin, ...rest] = officeFeatures.map((f) => f.id);
-
-        expect(moreGlance.map((item) => item.id)).toEqual([
-            ...moreFeatures.map((f) => f.id),
-            admin,
-            'paperwork',
-            ...rest,
-        ]);
+    it('has a name to pick for every secondary feature, in order', () => {
+        expect(moreGlance.map((item) => item.id)).toEqual(
+            moreFeatures.map((f) => f.id),
+        );
     });
 
     it('shows the old way and the new way for every comparison', () => {
@@ -77,10 +65,8 @@ describe('overview content', () => {
         const everything = JSON.stringify({
             features,
             moreFeatures,
-            officeFeatures,
             flags,
             thenNow,
-            paperless,
             next,
         });
 
