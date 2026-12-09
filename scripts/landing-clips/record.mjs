@@ -30,7 +30,7 @@ for (const [name, run] of Object.entries(clips)) {
         throw error;
     }
 
-    const gif = await finish(
+    const video = await finish(
         context,
         page,
         name,
@@ -38,7 +38,7 @@ for (const [name, run] of Object.entries(clips)) {
             ? { trimStart: (page.skipUntil - started) / 1000 }
             : undefined,
     );
-    console.log('made', gif);
+    console.log('made', video);
 }
 
 await browser.close();
