@@ -459,10 +459,6 @@ export const about = {
     title: 'Why I built this',
     name: 'Jason',
     role: 'Freight loader, scaler and aspiring software developer',
-    photo: {
-        src: '/landing/about.jpg',
-        alt: 'Jason wearing a navy FreightOps cap',
-    },
     story: [
         'I have spent more than five years in freight, and in my own time I have been learning to build software.',
         'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more accurate? The ideas kept coming, so I started building them.',

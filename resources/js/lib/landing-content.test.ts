@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-    about,
     features,
     flags,
     glance,
@@ -18,7 +17,6 @@ describe('overview content', () => {
     it('only points at clips and photos that exist', () => {
         const sources = [
             ...[...features, ...moreFeatures].map((f) => f.media.src),
-            about.photo.src,
         ];
 
         for (const src of sources) {
