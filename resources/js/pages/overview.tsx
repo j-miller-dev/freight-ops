@@ -1,8 +1,8 @@
 import { Head } from '@inertiajs/react';
-import { ArrowDown, Check, ChevronDown, Leaf, LogIn, Send } from 'lucide-react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { flushSync } from 'react-dom';
+import { ArrowDown, Check, LogIn } from 'lucide-react';
+import { useState, useSyncExternalStore } from 'react';
 import FeatureMedia from '@/components/landing/feature-media';
+import FeatureShowcase from '@/components/landing/feature-showcase';
 import FlagLegend from '@/components/landing/flag-legend';
 import Reveal from '@/components/landing/reveal';
 import ThenNow from '@/components/landing/then-now';
@@ -20,8 +20,6 @@ import {
     moreFeatures,
     moreGlance,
     next,
-    officeFeatures,
-    paperless,
     thenNow,
 } from '@/lib/landing-content';
 import type { Feature } from '@/lib/landing-content';
@@ -88,7 +86,7 @@ const SECTIONS = [
     { id: 'next', label: 'What is next' },
 ];
 
-const isHidden = (id: string) => moreGlance.some((item) => item.id === id);
+const inShowcase = (id: string) => moreGlance.some((item) => item.id === id);
 
 function subscribeToHash(onChange: () => void) {
     window.addEventListener('hashchange', onChange);
@@ -96,38 +94,26 @@ function subscribeToHash(onChange: () => void) {
     return () => window.removeEventListener('hashchange', onChange);
 }
 
-// The extra features stay closed until asked for. A link to one of them,
-// followed or shared, opens them so it never leads nowhere.
-function useMoreFeatures() {
+// Which secondary feature is showing. A shared link such as #photos starts
+// on that one: see the anchors at the top of the section.
+function useShowcase() {
     const hash = useSyncExternalStore(
         subscribeToHash,
         () => window.location.hash.slice(1),
         () => '',
     );
-    // null until the reader presses the button or a link that needs it.
-    const [choice, setChoice] = useState<boolean | null>(null);
-
-    useEffect(() => {
-        if (isHidden(hash)) {
-            document.getElementById(hash)?.scrollIntoView();
-        }
-    }, [hash]);
+    // null until the reader picks one.
+    const [picked, setPicked] = useState<string | null>(null);
 
     return {
-        showMore: choice ?? isHidden(hash),
-        setShowMore: setChoice,
-        // Render the section now, so the link's own jump can find it.
-        openFor: (id: string) => {
-            if (isHidden(id)) {
-                flushSync(() => setChoice(true));
-            }
-        },
+        selected: picked ?? (inShowcase(hash) ? hash : 'damage'),
+        select: setPicked,
     };
 }
 
 // A public, scroll-down page you can send as a link: what changed, shown.
 export default function Overview() {
-    const { showMore, setShowMore, openFor } = useMoreFeatures();
+    const { selected, select } = useShowcase();
 
     return (
         <>
@@ -150,7 +136,11 @@ export default function Overview() {
                                 <a
                                     key={section.id}
                                     href={`#${section.id}`}
-                                    onClick={() => openFor(section.id)}
+                                    onClick={() => {
+                                        if (inShowcase(section.id)) {
+                                            select(section.id);
+                                        }
+                                    }}
                                     className="hover:text-foreground"
                                 >
                                     {section.label}
@@ -327,94 +317,31 @@ export default function Overview() {
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-3xl px-4 pb-16 text-center">
-                    <Button
-                        size="lg"
-                        variant="outline"
-                        aria-expanded={showMore}
-                        aria-controls="more-features"
-                        onClick={() => setShowMore(!showMore)}
-                    >
-                        {showMore
-                            ? 'Show fewer features'
-                            : `Show ${moreGlance.length} more features`}
-                        <ChevronDown className={cn(showMore && 'rotate-180')} />
-                    </Button>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                        {moreGlance.map((item) => item.label).join(' · ')}
-                    </p>
+                <section
+                    id="more-features"
+                    className="scroll-mt-14 border-y bg-muted/40"
+                >
+                    {/* So links like #photos land on the box. */}
+                    {moreGlance.map((item) => (
+                        <span
+                            key={item.id}
+                            id={item.id}
+                            className="block scroll-mt-14"
+                        />
+                    ))}
+                    <div className="mx-auto max-w-6xl px-4 py-20">
+                        <Heading
+                            title="More features"
+                            subtitle="Pick one to see it in action."
+                        />
+                        <FeatureShowcase
+                            items={moreFeatures}
+                            names={moreGlance}
+                            selected={selected}
+                            onSelect={select}
+                        />
+                    </div>
                 </section>
-
-                <div id="more-features">
-                    {showMore && (
-                        <>
-                            <FeatureRows items={moreFeatures} />
-
-                            <FeatureRows items={officeFeatures.slice(0, 1)} />
-
-                            <section
-                                id="paperwork"
-                                className="scroll-mt-16 border-y bg-muted/40"
-                            >
-                                <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 lg:grid-cols-12 lg:gap-14">
-                                    <Reveal className="lg:col-span-5">
-                                        <h2 className="text-3xl font-bold tracking-tight">
-                                            {paperless.title}
-                                        </h2>
-                                        <p className="mt-3 text-lg text-muted-foreground">
-                                            {paperless.subtitle}
-                                        </p>
-                                        <ul className="mt-6 space-y-4">
-                                            {paperless.items.map((item) => (
-                                                <li
-                                                    key={item.label}
-                                                    className="flex gap-3"
-                                                >
-                                                    <Check className="mt-1 size-5 shrink-0 text-primary" />
-                                                    <span>
-                                                        <span className="block font-semibold">
-                                                            {item.label}
-                                                        </span>
-                                                        <span className="text-muted-foreground">
-                                                            {item.text}
-                                                        </span>
-                                                    </span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                        <p className="mt-6 flex gap-3 rounded-2xl bg-primary/10 p-4">
-                                            <Send className="mt-1 size-5 shrink-0 text-primary" />
-                                            <span>
-                                                <span className="block font-semibold">
-                                                    {paperless.send.label}
-                                                </span>
-                                                <span className="text-muted-foreground">
-                                                    {paperless.send.text}
-                                                </span>
-                                            </span>
-                                        </p>
-                                        <p className="mt-4 flex gap-3 rounded-2xl border p-4">
-                                            <Leaf className="mt-1 size-5 shrink-0 text-primary" />
-                                            <span>
-                                                <span className="block font-semibold">
-                                                    {paperless.greener.label}
-                                                </span>
-                                                <span className="text-muted-foreground">
-                                                    {paperless.greener.text}
-                                                </span>
-                                            </span>
-                                        </p>
-                                    </Reveal>
-                                    <Reveal className="lg:col-span-7">
-                                        <FeatureMedia media={paperless.media} />
-                                    </Reveal>
-                                </div>
-                            </section>
-
-                            <FeatureRows items={officeFeatures.slice(1)} />
-                        </>
-                    )}
-                </div>
 
                 <section
                     id="then-now"
