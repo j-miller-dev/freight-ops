@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import process from 'node:process';
 import { chromium } from '@playwright/test';
 
@@ -87,12 +87,12 @@ export async function tap(page, locator, { pause = 450 } = {}) {
     await sleep(pause);
 }
 
-/** Close the page, then turn its recording into a small looping GIF. */
+/** Close the page, then turn its recording into a small, sharp looping video. */
 export async function finish(
     context,
     page,
     name,
-    { trimStart = 0.6, width = 760, fps = 12 } = {},
+    { trimStart = 0.6, fps = 15 } = {},
 ) {
     await sleep(900);
     await page.close();
@@ -105,8 +105,8 @@ export async function finish(
 
     const raw = `${RAW}${file}`;
     mkdirSync(OUT, { recursive: true });
-    const gif = `${OUT}${name}.gif`;
-    const filters = `fps=${fps},scale=${width}:-1:flags=lanczos`;
+    const video = `${OUT}${name}.mp4`;
+    // Kept at the recorded size, so text stays readable on a big screen.
     execFileSync('ffmpeg', [
         '-y',
         '-loglevel',
@@ -116,15 +116,23 @@ export async function finish(
         '-i',
         raw,
         '-vf',
-        `${filters},split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
-        '-loop',
-        '0',
-        gif,
+        `fps=${fps}`,
+        '-c:v',
+        'libx264',
+        '-crf',
+        '24',
+        '-preset',
+        'slow',
+        '-pix_fmt',
+        'yuv420p',
+        '-movflags',
+        '+faststart',
+        '-an',
+        video,
     ]);
-    renameSync(raw, `${RAW}${name}.webm`);
-    rmSync(`${RAW}${name}.webm`);
+    rmSync(raw);
 
-    return gif;
+    return video;
 }
 
 /** Run a little PHP against the same database the clips are recorded on. */

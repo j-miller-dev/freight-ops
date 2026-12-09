@@ -446,15 +446,15 @@ export const next = {
 export const about = {
     title: 'Why I built this',
     name: 'Jason',
-    role: 'Freight loader and scaler by day, software developer in the making by night',
+    role: 'Freight loader and scaler by day, developer by night',
     photo: {
         src: '/landing/about.jpg',
         alt: 'Jason wearing a navy FreightOps cap',
     },
     story: [
-        'I have more than five years of experience in freight, and I have been learning to code. Combining those two worlds put me in a unique position.',
-        'I could see the pain points first hand, and the many things that could make freight logistics better. Ideas and features kept popping into my head: what would make this easier, faster or more sensible?',
-        'I want to truly help the company move forward and progress, with tools that feel intuitive, and show that nothing can stop us.',
+        'I have spent more than five years in freight, and in my own time I have been learning to build software.',
+        'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more sensible? The ideas kept coming, so I started building them.',
+        'freightOps is the result: practical tools shaped by the work itself. I want to help the company move forward, and show that nothing can stop us.',
     ],
 };
 
