@@ -202,15 +202,7 @@ export default function Overview() {
                     id="about"
                     className="scroll-mt-14 border-y bg-muted/40"
                 >
-                    <Reveal className="mx-auto flex max-w-4xl flex-col items-center gap-8 px-4 py-14 sm:flex-row sm:items-start">
-                        <img
-                            src={about.photo.src}
-                            alt={about.photo.alt}
-                            width={480}
-                            height={480}
-                            loading="lazy"
-                            className="size-40 shrink-0 rounded-full border sm:size-52"
-                        />
+                    <Reveal className="mx-auto max-w-3xl px-4 py-14">
                         <div>
                             <h2 className="text-3xl font-bold tracking-tight">
                                 {about.title}
