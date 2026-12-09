@@ -37,11 +37,16 @@ function Heading({ title, subtitle }: { title: string; subtitle?: string }) {
 // Words on one side, the clip on the other, swapping sides down the page.
 function FeatureRows({ items }: { items: Feature[] }) {
     return (
-        <section className="mx-auto max-w-6xl space-y-24 px-4 py-20">
+        <section className="mx-auto max-w-7xl space-y-24 px-4 py-20 lg:space-y-32">
             {items.map((feature, index) => (
                 <div key={feature.id} id={feature.id} className="scroll-mt-20">
-                    <Reveal className="grid items-center gap-8 lg:grid-cols-2 lg:gap-14">
-                        <div className={cn(index % 2 === 1 && 'lg:order-2')}>
+                    <Reveal className="grid items-center gap-8 lg:grid-cols-12 lg:gap-14">
+                        <div
+                            className={cn(
+                                'lg:col-span-5',
+                                index % 2 === 1 && 'lg:order-2',
+                            )}
+                        >
                             <h3 className="text-2xl font-bold tracking-tight sm:text-3xl">
                                 {feature.title}
                             </h3>
@@ -57,7 +62,9 @@ function FeatureRows({ items }: { items: Feature[] }) {
                                 ))}
                             </ul>
                         </div>
-                        <FeatureMedia media={feature.media} />
+                        <div className="lg:col-span-7">
+                            <FeatureMedia media={feature.media} />
+                        </div>
                     </Reveal>
                 </div>
             ))}
@@ -65,18 +72,47 @@ function FeatureRows({ items }: { items: Feature[] }) {
     );
 }
 
+// The most visual feature, shown beside the headline on wide screens.
+const heroClip = features.find((feature) => feature.id === 'dg')?.media;
+
+// Jump links shown in the header on wide screens.
+const SECTIONS = [
+    { id: 'speed', label: 'Features' },
+    { id: 'flags', label: 'Freight flags' },
+    { id: 'admin', label: 'The office' },
+    { id: 'next', label: 'What is next' },
+    { id: 'about', label: 'About' },
+];
+
 // A public, scroll-down page you can send as a link: what changed, shown.
 export default function Overview() {
     return (
         <>
             <Head title={meta.title} />
 
-            <div className="min-h-screen bg-background text-foreground">
+            <div
+                data-wide-page
+                className="min-h-screen bg-background text-foreground"
+            >
                 <header className="sticky top-0 z-10 border-b bg-background/80 backdrop-blur">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
+                    <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
                         <span className="text-lg font-bold tracking-tight">
                             {hero.eyebrow}
                         </span>
+                        <nav
+                            aria-label="Page sections"
+                            className="hidden gap-8 text-sm font-medium text-muted-foreground lg:flex"
+                        >
+                            {SECTIONS.map((section) => (
+                                <a
+                                    key={section.id}
+                                    href={`#${section.id}`}
+                                    className="hover:text-foreground"
+                                >
+                                    {section.label}
+                                </a>
+                            ))}
+                        </nav>
                         <Button asChild variant="outline" size="sm">
                             <a href="/login">
                                 <LogIn /> Try the demo
@@ -85,39 +121,46 @@ export default function Overview() {
                     </div>
                 </header>
 
-                <section className="mx-auto max-w-4xl px-4 py-10 text-center sm:py-20">
-                    <Reveal>
-                        <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl">
-                            {hero.title}
-                        </h1>
-                        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-                            {hero.subtitle}
-                        </p>
-                        <ul className="mt-8 grid grid-cols-2 gap-2 text-left lg:grid-cols-4">
-                            {hero.does.map((item) => (
-                                <li
-                                    key={item.label}
-                                    className="rounded-2xl border bg-card p-3"
-                                >
-                                    <span className="block font-bold text-primary">
-                                        {item.label}
-                                    </span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {item.text}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                        <div className="mt-8 flex flex-wrap justify-center gap-3">
-                            <Button asChild size="lg">
-                                <a href="#speed">
-                                    See the features <ArrowDown />
-                                </a>
-                            </Button>
-                            <Button asChild size="lg" variant="outline">
-                                <a href="/login">Try the live demo</a>
-                            </Button>
+                <section className="mx-auto max-w-4xl px-4 py-10 text-center sm:py-20 lg:max-w-7xl lg:text-left">
+                    <Reveal className="lg:grid lg:grid-cols-12 lg:items-center lg:gap-12">
+                        <div className="lg:col-span-5">
+                            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-6xl lg:text-5xl xl:text-6xl">
+                                {hero.title}
+                            </h1>
+                            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground lg:mx-0">
+                                {hero.subtitle}
+                            </p>
+                            <ul className="mt-8 grid grid-cols-2 gap-2 text-left">
+                                {hero.does.map((item) => (
+                                    <li
+                                        key={item.label}
+                                        className="rounded-2xl border bg-card p-3"
+                                    >
+                                        <span className="block font-bold text-primary">
+                                            {item.label}
+                                        </span>
+                                        <span className="text-sm text-muted-foreground">
+                                            {item.text}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
+                                <Button asChild size="lg">
+                                    <a href="#speed">
+                                        See the features <ArrowDown />
+                                    </a>
+                                </Button>
+                                <Button asChild size="lg" variant="outline">
+                                    <a href="/login">Try the live demo</a>
+                                </Button>
+                            </div>
                         </div>
+                        {heroClip && (
+                            <div className="hidden lg:col-span-7 lg:block">
+                                <FeatureMedia media={heroClip} />
+                            </div>
+                        )}
                     </Reveal>
                 </section>
 
@@ -146,7 +189,7 @@ export default function Overview() {
                     aria-label="Main features"
                     className="border-y bg-muted/40"
                 >
-                    <ol className="mx-auto grid max-w-6xl grid-cols-2 gap-2 px-4 py-8 sm:grid-cols-3 lg:grid-cols-4">
+                    <ol className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
                         {glance.map((item, index) => (
                             <li key={item.id}>
                                 <a
@@ -167,7 +210,7 @@ export default function Overview() {
 
                 <section
                     id="flags"
-                    className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20"
+                    className="mx-auto max-w-7xl scroll-mt-16 px-4 py-20"
                 >
                     <Heading
                         title={flagsIntro.title}
@@ -211,8 +254,8 @@ export default function Overview() {
                 <FeatureRows items={officeFeatures.slice(0, 1)} />
 
                 <section className="border-y bg-muted/40">
-                    <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 lg:grid-cols-2 lg:gap-14">
-                        <Reveal>
+                    <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-20 lg:grid-cols-12 lg:gap-14">
+                        <Reveal className="lg:col-span-5">
                             <h2 className="text-3xl font-bold tracking-tight">
                                 {paperless.title}
                             </h2>
@@ -246,7 +289,7 @@ export default function Overview() {
                                 </span>
                             </p>
                         </Reveal>
-                        <Reveal>
+                        <Reveal className="lg:col-span-7">
                             <FeatureMedia media={paperless.media} />
                         </Reveal>
                     </div>
@@ -265,11 +308,17 @@ export default function Overview() {
                     <ThenNow rows={thenNow} />
                 </section>
 
-                <section className="mx-auto max-w-4xl px-4 py-20">
+                <section
+                    id="next"
+                    className="mx-auto max-w-4xl scroll-mt-16 px-4 py-20 lg:max-w-6xl"
+                >
                     <Heading title={next.title} subtitle={next.subtitle} />
-                    <ul className="divide-y rounded-3xl border bg-card">
+                    <ul className="divide-y rounded-3xl border bg-card lg:grid lg:grid-cols-2 lg:gap-4 lg:divide-y-0 lg:border-0 lg:bg-transparent">
                         {next.items.map((item) => (
-                            <li key={item.title} className="px-5 py-4">
+                            <li
+                                key={item.title}
+                                className="px-5 py-4 lg:rounded-2xl lg:border lg:bg-card"
+                            >
                                 <p className="font-semibold">{item.title}</p>
                                 <p className="text-sm text-muted-foreground">
                                     {item.needs}
