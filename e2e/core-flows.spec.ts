@@ -25,7 +25,7 @@ async function signInAs(
     expect(response.ok()).toBe(true);
 
     await context.addInitScript(() => {
-        localStorage.setItem('freight.tourSeen.scaler', '1');
+        localStorage.setItem('freight.tourSeen.v2.scaler', '1');
     });
 
     return context;

@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { House, Siren, Truck, WifiOff } from 'lucide-react';
+import { CircleHelp, House, Siren, Truck, WifiOff } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -109,6 +109,15 @@ function KioskShell({ children }: { children: ReactNode }) {
                         </span>
                     )}
                     {alertRole && <NotificationBell />}
+                    <button
+                        type="button"
+                        onClick={() => setTourOpen(true)}
+                        aria-label="Take the tour"
+                        className="flex h-10 items-center gap-1.5 rounded-full border bg-card px-3 text-sm font-medium hover:bg-accent"
+                    >
+                        <CircleHelp className="size-4" />
+                        <span className="hidden sm:inline">Tour</span>
+                    </button>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <button

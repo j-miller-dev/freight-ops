@@ -1,4 +1,5 @@
-const PREFIX = 'freight.tourSeen.';
+// Bumped when the tour is rewritten, so everyone sees the new one once.
+const PREFIX = 'freight.tourSeen.v2.';
 
 // Whether this browser has already been shown the tour for this role. It is
 // a habit of the device/browser, not the account, so it lives here rather
