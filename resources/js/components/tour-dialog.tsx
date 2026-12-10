@@ -54,16 +54,29 @@ export default function TourDialog({ open, onOpenChange, role }: Props) {
                     </DialogDescription>
                 </DialogHeader>
 
-                <div className="flex items-center justify-center gap-1.5 py-2">
-                    {steps.map((_, i) => (
-                        <span
-                            key={i}
-                            className={cn(
-                                'h-1.5 w-6 rounded-full',
-                                i === index ? 'bg-primary' : 'bg-muted',
-                            )}
-                        />
-                    ))}
+                <div className="flex flex-col items-center gap-1.5 py-2">
+                    <div className="flex flex-wrap items-center justify-center gap-1">
+                        {steps.map((_, i) => (
+                            <button
+                                key={i}
+                                type="button"
+                                onClick={() => setIndex(i)}
+                                aria-label={`Go to step ${i + 1}`}
+                                aria-current={i === index}
+                                className="flex h-6 items-center px-0.5"
+                            >
+                                <span
+                                    className={cn(
+                                        'h-1.5 w-4 rounded-full',
+                                        i === index ? 'bg-primary' : 'bg-muted',
+                                    )}
+                                />
+                            </button>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                        {index + 1} of {steps.length}
+                    </p>
                 </div>
 
                 <DialogFooter className="items-center sm:justify-between">
