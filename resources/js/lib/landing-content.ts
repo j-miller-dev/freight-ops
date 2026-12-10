@@ -462,7 +462,7 @@ export const about = {
     story: [
         'I have spent more than five years in the logistics industry, and in my own time I have been learning web and software development.',
         'On the floor I kept running into the same pain points and asking the same question: how could this be easier, faster or more accurate? So I started building the answers.',
-        'freightOps is what came of it: practical tools shaped by the work itself, with the main ones linked just below. It runs on demo data and touches no company system. If something here does not match how the floor really works, tell me and I will change it.',
+        'And this is the result. Please take a look at the features below and try the live demo.',
     ],
 };
 
