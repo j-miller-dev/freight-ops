@@ -30,7 +30,7 @@ setup('sign in with a PIN', async ({ request, browser }) => {
     const page = await context.newPage();
     await page.goto('/dashboard');
     await page.evaluate(() =>
-        localStorage.setItem('freight.tourSeen.operator', '1'),
+        localStorage.setItem('freight.tourSeen.v2.operator', '1'),
     );
     await context.storageState({ path: 'e2e/.auth/state.json' });
     await context.close();
