@@ -51,7 +51,7 @@ export const decisions: { title: string; text: string }[] = [
     },
     {
         title: 'Reading a trailer photo happens in the browser',
-        text: 'Finding the trailer number in a photo uses text recognition on the device, so it adds no server load. It is a best guess, and a person always confirms it.',
+        text: 'Finding the trailer number in a photo uses text recognition on the device, so it adds no server load. It reads a fleet number painted on the trailer; ordinary number plates are not read reliably yet. It is a best guess, and a person always confirms it.',
     },
     {
         title: 'The demo is safe to poke at',
