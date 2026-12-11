@@ -510,7 +510,7 @@ load replenishment stock (floor's empty, trailer's otherwise ready) is never
 slowed down, but is told what they just loaded.
 
 **Note for the manager PDF - selling point:** the brief was non-express/
-replenishment freight (e.g. routine Bunnings stock) quietly getting loaded
+replenishment freight (e.g. routine retail stock) quietly getting loaded
 with or ahead of priority customers, because there was no system signal for
 "this one can wait." We first considered a physical approach - a dedicated
 holding lane or a segregated bay (e.g. "Sydney A for stock-only") - the same
@@ -621,7 +621,7 @@ A loader recognises freight by company faster than by connote number -
 "that's Ixom" (expect DG) or "that's Mission Foods" (food, keep clear of
 DG) is a quicker read than any label text. `sender_name` and
 `receiver_name` were already on the consignment (the receiver already
-carries its suburb, e.g. "Coles - Villawood") but never reached the scan
+carries its suburb, e.g. "Acme Hardware - Villawood") but never reached the scan
 screen. The scan result now shows them as a compact "sender → receiver"
 line under the connote, using data the app already had - no new fields.
 
@@ -919,7 +919,7 @@ applies one figure to everything.
 - Honest limit: the browser reader finds painted fleet numbers but not reliably standard registration plates. The trailer box is a type-to-pick list (any part of the number, destination or manifest), and the summary lists trailers that still have no photos.
 - Not built: filing photos into the company cloud drive.
 
-## Movement sheet follows the paper form (TGE0153) and seals
+## Movement sheet follows the paper form and seals
 
 - The sheet now has every part of the paper Linehaul Movement Summary: Part A
   details, Part B loads and outbound/inbound pallet and ancillary equipment

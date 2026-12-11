@@ -79,7 +79,7 @@ it('includes the sender and receiver so a loader can recognise the freight at a 
         'destination_depot_id' => $destination->getKey(),
         'item_count' => 1,
         'sender_name' => 'Ixom',
-        'receiver_name' => 'Coles - Villawood',
+        'receiver_name' => 'Acme Hardware - Villawood',
     ]);
     $pallet = HandlingUnit::factory()->for($consignment)->create(['current_status' => HandlingUnitStatus::Pending]);
 
@@ -88,7 +88,7 @@ it('includes the sender and receiver so a loader can recognise the freight at a 
         scanPayload($pallet),
     )->assertCreated()
         ->assertJsonPath('data.sender_name', 'Ixom')
-        ->assertJsonPath('data.receiver_name', 'Coles - Villawood');
+        ->assertJsonPath('data.receiver_name', 'Acme Hardware - Villawood');
 });
 
 it('reports sender and receiver as null when the consignment has none on file', function () {
