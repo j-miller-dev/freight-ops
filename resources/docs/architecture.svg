@@ -1,5 +1,5 @@
 <svg viewBox="0 0 900 1020" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
-  <title>TGE Warehouse PWA — System Architecture</title>
+  <title>freightOps — System Architecture</title>
 
   <defs>
     <linearGradient id="headerGrad" x1="0" y1="0" x2="1" y2="0">
@@ -33,7 +33,7 @@
 
   <!-- Title -->
   <rect x="20" y="16" width="860" height="56" rx="8" fill="url(#headerGrad)"/>
-  <text x="450" y="50" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">TGE Warehouse PWA — System Architecture</text>
+  <text x="450" y="50" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700">freightOps — System Architecture</text>
   <text x="880" y="50" text-anchor="end" fill="#64748b" font-size="12">Laravel 12 · Inertia · React · Workbox · Dexie</text>
 
   <!-- ═══════════ LAYER 1: FRONTEND (React + Inertia) ═══════════ -->

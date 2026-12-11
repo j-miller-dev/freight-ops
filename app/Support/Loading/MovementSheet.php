@@ -9,7 +9,7 @@ use App\Models\ManifestMovementSheet;
 use Carbon\CarbonInterface;
 
 /**
- * The paper "Linehaul Movement Summary" (TGE0153). Everything the app already
+ * The paper "Linehaul Movement Summary". Everything the app already
  * knows is filled in fresh each time; what a person types or changes is kept
  * apart, so the app's own figures keep flowing through until someone overrides
  * one. A key with no saved value shows the app's value.

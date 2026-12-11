@@ -151,7 +151,7 @@ pairs with a phone app, so it cannot send to a server itself. Instead:
 
 ## 6b. Movement sheet and seals
 
-The Linehaul Movement Summary mirrors the paper form (TGE0153): see "Movement sheet
+The Linehaul Movement Summary follows the paper form: see "Movement sheet
 follows the paper form" in `domain-decisions.md`. `MovementSheet` computes what the
 app knows; `manifest_movement_sheets.data` holds only what a person changed. Seals live
 in `manifest_seals`, handed out by `SealBatches` from `admin/seals`.

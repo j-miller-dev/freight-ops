@@ -1,5 +1,5 @@
 <svg viewBox="0 0 900 1100" xmlns="http://www.w3.org/2000/svg" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
-  <title>TGE Warehouse PWA — Scan Transaction Data Flow</title>
+  <title>freightOps — Scan Transaction Data Flow</title>
 
   <defs>
     <marker id="arrowDown" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">

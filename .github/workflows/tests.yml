@@ -18,7 +18,7 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ALLOW_EMPTY_PASSWORD: true
-          MYSQL_DATABASE: tge
+          MYSQL_DATABASE: freight_ops
         ports:
           - 3306:3306
         options: >-

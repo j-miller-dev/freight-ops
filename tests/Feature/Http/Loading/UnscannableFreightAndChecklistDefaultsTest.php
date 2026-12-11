@@ -17,7 +17,7 @@ it('tells the scalers when freight cannot be scanned, and where to put it', func
     $manifest = Manifest::factory()->create();
 
     $this->actingAs($loader)
-        ->postJson(route('loading.manifest.unscannable-freight', $manifest), ['reason' => 'label_damaged', 'description' => 'Wet pallet, Kirby'])
+        ->postJson(route('loading.manifest.unscannable-freight', $manifest), ['reason' => 'label_damaged', 'description' => 'Wet pallet, Acme'])
         ->assertCreated()
         ->assertJsonPath('data.instruction', 'Place it at the nearest hut and tell your supervisor.')
         ->assertJsonPath('data.notified', 1);
