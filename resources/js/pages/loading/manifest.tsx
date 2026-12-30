@@ -714,6 +714,30 @@ export default function LoadingManifest({
                 button the loader is about to tap. */}
             <div className="mt-4 space-y-2 empty:hidden">
                 <OutboxBanners outbox={outbox} noun="scan" />
+                {scanner.problems.length > 0 && (
+                    <div
+                        role="alert"
+                        className="space-y-1 rounded-xl bg-destructive px-4 py-3 text-white"
+                    >
+                        <p className="font-medium">
+                            These scans were not loaded. Check the pallets:
+                        </p>
+                        {scanner.problems.map((problem) => (
+                            <p key={problem} className="text-sm">
+                                {problem}
+                            </p>
+                        ))}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mt-1 text-foreground"
+                            onClick={scanner.dismissProblems}
+                        >
+                            Dismiss
+                        </Button>
+                    </div>
+                )}
             </div>
 
             <EquipmentDialog

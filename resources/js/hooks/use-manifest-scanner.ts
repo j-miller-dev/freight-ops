@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useOutbox } from '@/hooks/use-outbox';
 import type { FlushCallbacks } from '@/hooks/use-outbox';
+import { isWarningCode, refusedScanMessage } from '@/lib/scan-problems';
+import type { WarningCode } from '@/lib/scan-problems';
 
 export type Progress = {
     loaded_count: number;
@@ -27,13 +29,6 @@ export type ScanResult = {
     heldBackReason?: string | null;
 };
 
-export type WarningCode =
-    | 'destination_mismatch'
-    | 'consignment_split'
-    | 'handling_unit_already_assigned'
-    | 'segregation_clash'
-    | 'damaged_freight';
-
 type PendingScan = {
     barcode: string;
     clientEventId: string;
@@ -46,18 +41,6 @@ export type WarningPrompt = PendingScan & {
     message: string;
     details?: Record<string, unknown>;
 };
-
-const WARNING_CODES: readonly WarningCode[] = [
-    'destination_mismatch',
-    'consignment_split',
-    'handling_unit_already_assigned',
-    'segregation_clash',
-    'damaged_freight',
-];
-
-function isWarningCode(code: string): code is WarningCode {
-    return (WARNING_CODES as readonly string[]).includes(code);
-}
 
 type SyncedResponse = {
     data: {
@@ -96,6 +79,7 @@ export function useManifestScanner(manifestId: string) {
     const [error, setError] = useState('');
     const [result, setResult] = useState<ScanResult | null>(null);
     const [warning, setWarning] = useState<WarningPrompt | null>(null);
+    const [problems, setProblems] = useState<string[]>([]);
 
     // What to do when a scan's result arrives, whether from a tap or from the
     // queue sending it later (back online, or left from an earlier visit).
@@ -126,11 +110,32 @@ export function useManifestScanner(manifestId: string) {
             });
         },
         onWarning(entry, code, json) {
+            const { error: detail } = json as WarningResponse;
+
             if (!isWarningCode(code)) {
+                const problem = refusedScanMessage(
+                    entry.barcode,
+                    code,
+                    detail?.message,
+                );
+
+                if (problem) {
+                    setProblems((current) =>
+                        current.includes(problem)
+                            ? current
+                            : [...current, problem],
+                    );
+                }
+
+                setBarcode('');
+                setWarning((current) =>
+                    current?.clientEventId === entry.client_event_id
+                        ? null
+                        : current,
+                );
+
                 return;
             }
-
-            const { error: detail } = json as WarningResponse;
 
             setWarning({
                 barcode: entry.barcode,
@@ -249,6 +254,8 @@ export function useManifestScanner(manifestId: string) {
         error,
         result,
         warning,
+        problems,
+        dismissProblems: () => setProblems([]),
         scan,
         simulate,
         confirmWarning,
