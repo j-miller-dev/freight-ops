@@ -9,7 +9,9 @@ export type { FlushCallbacks, OutboxEntry };
 export interface OutboxState {
     isOnline: boolean;
     pendingCount: number;
-    hasFailed: boolean;
+    // Barcodes that ran out of retries.
+    failed: string[];
+    dismissFailed: () => Promise<void>;
     submit: (
         raw: Omit<
             OutboxEntry,
@@ -35,11 +37,9 @@ async function readCounts(
         .anyOf('pending', 'syncing')
         .filter(mine)
         .count();
-    const failed = await db.outbox
-        .where('status')
-        .equals('failed')
-        .filter(mine)
-        .count();
+    const failed = (
+        await db.outbox.where('status').equals('failed').filter(mine).toArray()
+    ).map((entry) => entry.barcode);
 
     return { pending, failed };
 }
@@ -59,7 +59,7 @@ export function useOutbox(
     const userId = usePage().props.auth.user.id;
     const [isOnline, setIsOnline] = useState(() => navigator.onLine);
     const [pendingCount, setPendingCount] = useState(0);
-    const [hasFailed, setHasFailed] = useState(false);
+    const [failed, setFailed] = useState<string[]>([]);
     const callbacksRef = useRef<FlushCallbacks | null>(background ?? null);
 
     // The latest handlers, so a late result reaches the screen as it is now.
@@ -80,7 +80,7 @@ export function useOutbox(
             matchRef.current,
         );
         setPendingCount(pending);
-        setHasFailed(failed > 0);
+        setFailed(failed);
     }, [userId, kind]);
 
     useEffect(() => {
@@ -93,7 +93,7 @@ export function useOutbox(
                 }
 
                 setPendingCount(pending);
-                setHasFailed(failed > 0);
+                setFailed(failed);
             },
         );
 
@@ -167,5 +167,19 @@ export function useOutbox(
         [refreshCounts, userId, kind],
     );
 
-    return { isOnline, pendingCount, hasFailed, submit };
+    const dismissFailed = useCallback(async () => {
+        await db.outbox
+            .where('status')
+            .equals('failed')
+            .filter(
+                (e) =>
+                    isOwnedBy(e, userId) &&
+                    kindOf(e) === kind &&
+                    matchRef.current(e),
+            )
+            .delete();
+        await refreshCounts();
+    }, [userId, kind, refreshCounts]);
+
+    return { isOnline, pendingCount, failed, dismissFailed, submit };
 }

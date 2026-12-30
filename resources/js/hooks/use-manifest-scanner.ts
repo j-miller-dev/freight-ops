@@ -1,6 +1,19 @@
-import { useRef, useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import { useOutbox } from '@/hooks/use-outbox';
-import type { FlushCallbacks } from '@/hooks/use-outbox';
+import type { FlushCallbacks, OutboxEntry } from '@/hooks/use-outbox';
+import {
+    clearProblems,
+    clearWarnings,
+    isWarningCode,
+    listProblems,
+    listWarnings,
+    refusedScanMessage,
+    saveProblem,
+    saveWarning,
+} from '@/lib/scan-problems';
+import type { WarningCode } from '@/lib/scan-problems';
+import { queueWarning, removeWarning } from '@/lib/warning-queue';
 
 export type Progress = {
     loaded_count: number;
@@ -27,13 +40,6 @@ export type ScanResult = {
     heldBackReason?: string | null;
 };
 
-export type WarningCode =
-    | 'destination_mismatch'
-    | 'consignment_split'
-    | 'handling_unit_already_assigned'
-    | 'segregation_clash'
-    | 'damaged_freight';
-
 type PendingScan = {
     barcode: string;
     clientEventId: string;
@@ -46,18 +52,6 @@ export type WarningPrompt = PendingScan & {
     message: string;
     details?: Record<string, unknown>;
 };
-
-const WARNING_CODES: readonly WarningCode[] = [
-    'destination_mismatch',
-    'consignment_split',
-    'handling_unit_already_assigned',
-    'segregation_clash',
-    'damaged_freight',
-];
-
-function isWarningCode(code: string): code is WarningCode {
-    return (WARNING_CODES as readonly string[]).includes(code);
-}
 
 type SyncedResponse = {
     data: {
@@ -87,6 +81,19 @@ type WarningResponse = {
     };
 };
 
+// The same dialog whether the answer has just arrived or was saved earlier.
+function toPrompt(entry: OutboxEntry): WarningPrompt {
+    return {
+        barcode: entry.barcode,
+        clientEventId: entry.client_event_id,
+        occurredAt: entry.occurred_at,
+        acknowledgedWarnings: entry.acknowledged_warnings,
+        code: entry.warning!.code as WarningCode,
+        message: entry.warning!.message,
+        details: entry.warning!.details,
+    };
+}
+
 export function useManifestScanner(manifestId: string) {
     const busyRef = useRef(false);
 
@@ -95,7 +102,24 @@ export function useManifestScanner(manifestId: string) {
     const [simulating, setSimulating] = useState(false);
     const [error, setError] = useState('');
     const [result, setResult] = useState<ScanResult | null>(null);
-    const [warning, setWarning] = useState<WarningPrompt | null>(null);
+    // Several queued scans can each need an answer; the first is on screen.
+    const [warnings, setWarnings] = useState<WarningPrompt[]>([]);
+    const warning = warnings[0] ?? null;
+    const [problems, setProblems] = useState<string[]>([]);
+    const userId = usePage().props.auth.user.id;
+
+    // What was still on screen before a reload. Anything that has arrived
+    // while this was being read is newer, so it wins.
+    useEffect(() => {
+        void listProblems(manifestId, userId).then((saved) =>
+            setProblems((current) => [...new Set([...saved, ...current])]),
+        );
+        void listWarnings(manifestId, userId).then((saved) =>
+            setWarnings((current) =>
+                current.reduce(queueWarning, saved.map(toPrompt)),
+            ),
+        );
+    }, [manifestId, userId]);
 
     // What to do when a scan's result arrives, whether from a tap or from the
     // queue sending it later (back online, or left from an earlier visit).
@@ -104,7 +128,8 @@ export function useManifestScanner(manifestId: string) {
             const { data } = json as SyncedResponse;
 
             setBarcode('');
-            setWarning(null);
+            void clearWarnings(manifestId, userId, entry.barcode);
+            setWarnings((queue) => removeWarning(queue, entry.barcode));
             setResult({
                 handlingUnitId: data.handling_unit_id,
                 barcode: entry.barcode,
@@ -126,21 +151,40 @@ export function useManifestScanner(manifestId: string) {
             });
         },
         onWarning(entry, code, json) {
+            const { error: detail } = json as WarningResponse;
+
             if (!isWarningCode(code)) {
+                const problem = refusedScanMessage(
+                    entry.barcode,
+                    code,
+                    detail?.message,
+                );
+
+                if (problem) {
+                    void saveProblem(entry.id!, problem);
+                    setProblems((current) =>
+                        current.includes(problem)
+                            ? current
+                            : [...current, problem],
+                    );
+                }
+
+                setBarcode('');
+                void clearWarnings(manifestId, userId, entry.barcode);
+                setWarnings((queue) => removeWarning(queue, entry.barcode));
+
                 return;
             }
 
-            const { error: detail } = json as WarningResponse;
-
-            setWarning({
-                barcode: entry.barcode,
-                clientEventId: entry.client_event_id,
-                occurredAt: entry.occurred_at,
-                acknowledgedWarnings: entry.acknowledged_warnings,
+            const asked = {
                 code,
                 message: detail.message ?? 'This scan needs confirmation.',
                 details: detail.details,
-            });
+            };
+            const prompt = toPrompt({ ...entry, warning: asked });
+
+            void saveWarning(entry.id!, asked);
+            setWarnings((queue) => queueWarning(queue, prompt));
         },
         onError(_entry, message) {
             setError(message);
@@ -249,10 +293,20 @@ export function useManifestScanner(manifestId: string) {
         error,
         result,
         warning,
+        problems,
+        dismissProblems: () => {
+            void clearProblems(manifestId, userId);
+            setProblems([]);
+        },
         scan,
         simulate,
         confirmWarning,
-        dismissWarning: () => setWarning(null),
+        dismissWarning: () => {
+            if (warning) {
+                void clearWarnings(manifestId, userId, warning.barcode);
+                setWarnings((queue) => removeWarning(queue, warning.barcode));
+            }
+        },
         clearResult: () => {
             setResult(null);
             setError('');
