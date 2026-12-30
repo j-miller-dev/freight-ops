@@ -56,6 +56,11 @@ export default function WarningDialog({
                     </DialogDescription>
                 </DialogHeader>
 
+                {/* With several queued, say which pallet this one is. */}
+                <p className="font-mono text-sm font-medium">
+                    {warning?.barcode}
+                </p>
+
                 {warning?.code === 'handling_unit_already_assigned' &&
                     details && (
                         <dl className="text-sm">

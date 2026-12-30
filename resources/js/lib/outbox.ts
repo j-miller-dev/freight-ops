@@ -2,7 +2,8 @@ import Dexie from 'dexie';
 import type { Table } from 'dexie';
 import { isAuthFailure, notifyAuthExpired, xsrfToken } from '@/lib/session';
 
-export type OutboxStatus = 'pending' | 'syncing' | 'synced' | 'failed';
+export type OutboxStatus =
+    'pending' | 'syncing' | 'synced' | 'failed' | 'refused';
 
 /** What an entry does when it is sent. Entries saved before kinds existed are scans. */
 export type OutboxKind = 'scan' | 'unload_confirm';
@@ -26,6 +27,8 @@ export interface OutboxEntry {
     status: OutboxStatus;
     retry_count: number;
     created_at: number;
+    // Why the server refused it, shown until the loader dismisses it.
+    problem?: string;
 }
 
 export interface FlushCallbacks {

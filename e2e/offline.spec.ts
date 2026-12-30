@@ -8,6 +8,8 @@ import {
     manifestItemsFor,
     openManifestId,
     restoreBay,
+    sendElsewhere,
+    setManifestStatus,
     twoOpenManifestIds,
 } from './db';
 
@@ -203,6 +205,72 @@ test.describe('loader scans', () => {
         await expect(page.getByText('waiting to sync')).toBeHidden();
         expect(manifestItemsFor(barcode)).toBe(1);
         expect(eventsFor(barcode, ['loaded'])).toBe(1);
+    });
+});
+
+test.describe('queued scans that come back with a problem', () => {
+    test('a scan refused because the trailer closed stays listed until dismissed', async ({
+        page,
+        context,
+    }) => {
+        const manifestId = openManifestId();
+        const { barcode } = cleanPallet();
+        const listed = page.getByText(`${barcode}: Manifest`);
+
+        await page.goto(`/loading/manifests/${manifestId}`);
+        await expect(page.getByPlaceholder('Barcode')).toBeVisible();
+
+        await context.setOffline(true);
+        await page.getByPlaceholder('Barcode').fill(barcode);
+        await page.getByRole('button', { name: 'Load', exact: true }).click();
+        await expect(page.getByText('1 scan waiting to sync.')).toBeVisible();
+
+        setManifestStatus(manifestId, 'closed');
+
+        try {
+            await context.setOffline(false);
+            await expect(listed).toBeVisible();
+            expect(manifestItemsFor(barcode)).toBe(0);
+
+            await page.reload();
+            await expect(listed).toBeVisible();
+
+            await page.getByRole('button', { name: 'Dismiss' }).click();
+            await page.reload();
+            await expect(page.getByRole('heading').first()).toBeVisible();
+            await expect(listed).toBeHidden();
+        } finally {
+            setManifestStatus(manifestId, 'open');
+        }
+    });
+
+    test('two warnings are answered one after the other', async ({ page }) => {
+        const manifestId = openManifestId();
+        const first = cleanPallet().barcode;
+        const second = cleanPallet(1).barcode;
+        sendElsewhere(first);
+        sendElsewhere(second);
+
+        await page.goto(`/loading/manifests/${manifestId}`);
+        await expect(page.getByPlaceholder('Barcode')).toBeVisible();
+
+        await leaveQueuedScan(page, manifestId, first);
+        await leaveQueuedScan(page, manifestId, second);
+        await page.reload();
+
+        const dialog = page.getByRole('dialog');
+        const confirm = dialog.getByRole('button', {
+            name: 'Acknowledge and load',
+        });
+
+        await expect(dialog.getByText(first)).toBeVisible();
+        await confirm.click();
+        await expect(dialog.getByText(second)).toBeVisible();
+        await confirm.click();
+        await expect(dialog).toBeHidden();
+
+        expect(manifestItemsFor(first)).toBe(1);
+        expect(manifestItemsFor(second)).toBe(1);
     });
 });
 

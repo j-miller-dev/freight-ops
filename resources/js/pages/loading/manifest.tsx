@@ -859,7 +859,8 @@ export default function LoadingManifest({
             />
 
             <WarningDialog
-                warning={scanner.warning}
+                // Held back while a declined pallet is being relocated.
+                warning={relocatePrompt ? null : scanner.warning}
                 busy={scanner.scanning}
                 onConfirm={scanner.confirmWarning}
                 onCancel={declineMismatch}

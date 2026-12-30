@@ -140,3 +140,25 @@ export function lastMove(barcode: string): {
         ];
     `);
 }
+
+/** What a scaler closing the trailer, or reopening it, does to its status. */
+export function setManifestStatus(id: string, status: 'open' | 'closed'): void {
+    php<boolean>(`
+        App\\Models\\Manifest::query()->findOrFail('${id}')
+            ->forceFill(['status' => '${status}'])->save();
+
+        return true;
+    `);
+}
+
+/** Books a pallet to a depot no trailer is going to, so scanning it warns. */
+export function sendElsewhere(barcode: string): void {
+    php<boolean>(`
+        $unit = App\\Models\\HandlingUnit::where('barcode', '${barcode}')->firstOrFail();
+        $unit->consignment->forceFill([
+            'destination_depot_id' => App\\Models\\Depot::factory()->create()->getKey(),
+        ])->save();
+
+        return true;
+    `);
+}

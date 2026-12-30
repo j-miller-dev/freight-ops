@@ -1,8 +1,16 @@
-import { useRef, useState } from 'react';
+import { usePage } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
 import { useOutbox } from '@/hooks/use-outbox';
 import type { FlushCallbacks } from '@/hooks/use-outbox';
-import { isWarningCode, refusedScanMessage } from '@/lib/scan-problems';
+import {
+    clearProblems,
+    isWarningCode,
+    listProblems,
+    refusedScanMessage,
+    saveProblem,
+} from '@/lib/scan-problems';
 import type { WarningCode } from '@/lib/scan-problems';
+import { queueWarning, removeWarning } from '@/lib/warning-queue';
 
 export type Progress = {
     loaded_count: number;
@@ -78,8 +86,16 @@ export function useManifestScanner(manifestId: string) {
     const [simulating, setSimulating] = useState(false);
     const [error, setError] = useState('');
     const [result, setResult] = useState<ScanResult | null>(null);
-    const [warning, setWarning] = useState<WarningPrompt | null>(null);
+    // Several queued scans can each need an answer; the first is on screen.
+    const [warnings, setWarnings] = useState<WarningPrompt[]>([]);
+    const warning = warnings[0] ?? null;
     const [problems, setProblems] = useState<string[]>([]);
+    const userId = usePage().props.auth.user.id;
+
+    // Refusals from before a reload that nobody has dismissed yet.
+    useEffect(() => {
+        void listProblems(manifestId, userId).then(setProblems);
+    }, [manifestId, userId]);
 
     // What to do when a scan's result arrives, whether from a tap or from the
     // queue sending it later (back online, or left from an earlier visit).
@@ -88,7 +104,7 @@ export function useManifestScanner(manifestId: string) {
             const { data } = json as SyncedResponse;
 
             setBarcode('');
-            setWarning(null);
+            setWarnings((queue) => removeWarning(queue, entry.barcode));
             setResult({
                 handlingUnitId: data.handling_unit_id,
                 barcode: entry.barcode,
@@ -120,6 +136,7 @@ export function useManifestScanner(manifestId: string) {
                 );
 
                 if (problem) {
+                    void saveProblem(entry.id!, problem);
                     setProblems((current) =>
                         current.includes(problem)
                             ? current
@@ -128,16 +145,12 @@ export function useManifestScanner(manifestId: string) {
                 }
 
                 setBarcode('');
-                setWarning((current) =>
-                    current?.clientEventId === entry.client_event_id
-                        ? null
-                        : current,
-                );
+                setWarnings((queue) => removeWarning(queue, entry.barcode));
 
                 return;
             }
 
-            setWarning({
+            const prompt: WarningPrompt = {
                 barcode: entry.barcode,
                 clientEventId: entry.client_event_id,
                 occurredAt: entry.occurred_at,
@@ -145,7 +158,9 @@ export function useManifestScanner(manifestId: string) {
                 code,
                 message: detail.message ?? 'This scan needs confirmation.',
                 details: detail.details,
-            });
+            };
+
+            setWarnings((queue) => queueWarning(queue, prompt));
         },
         onError(_entry, message) {
             setError(message);
@@ -255,11 +270,14 @@ export function useManifestScanner(manifestId: string) {
         result,
         warning,
         problems,
-        dismissProblems: () => setProblems([]),
+        dismissProblems: () => {
+            void clearProblems(manifestId, userId);
+            setProblems([]);
+        },
         scan,
         simulate,
         confirmWarning,
-        dismissWarning: () => setWarning(null),
+        dismissWarning: () => setWarnings((queue) => queue.slice(1)),
         clearResult: () => {
             setResult(null);
             setError('');
