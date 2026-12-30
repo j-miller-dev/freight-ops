@@ -226,13 +226,10 @@ mutation guard: every other mutating route in this app (loading, unload,
 admin lookup, notifications) is demo-safe by design — it only touches
 freight data, which the hourly refresh already treats as disposable.
 
-**Known gap**: Fortify's own two-factor-authentication and passkey
-enrollment endpoints are not separately guarded here, since their route
-names live in the package rather than this app's own route files and
-weren't confident enough to hardcode without a way to verify them in this
-sandbox. In practice this only matters if a visitor deliberately enrolls a
-second factor on a seeded account; the fix if it happens is clearing it
-directly in the database.
+Two-factor and passkey enrolment are blocked too (route names
+`two-factor.enable`, `two-factor.confirm`, `passkey.registration-options`
+and `passkey.store`), so a visitor cannot add a second factor to a shared
+login and lock everyone else out.
 
 ## Operations overview (v2)
 
