@@ -1,13 +1,16 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useOutbox } from '@/hooks/use-outbox';
-import type { FlushCallbacks } from '@/hooks/use-outbox';
+import type { FlushCallbacks, OutboxEntry } from '@/hooks/use-outbox';
 import {
     clearProblems,
+    clearWarnings,
     isWarningCode,
     listProblems,
+    listWarnings,
     refusedScanMessage,
     saveProblem,
+    saveWarning,
 } from '@/lib/scan-problems';
 import type { WarningCode } from '@/lib/scan-problems';
 import { queueWarning, removeWarning } from '@/lib/warning-queue';
@@ -78,6 +81,19 @@ type WarningResponse = {
     };
 };
 
+// The same dialog whether the answer has just arrived or was saved earlier.
+function toPrompt(entry: OutboxEntry): WarningPrompt {
+    return {
+        barcode: entry.barcode,
+        clientEventId: entry.client_event_id,
+        occurredAt: entry.occurred_at,
+        acknowledgedWarnings: entry.acknowledged_warnings,
+        code: entry.warning!.code as WarningCode,
+        message: entry.warning!.message,
+        details: entry.warning!.details,
+    };
+}
+
 export function useManifestScanner(manifestId: string) {
     const busyRef = useRef(false);
 
@@ -92,9 +108,17 @@ export function useManifestScanner(manifestId: string) {
     const [problems, setProblems] = useState<string[]>([]);
     const userId = usePage().props.auth.user.id;
 
-    // Refusals from before a reload that nobody has dismissed yet.
+    // What was still on screen before a reload. Anything that has arrived
+    // while this was being read is newer, so it wins.
     useEffect(() => {
-        void listProblems(manifestId, userId).then(setProblems);
+        void listProblems(manifestId, userId).then((saved) =>
+            setProblems((current) => [...new Set([...saved, ...current])]),
+        );
+        void listWarnings(manifestId, userId).then((saved) =>
+            setWarnings((current) =>
+                current.reduce(queueWarning, saved.map(toPrompt)),
+            ),
+        );
     }, [manifestId, userId]);
 
     // What to do when a scan's result arrives, whether from a tap or from the
@@ -104,6 +128,7 @@ export function useManifestScanner(manifestId: string) {
             const { data } = json as SyncedResponse;
 
             setBarcode('');
+            void clearWarnings(manifestId, userId, entry.barcode);
             setWarnings((queue) => removeWarning(queue, entry.barcode));
             setResult({
                 handlingUnitId: data.handling_unit_id,
@@ -145,21 +170,20 @@ export function useManifestScanner(manifestId: string) {
                 }
 
                 setBarcode('');
+                void clearWarnings(manifestId, userId, entry.barcode);
                 setWarnings((queue) => removeWarning(queue, entry.barcode));
 
                 return;
             }
 
-            const prompt: WarningPrompt = {
-                barcode: entry.barcode,
-                clientEventId: entry.client_event_id,
-                occurredAt: entry.occurred_at,
-                acknowledgedWarnings: entry.acknowledged_warnings,
+            const asked = {
                 code,
                 message: detail.message ?? 'This scan needs confirmation.',
                 details: detail.details,
             };
+            const prompt = toPrompt({ ...entry, warning: asked });
 
+            void saveWarning(entry.id!, asked);
             setWarnings((queue) => queueWarning(queue, prompt));
         },
         onError(_entry, message) {
@@ -277,7 +301,12 @@ export function useManifestScanner(manifestId: string) {
         scan,
         simulate,
         confirmWarning,
-        dismissWarning: () => setWarnings((queue) => queue.slice(1)),
+        dismissWarning: () => {
+            if (warning) {
+                void clearWarnings(manifestId, userId, warning.barcode);
+                setWarnings((queue) => removeWarning(queue, warning.barcode));
+            }
+        },
         clearResult: () => {
             setResult(null);
             setError('');

@@ -2,9 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/lib/outbox';
 import {
     clearProblems,
+    clearWarnings,
     listProblems,
+    listWarnings,
     refusedScanMessage,
     saveProblem,
+    saveWarning,
 } from '@/lib/scan-problems';
 
 describe('refusedScanMessage', () => {
@@ -62,5 +65,22 @@ describe('saved problems', () => {
         await clearProblems('one', 1);
 
         expect(await listProblems('one', 1)).toEqual([]);
+    });
+
+    const asked = { code: 'destination_mismatch', message: 'Wrong trailer.' };
+
+    it('keeps one unanswered warning per pallet', async () => {
+        await saveWarning(await add('one'), asked);
+        await saveWarning(await add('one'), asked);
+
+        expect(await listWarnings('one', 1)).toHaveLength(1);
+        expect(await listProblems('one', 1)).toEqual([]);
+    });
+
+    it('forgets a warning once it is answered', async () => {
+        await saveWarning(await add('one'), asked);
+        await clearWarnings('one', 1, 'BARCODE-001');
+
+        expect(await listWarnings('one', 1)).toEqual([]);
     });
 });

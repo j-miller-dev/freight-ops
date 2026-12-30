@@ -244,6 +244,49 @@ test.describe('queued scans that come back with a problem', () => {
         }
     });
 
+    test('an unknown barcode is named once and can be dismissed', async ({
+        page,
+    }) => {
+        const manifestId = openManifestId();
+        const listed = page.getByText('NO-SUCH-PALLET: Not found');
+
+        await page.goto(`/loading/manifests/${manifestId}`);
+        await expect(page.getByPlaceholder('Barcode')).toBeVisible();
+
+        await leaveQueuedScan(page, manifestId, 'NO-SUCH-PALLET');
+        await page.reload();
+
+        await expect(listed).toBeVisible();
+        await expect.poll(() => queued(page)).toContain('refused/0');
+        await page.getByRole('button', { name: 'Dismiss' }).click();
+        await expect(listed).toBeHidden();
+    });
+
+    test('an unanswered warning is asked again after a reload', async ({
+        page,
+    }) => {
+        const manifestId = openManifestId();
+        const barcode = cleanPallet().barcode;
+        sendElsewhere(barcode);
+
+        await page.goto(`/loading/manifests/${manifestId}`);
+        await expect(page.getByPlaceholder('Barcode')).toBeVisible();
+        await leaveQueuedScan(page, manifestId, barcode);
+        await page.reload();
+
+        const dialog = page.getByRole('dialog');
+        await expect(dialog.getByText(barcode)).toBeVisible();
+
+        await page.reload();
+        await expect(dialog.getByText(barcode)).toBeVisible();
+
+        await dialog
+            .getByRole('button', { name: 'Acknowledge and load' })
+            .click();
+        await expect(dialog).toBeHidden();
+        expect(manifestItemsFor(barcode)).toBe(1);
+    });
+
     test('two warnings are answered one after the other', async ({ page }) => {
         const manifestId = openManifestId();
         const first = cleanPallet().barcode;

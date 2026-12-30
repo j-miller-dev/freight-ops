@@ -3,7 +3,7 @@ import type { Table } from 'dexie';
 import { isAuthFailure, notifyAuthExpired, xsrfToken } from '@/lib/session';
 
 export type OutboxStatus =
-    'pending' | 'syncing' | 'synced' | 'failed' | 'refused';
+    'pending' | 'syncing' | 'synced' | 'failed' | 'refused' | 'warned';
 
 /** What an entry does when it is sent. Entries saved before kinds existed are scans. */
 export type OutboxKind = 'scan' | 'unload_confirm';
@@ -29,6 +29,12 @@ export interface OutboxEntry {
     created_at: number;
     // Why the server refused it, shown until the loader dismisses it.
     problem?: string;
+    // A warning the loader has not answered yet.
+    warning?: {
+        code: string;
+        message: string;
+        details?: Record<string, unknown>;
+    };
 }
 
 export interface FlushCallbacks {
@@ -63,6 +69,8 @@ class OutboxDb extends Dexie {
 export const db = new OutboxDb();
 
 export const MAX_RETRIES = 5;
+// How long a delivered entry stays on the device.
+const KEEP_SYNCED_MS = 24 * 60 * 60 * 1000;
 let flushing = false;
 
 /** Entries this user may send: their own, plus any from before users were recorded. */
@@ -94,6 +102,12 @@ export async function flushOutbox(
     flushing = true;
 
     try {
+        await db.outbox
+            .where('status')
+            .equals('synced')
+            .filter((e) => e.created_at < Date.now() - KEEP_SYNCED_MS)
+            .delete();
+
         const pending = await db.outbox
             .where('status')
             .anyOf('pending', 'syncing')
@@ -129,6 +143,12 @@ export async function flushOutbox(
                         ((json.error as Record<string, unknown>)
                             ?.code as string) ?? '';
                     callbacks.onWarning(entry, errorCode, json);
+                } else if (response.status === 404) {
+                    // Asking again cannot make an unknown barcode exist.
+                    await db.outbox.update(entry.id!, { status: 'synced' });
+                    callbacks.onWarning(entry, 'not_found', {
+                        error: { message: 'Not found. Check the barcode.' },
+                    });
                 } else {
                     await handleFlushError(entry);
                     const message =

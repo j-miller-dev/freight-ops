@@ -388,3 +388,40 @@ describe('flushOutbox with runner drop-offs', () => {
         );
     });
 });
+
+describe('answers that will never change', () => {
+    beforeEach(async () => {
+        await db.outbox.clear();
+    });
+
+    it('treats an unknown barcode as final', async () => {
+        await db.outbox.add(makeEntry());
+        mockFetch(404, { message: 'Not Found' });
+
+        const callbacks = makeCallbacks();
+        await flushOutbox(callbacks);
+
+        const [entry] = await db.outbox.toArray();
+        expect([entry.status, entry.retry_count]).toEqual(['synced', 0]);
+        expect(callbacks.onWarning).toHaveBeenCalledWith(
+            expect.objectContaining({ barcode: 'BARCODE-001' }),
+            'not_found',
+            { error: { message: 'Not found. Check the barcode.' } },
+        );
+        expect(callbacks.onError).not.toHaveBeenCalled();
+    });
+
+    it('purges synced rows after a day and keeps the rest', async () => {
+        const old = Date.now() - 25 * 60 * 60 * 1000;
+        await db.outbox.add(makeEntry({ status: 'synced', created_at: old }));
+        await db.outbox.add(makeEntry({ status: 'refused', created_at: old }));
+        await db.outbox.add(makeEntry({ status: 'synced' }));
+
+        await flushOutbox(makeCallbacks());
+
+        expect((await db.outbox.toArray()).map((e) => e.status)).toEqual([
+            'refused',
+            'synced',
+        ]);
+    });
+});
