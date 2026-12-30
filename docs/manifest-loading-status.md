@@ -79,8 +79,8 @@ Last refreshed: 2026-10-26, against `main` at `351d5d3` plus the icon-rail branc
   Once a manifest is closed, finish and reopen answer `manifest_not_open` (409)
   and the Reopen button is hidden. A scaler-side reopen is not built.
 - Notification bell with read and read-all actions.
-- Admin-settable consignment hold-back flag with its own audit table
-  (`consignment_hold_back_events`).
+- Consignment hold-back flag, settable by any signed-in user, with its own
+  audit table (`consignment_hold_back_events`).
 
 ### Authentication
 

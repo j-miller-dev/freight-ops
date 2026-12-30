@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\HandlingUnitStatus;
+use App\Enums\UserRole;
 use App\Models\Consignment;
 use App\Models\ConsignmentHoldBackEvent;
 use App\Models\Depot;
@@ -83,6 +84,20 @@ it('releases a held-back consignment and clears the reason', function () {
         ->sole();
     expect($event->held_back)->toBeFalse();
 });
+
+// A loader is often told by word of mouth that freight has to sit, so this
+// is deliberately not limited to scalers or admins (docs/domain-decisions.md).
+it('lets every role hold freight back and release it', function (UserRole $role) {
+    $consignment = Consignment::factory()->create();
+    $url = route('loading.manifest.consignment.hold-back', [
+        'manifest' => Manifest::factory()->create(),
+        'consignment' => $consignment,
+    ]);
+    $this->actingAs(User::factory()->create(['role' => $role]));
+
+    $this->patchJson($url, ['held_back' => true])->assertOk();
+    $this->patchJson($url, ['held_back' => false])->assertOk();
+})->with(UserRole::cases());
 
 it('requires held_back to be present', function () {
     $consignment = Consignment::factory()->create();

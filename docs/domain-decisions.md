@@ -494,6 +494,14 @@ escape hatch now also clears the remembered username, so a deliberate
 handoff doesn't prefill the next person's screen with the previous user's
 name.
 
+## Who can hold freight back
+
+Any signed-in user can hold a consignment back or release it, loaders
+included. Word often arrives by mouth on the floor, from a supervisor,
+scaler, manager or another loader ("those pallets have to sit because..."),
+and whoever hears it needs to be able to record it straight away. Each
+change is logged with who made it in `consignment_hold_back_events`.
+
 ## Held-back scan reminder (v2)
 
 The hold-back override on a consignment (`SetConsignmentHoldBack`) already
