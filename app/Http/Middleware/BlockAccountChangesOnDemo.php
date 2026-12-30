@@ -9,10 +9,10 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * A demo visitor already has the published login, so Fortify's own
  * "confirm your current password" protects nothing here: they already know
- * it. This blocks the account/PIN/password settings this app defines its
- * own routes for, so the published demo login can't be changed or deleted
- * out from under the next visitor. Fortify's own two-factor and passkey
- * enrollment endpoints are not covered by this (see domain-decisions.md).
+ * it. This blocks the account/PIN/password settings, plus two-factor and
+ * passkey enrolment (route names from Fortify and laravel/passkeys), so the
+ * published demo login can't be changed, deleted or locked out from under
+ * the next visitor.
  */
 class BlockAccountChangesOnDemo
 {
@@ -21,6 +21,10 @@ class BlockAccountChangesOnDemo
         'profile.update',
         'profile.destroy',
         'user-password.update',
+        'two-factor.enable',
+        'two-factor.confirm',
+        'passkey.registration-options',
+        'passkey.store',
     ];
 
     public function handle(Request $request, Closure $next): Response
